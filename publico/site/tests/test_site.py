@@ -64,6 +64,7 @@ def test_pagina_com_cabecalhos_de_seguranca(site):
     assert r.status_code == 200 and "Muralha" in r.text
     assert "default-src 'none'" in r.headers["content-security-policy"]
     assert r.headers["x-frame-options"] == "DENY"
+    assert site.head("/").status_code == 200
 
 
 def test_estado(site):

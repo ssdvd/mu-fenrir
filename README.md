@@ -1,7 +1,34 @@
 # mu-online
 
 Servidor de MU Online (Season 6) para testes, com o [OpenMU](https://github.com/MUnique/OpenMU), que é open source (MIT).
-Roda em Docker e, por padrão, **só este computador acessa**.
+Tem duas versões: a do PC (`docker-compose.yml`), em que só este computador acessa, e a **pública** (`docker-compose.vps.yml`), na VPS.
+
+## Servidor público
+
+| O quê | Endereço |
+|---|---|
+| Site: cadastro, rankings, conta | https://mu-online.ssdvdlab.tech |
+| Jogo (cliente open source) | `200.141.19.88:44406` (no PC do David, `jogar-online.cmd`) |
+| Painel de administração 🔒 tailnet | https://mu-online.priv.ssdvdlab.tech, usuário `admin`, senha em `OPENMU_ADMIN_PASSWORD` no Coolify |
+
+```
+internet ─► Traefik ─► mu-online-site ──► API do jogo e esquema "site" do banco
+    └─────► portas 44406, 45902, 45904, 45906, 45980 ─► mu-online ─► mu-online-db ◄─ mu-online-backup
+tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-online
+```
+
+- **Isolamento:** a rede do jogo (bridge `br-mu`) só responde; não abre conexão para fora, para a tailnet nem para os outros apps. As regras estão no [ssdvdlab-vps](https://github.com/ssdvd/ssdvdlab-vps), e a rede precisa existir antes do primeiro deploy.
+- **Limites:** 1,2 núcleo e 2 GB para o jogo; por IP, 3 contas em jogo, 20 conexões e 40 conexões novas por minuto.
+- **`mu-online-backup`**, ao subir e uma vez por dia: apaga as contas de fábrica do OpenMU (senha pública), refaz a chave e o usuário de banco do site e grava o dump em `/srv/mu-online/backups`.
+- **Fechar o cadastro:** `SITE_CADASTRO_ABERTO=0` no Coolify e redeploy.
+- **Virar game master:** crie a conta no site, entre no jogo, crie o personagem, saia e mude o estado da conta e do personagem no painel.
+- **Se criar um usuário próprio no painel**, o OpenMU desativa a chave do site; reinicie o serviço `mu-online-backup` para religar.
+- **Variáveis no Coolify:** `DB_ADMIN_PW`, `OPENMU_ADMIN_USER`, `OPENMU_ADMIN_PASSWORD`, `IP_PUBLICO`, `SITE_DB_PW`, `SITE_CHAVE_API`, `SITE_SEGREDO_SESSAO`, `SITE_CADASTRO_ABERTO`.
+- **Ensaiar antes de publicar:** `bash testes/ensaio-publico.sh subir`, depois `testar` e `descer`. O CI faz o mesmo e, na `main`, publica no Coolify.
+
+O site é próprio (sem arte da Webzen) e não distribui o cliente: aponta para o GitHub do MuMain.
+
+# Versão do PC
 
 ## Como funciona
 
@@ -45,14 +72,6 @@ python testes/testar_servidor.py
 O teste pede a lista de servidores, conecta em cada game server, no chat e confere se o painel exige login.
 
 Quantos jogadores aguenta: veja o [teste de carga](testes/carga/README.md).
-
-## Antes de abrir para outras pessoas
-
-1. Apague ou bana as contas de teste: as senhas são públicas e algumas são de game master.
-2. Troque `MU_IP` no `.env` pelo IP que os jogadores alcançam (de preferência o do Tailscale).
-3. Configure backup do volume `mu-online-db`.
-
-O cliente do jogo não é versionado aqui (pasta `cliente/` ignorada).
 
 ## Cliente e atalho
 

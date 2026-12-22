@@ -60,3 +60,15 @@ jobs:
       - name: Logs em caso de falha
         if: failure()
         run: bash testes/ensaio-publico.sh logs --tail 100
+
+  deploy:
+    needs: [testes, testes-publico]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ssdvd/ssdvdlab-ci/.github/workflows/deploy-coolify.yml@main
+    with:
+      app-uuid: pwpg6z0wax6dkc2hte7r5end
+    secrets:
+      COOLIFY_DEPLOY_TOKEN: ${{ secrets.COOLIFY_DEPLOY_TOKEN }}

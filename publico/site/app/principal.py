@@ -276,7 +276,7 @@ def trocar_senha(dados: TrocaSenha, request: Request):
     return resposta
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def inicio():
     return FileResponse(ESTATICO / "index.html", headers={"Cache-Control": "no-cache"})
 

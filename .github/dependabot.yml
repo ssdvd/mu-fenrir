@@ -24,3 +24,6 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    # ssdvd/ssdvdlab-ci é privado e usado sempre na @main: o Dependabot não tem acesso.
+    ignore:
+      - dependency-name: "ssdvd/ssdvdlab-ci*"
