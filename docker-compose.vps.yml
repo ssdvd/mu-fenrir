@@ -19,11 +19,10 @@ services:
       # IP que o servidor informa ao cliente depois da escolha do servidor.
       RESOLVE_IP: ${IP_PUBLICO:?defina IP_PUBLICO}
     ports:
-      # Só o cliente open source (44406 e game servers pares). As portas do cliente original ficam fechadas.
+      # Só o cliente open source: lista (44406), Odin (45902), Thor (45904) e chat (45980). As portas do cliente original ficam fechadas.
       - "${IP_ESCUTA:-0.0.0.0}:44406:44406"
       - "${IP_ESCUTA:-0.0.0.0}:45902:45902"
       - "${IP_ESCUTA:-0.0.0.0}:45904:45904"
-      - "${IP_ESCUTA:-0.0.0.0}:45906:45906"
       - "${IP_ESCUTA:-0.0.0.0}:45980:45980"
     expose:
       - "8080"

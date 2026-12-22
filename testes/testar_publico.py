@@ -30,7 +30,7 @@ destinos = t.testar_connect_server(44406)
 for destino in destinos:
     t.testar_game_server(*destino)
 
-for porta in (44405, 45901, 45903, 45905, 5432):
+for porta in (44405, 45901, 45903, 45905, 45906, 5432):
     try:
         socket.create_connection((t.IP, porta), 3).close()
         raise SystemExit(f"FALHA: a porta {porta} está aberta")
@@ -40,6 +40,7 @@ print("ok portas que não devem abrir continuam fechadas")
 
 estado = pedir("/api/estado")[1]
 assert estado["no_ar"], estado
+assert estado["nomes"] == "Odin e Thor" and len(destinos) == 2, (estado, destinos)
 print("ok estado:", estado)
 
 for usuario in ("test0", "testgm", "socket"):

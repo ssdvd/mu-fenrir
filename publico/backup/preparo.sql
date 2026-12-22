@@ -13,6 +13,16 @@ delete from data."Account" where "LoginName" in (
 update config."PlugInConfiguration" set "IsActive" = true
   where "TypeId" = '2c779f5e-379e-4ce0-bfcc-ca6455d757b3' and not "IsActive";
 
+-- 2b. Servidores Odin e Thor, a 400x. Só mexe no estado de fábrica, para não desfazer mudanças do painel.
+--     O cliente mostra um botão por grupo (ID / 20), por isso o Thor é o 20. Vale na próxima subida do jogo.
+select count(*) = 3 as de_fabrica from config."GameServerDefinition" where "Description" in ('Server 0', 'Server 1', 'Server 2') \gset
+\if :de_fabrica
+  delete from config."GameServerDefinition" where "Description" = 'Server 2';
+  update config."GameServerDefinition" set "Description" = 'Odin' where "Description" = 'Server 0';
+  update config."GameServerDefinition" set "Description" = 'Thor', "ServerID" = 20 where "Description" = 'Server 1';
+  update config."GameConfiguration" set "ExperienceRate" = 400, "MasterExperienceRate" = 400;
+\endif
+
 -- 3. Chave da API usada pelo site para criar conta e trocar senha. Só o hash fica no banco.
 insert into admin."ApiKey" ("Id", "Name", "KeyHash", "KeyPrefix", "Roles", "IsDisabled", "CreatedAt")
 values ('5b0f2c1e-6a51-4f0e-9d53-0c5a5e0a5171', 'mu-online-site', encode(sha256(convert_to(:'chave_api', 'UTF8')), 'base64'),
@@ -54,7 +64,8 @@ from guild."Guild" g left join guild."GuildMember" gm on gm."GuildId" = g."Id" g
 create or replace view site.taxas as
 select (select "ExperienceRate" from config."GameConfiguration" limit 1) * max("ExperienceRate") experiencia,
   (select "MaximumLevel" from config."GameConfiguration" limit 1)::int nivel_maximo, count(*)::int servidores,
-  (select count(*) from data."Account")::int contas
+  (select count(*) from data."Account")::int contas,
+  string_agg("Description", ' e ' order by "ServerID") nomes
 from config."GameServerDefinition";
 
 -- Devolve uma marca que muda quando a senha muda (derruba sessões antigas), ou nulo se a senha não confere.

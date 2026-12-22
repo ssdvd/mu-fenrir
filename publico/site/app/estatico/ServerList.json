@@ -1,0 +1,53 @@
+{
+  "formatVersion": 2,
+  "names": {
+    "button": {
+      "en": "{name} {load}"
+    },
+    "login": {
+      "en": "[{name}]"
+    },
+    "characterInfo": {
+      "en": "[{name}]"
+    },
+    "screenshot": {
+      "en": "[{name} / {character}]"
+    }
+  },
+  "load": {
+    "full": {
+      "text": {
+        "en": "(Full)",
+        "pt": "(Cheio)"
+      },
+      "bold": true
+    },
+    "overloaded": {
+      "text": {
+        "en": "Overloaded",
+        "pt": "Sobrecarregado"
+      },
+      "bold": true
+    }
+  },
+  "groups": [
+    {
+      "id": 0,
+      "name": "Odin",
+      "channels": {
+        "1": {
+          "pvp": true
+        }
+      }
+    },
+    {
+      "id": 1,
+      "name": "Thor",
+      "channels": {
+        "1": {
+          "pvp": true
+        }
+      }
+    }
+  ]
+}

@@ -68,7 +68,7 @@ async function abrirInicio() {
   if (e.no_ar) {
     $("#f-exp").textContent = e.experiencia.toLocaleString("pt-BR") + "x";
     $("#f-nivel").textContent = e.nivel_maximo;
-    $("#f-servidores").textContent = e.servidores;
+    $("#f-servidores").textContent = e.nomes || e.servidores;
     $("#f-contas").textContent = e.contas.toLocaleString("pt-BR");
   }
   const lideres = await api("ranking/nivel").catch(() => []);

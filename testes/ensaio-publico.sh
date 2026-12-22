@@ -8,7 +8,9 @@ export DB_ADMIN_PW=ensaio OPENMU_ADMIN_PASSWORD=ensaio SITE_DB_PW=ensaio SITE_CH
 compor() { docker compose -p mu-ensaio -f docker-compose.vps.yml -f docker-compose.vps-local.yml "$@"; }
 case "${1:-}" in
   subir) docker network inspect coolify >/dev/null 2>&1 || docker network create coolify >/dev/null
-         compor up -d --build --wait --wait-timeout 420 ;;
+         compor up -d --build --wait --wait-timeout 420
+         # O preparo.sql muda servidores e limites no banco; o jogo só lê na subida.
+         compor restart mu-online && compor up -d --wait --wait-timeout 300 ;;
   testar) python3 testes/testar_publico.py 127.127.127.128 "$SITE_ORIGEM" ;;
   descer) compor down -v ;;
   *) compor "$@" ;;

@@ -13,11 +13,12 @@ Tem duas versões: a do PC (`docker-compose.yml`), em que só este computador ac
 
 ```
 internet ─► Traefik ─► mu-online-site ──► API do jogo e esquema "site" do banco
-    └─────► portas 44406, 45902, 45904, 45906, 45980 ─► mu-online ─► mu-online-db ◄─ mu-online-backup
+    └─────► portas 44406, 45902 (Odin), 45904 (Thor), 45980 ─► mu-online ─► mu-online-db ◄─ mu-online-backup
 tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-online
 ```
 
 - **Isolamento:** a rede do jogo (bridge `br-mu`) só responde; não abre conexão para fora, para a tailnet nem para os outros apps. As regras estão no [ssdvdlab-vps](https://github.com/ssdvd/ssdvdlab-vps), e a rede precisa existir antes do primeiro deploy.
+- **Servidores:** Odin (ID 0) e Thor (ID 20), a 400x, os dois com PvP. O nome que o jogador vê sai do `Data/Local/ServerList.json` do cliente; o site oferece o nosso. Ao renomear, mude no painel e nesse arquivo.
 - **Limites:** 1,2 núcleo e 2 GB para o jogo; por IP, 3 contas em jogo, 20 conexões e 40 conexões novas por minuto.
 - **`mu-online-backup`**, ao subir e uma vez por dia: apaga as contas de fábrica do OpenMU (senha pública), refaz a chave e o usuário de banco do site e grava o dump em `/srv/mu-online/backups`.
 - **Fechar o cadastro:** `SITE_CADASTRO_ABERTO=0` no Coolify e redeploy.
