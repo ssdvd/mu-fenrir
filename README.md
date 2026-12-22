@@ -51,3 +51,14 @@ O teste pede a lista de servidores, conecta em cada game server, no chat e confe
 3. Configure backup do volume `mu-online-db`.
 
 O cliente do jogo não é versionado aqui (pasta `cliente/` ignorada).
+
+## Cliente e atalho
+
+Com o Docker Desktop aberto, `jogar.cmd` liga o servidor e abre o cliente em `cliente/jogo`. Para refazer a pasta:
+
+1. Baixe de [Mutizens/MuMain](https://github.com/Mutizens/MuMain/releases/tag/v1.51.0) o pacote `MuMain-windows-native-x64-release-editor-off-no-data.tar.gz`
+   e os dados [`data-1dca1ec64c46e125`](https://github.com/Mutizens/MuMain/releases/tag/data-1dca1ec64c46e125).
+2. Extraia os dois em `cliente/jogo`.
+3. Em `config.ini.template`, use `Name=mu-online`, `Language=Por`, `Locale=pt` e `ServerIP=127.127.127.127`.
+
+O pacote de dados não traz sons nem músicas, então o jogo roda mudo. O log fica em `%APPDATA%\MuMain\mu-online\MuError.log`.
