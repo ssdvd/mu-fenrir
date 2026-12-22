@@ -6,6 +6,18 @@ updates:
   - package-ecosystem: docker
     directory: /testes/carga
     schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /publico/site
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /publico/painel
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /publico/backup
+    schedule: { interval: weekly }
+  - package-ecosystem: pip
+    directory: /publico/site
+    schedule: { interval: weekly }
   - package-ecosystem: nuget
     directory: /testes/carga
     schedule: { interval: weekly }

@@ -1,0 +1,8 @@
+FROM postgres:18
+COPY rotina.sh /usr/local/bin/rotina.sh
+COPY preparo.sql /usr/local/share/preparo.sql
+RUN chmod +x /usr/local/bin/rotina.sh
+# Sem root (uid 999). No host, a pasta de backups precisa ser desse uid.
+USER postgres
+HEALTHCHECK --interval=60s --timeout=5s --start-period=300s CMD test -f /tmp/preparado
+ENTRYPOINT ["/usr/local/bin/rotina.sh"]

@@ -1,0 +1,138 @@
+# Servidor público, implantado no Coolify. O docker-compose.yml da raiz é só para rodar no PC.
+# Aberto na internet: portas do jogo e o site. Privado (tailnet): o painel.
+# O jogo, o banco e o backup não entram na rede "coolify"; o firewall do host (ssdvdlab-vps)
+# impede que iniciem conexões para fora, para a tailnet ou para os outros apps.
+services:
+  mu-online:
+    image: munique/openmu:0.10.1@sha256:9df9ec309e6ae3dbeab1695f9923e6890c847db7ec8d4deb888927921599d3ab
+    restart: unless-stopped
+    depends_on:
+      mu-online-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: mu-online-db
+      DB_ADMIN_USER: postgres
+      DB_ADMIN_PW: ${DB_ADMIN_PW:?defina DB_ADMIN_PW}
+      ASPNETCORE_URLS: http://+:8080
+      OPENMU_ADMIN_USER: ${OPENMU_ADMIN_USER:-admin}
+      OPENMU_ADMIN_PASSWORD: ${OPENMU_ADMIN_PASSWORD:?defina OPENMU_ADMIN_PASSWORD}
+      # IP que o servidor informa ao cliente depois da escolha do servidor.
+      RESOLVE_IP: ${IP_PUBLICO:?defina IP_PUBLICO}
+    ports:
+      # Só o cliente open source (44406 e game servers pares). As portas do cliente original ficam fechadas.
+      - "${IP_ESCUTA:-0.0.0.0}:44406:44406"
+      - "${IP_ESCUTA:-0.0.0.0}:45902:45902"
+      - "${IP_ESCUTA:-0.0.0.0}:45904:45904"
+      - "${IP_ESCUTA:-0.0.0.0}:45906:45906"
+      - "${IP_ESCUTA:-0.0.0.0}:45980:45980"
+    expose:
+      - "8080"
+    volumes:
+      - mu-online-chaves:/app/data-protection-keys
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Limites do teste de carga: protegem os outros apps e evitam a queda perto de 550 jogadores.
+    ulimits:
+      nofile: 65536
+    cpus: 1.2
+    cpu_shares: 512
+    mem_limit: 2g
+    memswap_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 44406 && nc -z 127.0.0.1 45902"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 240s
+
+  mu-online-db:
+    image: postgres:18
+    restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=300"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_ADMIN_PW:?defina DB_ADMIN_PW}
+      POSTGRES_DB: openmu
+    volumes:
+      - mu-online-db:/var/lib/postgresql
+    mem_limit: 1g
+    cpus: 1
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d openmu -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Ao subir e uma vez por dia: apaga as contas de teste de fábrica, prepara o acesso do site e faz o backup.
+  mu-online-backup:
+    build: ./publico/backup
+    restart: unless-stopped
+    depends_on:
+      mu-online-db:
+        condition: service_healthy
+    environment:
+      PGHOST: mu-online-db
+      PGUSER: postgres
+      PGPASSWORD: ${DB_ADMIN_PW:?defina DB_ADMIN_PW}
+      PGDATABASE: openmu
+      SITE_DB_PW: ${SITE_DB_PW:?defina SITE_DB_PW}
+      SITE_CHAVE_API: ${SITE_CHAVE_API:?defina SITE_CHAVE_API}
+    volumes:
+      - ${DIR_BACKUPS:-/srv/mu-online/backups}:/backups
+    security_opt:
+      - no-new-privileges:true
+
+  mu-online-site:
+    build: ./publico/site
+    restart: unless-stopped
+    environment:
+      DB_HOST: mu-online-db
+      SITE_DB_PW: ${SITE_DB_PW:?defina SITE_DB_PW}
+      SITE_CHAVE_API: ${SITE_CHAVE_API:?defina SITE_CHAVE_API}
+      SITE_SEGREDO_SESSAO: ${SITE_SEGREDO_SESSAO:?defina SITE_SEGREDO_SESSAO}
+      SITE_ORIGEM: ${SITE_ORIGEM:-https://mu-online.ssdvdlab.tech}
+      # 0 fecha o cadastro sem tirar o site do ar.
+      SITE_CADASTRO_ABERTO: ${SITE_CADASTRO_ABERTO:-1}
+      JOGO_URL: http://mu-online:8080
+    expose:
+      - "8000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      default:
+      coolify:
+
+  mu-online-painel:
+    build: ./publico/painel
+    restart: unless-stopped
+    expose:
+      - "8080"
+    mem_limit: 64m
+    networks:
+      default:
+      coolify:
+    labels:
+      - traefik.docker.network=coolify
+      # Só a tailnet entra. Sem certresolver: o router do Coolify já pede o certificado.
+      - traefik.http.routers.mu-online-priv.rule=Host(`mu-online.priv.ssdvdlab.tech`)
+      - traefik.http.routers.mu-online-priv.entryPoints=https
+      - traefik.http.routers.mu-online-priv.priority=2000
+      - traefik.http.routers.mu-online-priv.tls=true
+      - 'traefik.http.routers.mu-online-priv.middlewares=gzip,tailscale-only@file'
+      - traefik.http.routers.mu-online-priv.service=mu-online-priv
+      - traefik.http.services.mu-online-priv.loadbalancer.server.port=8080
+
+volumes:
+  mu-online-db:
+  mu-online-chaves:
+
+networks:
+  coolify:
+    external: true

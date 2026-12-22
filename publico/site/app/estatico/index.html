@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muralha MU, servidor Season 6</title>
+<meta name="description" content="Servidor de testes de MU Season 6, gratuito e sem venda de itens. Crie a conta, baixe o cliente e jogue.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo.css">
+<script src="/site.js" defer></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo">
+  <a class="marca" href="#inicio"><img src="/favicon.svg" alt="" width="34" height="34">Muralha MU</a>
+  <nav aria-label="Principal">
+    <a href="#inicio">Início</a>
+    <a href="#cadastro">Criar conta</a>
+    <a href="#baixar">Baixar</a>
+    <a href="#rankings">Rankings</a>
+    <a href="#conta">Minha conta</a>
+    <a href="#informacoes">Informações</a>
+  </nav>
+</header>
+
+<main id="conteudo" tabindex="-1">
+  <section data-pagina="inicio">
+    <div class="muralha">
+      <div class="convite">
+        <h1>Há uma chama acesa para cada jogador online</h1>
+        <p id="estado" role="status">Vendo quem está na muralha...</p>
+        <p class="acoes"><a class="botao" href="#cadastro">Criar conta</a> <a class="botao discreto" href="#baixar">Baixar o jogo</a></p>
+      </div>
+      <div class="parede" id="parede" aria-hidden="true"></div>
+    </div>
+    <div class="duas">
+      <div>
+        <h2>Season 6, sem loja</h2>
+        <p>Todas as classes até Rage Fighter e Summoner, eventos, guildas e Castle Siege. Nada é vendido: o que você tem veio do jogo.</p>
+        <dl class="fatos">
+          <div><dt>Experiência</dt><dd id="f-exp">...</dd></div>
+          <div><dt>Nível máximo</dt><dd id="f-nivel">...</dd></div>
+          <div><dt>Servidores</dt><dd id="f-servidores">...</dd></div>
+          <div><dt>Contas criadas</dt><dd id="f-contas">...</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h2>Na frente do ranking</h2>
+        <ol class="lideres" id="lideres"><li class="vazio">Carregando...</li></ol>
+        <p><a href="#rankings">Ver os rankings</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section data-pagina="cadastro" hidden>
+    <div class="estreita">
+      <h1>Criar conta</h1>
+      <p>Leva alguns segundos e não pede e-mail. Guarde a senha: sem e-mail, só a equipe consegue recuperar a conta.</p>
+      <form id="form-cadastro" novalidate>
+        <label for="c-usuario">Usuário</label>
+        <input id="c-usuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="10" required aria-describedby="d-usuario">
+        <small id="d-usuario">De 4 a 10 letras ou números.</small>
+        <label for="c-senha">Senha</label>
+        <input id="c-senha" name="senha" type="password" autocomplete="new-password" maxlength="20" required aria-describedby="d-senha">
+        <small id="d-senha">De 8 a 20 caracteres. Use uma senha só deste jogo: o protocolo antigo do MU a protege mal no caminho.</small>
+        <label for="c-senha2">Repita a senha</label>
+        <input id="c-senha2" name="senha2" type="password" autocomplete="new-password" maxlength="20" required>
+        <div class="isca" aria-hidden="true"><label for="c-apelido">Deixe em branco</label><input id="c-apelido" name="apelido" tabindex="-1" autocomplete="off"></div>
+        <button class="botao">Criar conta</button>
+        <p class="aviso" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <section data-pagina="baixar" hidden>
+    <div class="media">
+      <h1>Baixar e entrar</h1>
+      <p>Este servidor usa o MuMain, um cliente open source para Windows. Os arquivos ficam no GitHub do projeto, não aqui.</p>
+      <ol class="passos">
+        <li>
+          <h2>Baixe os dois arquivos</h2>
+          <p><a href="https://github.com/Mutizens/MuMain/releases/download/v1.51.0/MuMain-windows-native-x64-release-editor-off-no-data.tar.gz" rel="noopener">Cliente 1.51.0 para Windows</a> (431 MB)<br>
+          <a href="https://github.com/Mutizens/MuMain/releases/download/data-1dca1ec64c46e125/MuMain-data-1dca1ec64c46e125.tar.gz" rel="noopener">Dados do jogo</a> (481 MB)</p>
+        </li>
+        <li>
+          <h2>Extraia os dois na mesma pasta</h2>
+          <p>A pasta <b>Data</b> precisa ficar ao lado do arquivo <b>Main.exe</b>.</p>
+        </li>
+        <li>
+          <h2>Abra o jogo apontando para cá</h2>
+          <p>Na pasta do jogo, crie um arquivo de texto chamado <b>jogar.cmd</b> com esta linha e abra por ele:</p>
+          <p class="comando"><code id="comando">start "" Main.exe connect /u200.141.19.88 /p44406</code> <button class="botao discreto" type="button" id="copiar">Copiar</button></p>
+          <p>O programa não tem assinatura digital, então o Windows pode pedir confirmação na primeira vez.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section data-pagina="rankings" hidden>
+    <h1>Rankings</h1>
+    <div class="abas" role="group" aria-label="Tipo de ranking">
+      <button type="button" data-ranking="nivel" aria-pressed="true">Nível e resets</button>
+      <button type="button" data-ranking="pk" aria-pressed="false">Abates</button>
+      <button type="button" data-ranking="guildas" aria-pressed="false">Guildas</button>
+    </div>
+    <div class="rolagem"><table id="tabela"><thead></thead><tbody></tbody></table></div>
+    <p class="nota">Os números mudam quando o jogo salva o personagem, o que acontece de tempos em tempos e ao sair.</p>
+  </section>
+
+  <section data-pagina="conta" hidden>
+    <div class="estreita" id="conta-fora">
+      <h1>Minha conta</h1>
+      <p>Entre com o mesmo usuário e senha do jogo.</p>
+      <form id="form-entrar" novalidate>
+        <label for="e-usuario">Usuário</label>
+        <input id="e-usuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="10" required>
+        <label for="e-senha">Senha</label>
+        <input id="e-senha" name="senha" type="password" autocomplete="current-password" maxlength="20" required>
+        <button class="botao">Entrar</button>
+        <p class="aviso" role="alert"></p>
+      </form>
+      <p>Ainda não tem conta? <a href="#cadastro">Criar conta</a></p>
+    </div>
+    <div id="conta-dentro" hidden>
+      <div class="titulo-conta"><h1>Olá, <span id="conta-nome"></span></h1><button class="botao discreto" type="button" id="sair">Sair</button></div>
+      <h2>Seus personagens</h2>
+      <div class="rolagem"><table id="personagens"><thead></thead><tbody></tbody></table></div>
+      <div class="estreita esquerda">
+        <h2>Trocar a senha</h2>
+        <p>Saia do jogo antes de trocar.</p>
+        <form id="form-senha" novalidate>
+          <label for="s-atual">Senha atual</label>
+          <input id="s-atual" name="atual" type="password" autocomplete="current-password" maxlength="20" required>
+          <label for="s-nova">Senha nova</label>
+          <input id="s-nova" name="nova" type="password" autocomplete="new-password" maxlength="20" required>
+          <label for="s-nova2">Repita a senha nova</label>
+          <input id="s-nova2" name="nova2" type="password" autocomplete="new-password" maxlength="20" required>
+          <button class="botao">Trocar a senha</button>
+          <p class="aviso" role="alert"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section data-pagina="informacoes" hidden>
+    <div class="media">
+      <h1>Informações</h1>
+      <h2>O que é este servidor</h2>
+      <p>Um servidor de testes, gratuito e mantido por hobby. Pode reiniciar, mudar de regras ou sair do ar, e o progresso pode ser zerado se for preciso.</p>
+      <h2>Regras</h2>
+      <ul>
+        <li>Até 3 contas em jogo ao mesmo tempo por conexão de internet.</li>
+        <li>Sem trapaças, robôs ou programas que alterem o cliente.</li>
+        <li>Sem ofensas, golpes ou venda de itens e contas por dinheiro.</li>
+      </ul>
+      <p>Quem descumprir pode ter a conta bloqueada.</p>
+      <h2>Seus dados</h2>
+      <p>Guardamos o usuário, a senha de forma cifrada, os personagens e registros técnicos com o endereço IP para evitar abuso. O site usa um único cookie, que mantém você conectado por 2 horas.</p>
+      <h2>Projeto de fãs</h2>
+      <p>Sem vínculo com a Webzen, dona da marca MU Online. O servidor usa o <a href="https://github.com/MUnique/OpenMU" rel="noopener">OpenMU</a>, que é software livre.</p>
+    </div>
+  </section>
+</main>
+<footer>Projeto de fãs, sem fins lucrativos e sem vínculo com a Webzen.</footer>
+</body>
+</html>

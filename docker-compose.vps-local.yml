@@ -1,0 +1,15 @@
+# Ensaio da versão pública no PC e no CI, por cima do docker-compose.vps.yml. Ver testes/ensaio-publico.sh.
+services:
+  mu-online-backup:
+    volumes: !override
+      - ensaio-backups:/backups
+    user: "0:0"
+    entrypoint: ["sh", "-c", "chown 999:999 /backups && exec setpriv --reuid=999 --regid=999 --clear-groups /usr/local/bin/rotina.sh"]
+  mu-online-site:
+    ports:
+      - "127.0.0.1:8091:8000"
+  mu-online-painel:
+    ports:
+      - "127.0.0.1:8092:8080"
+volumes:
+  ensaio-backups:

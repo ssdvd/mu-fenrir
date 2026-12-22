@@ -1,5 +1,6 @@
-# Sobe o servidor de verdade e testa pelo protocolo do jogo. Sem deploy: o projeto roda local.
-name: CI
+# Sobe as duas versões (PC e pública) de verdade e testa pelo protocolo do jogo e pelo site.
+# Na main, se tudo passar, deploy da pública no Coolify (workflow em ssdvd/ssdvdlab-ci).
+name: CI/CD
 
 on:
   push:
@@ -30,3 +31,32 @@ jobs:
       - name: Logs em caso de falha
         if: failure()
         run: docker compose logs --tail 200
+
+  testes-publico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # Mesma versão da imagem (publico/site/Dockerfile).
+          python-version: "3.15"
+
+      - name: Testes do site
+        working-directory: publico/site
+        run: |
+          pip install -r requirements.txt pytest
+          python -m pytest -q
+
+      - name: Subir a versão pública
+        run: bash testes/ensaio-publico.sh subir
+
+      - name: Testar jogo, isolamento de contas e site
+        run: bash testes/ensaio-publico.sh testar
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: bash testes/ensaio-publico.sh logs --tail 100
