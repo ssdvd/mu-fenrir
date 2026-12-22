@@ -31,7 +31,13 @@ select '7c0c1e52-54d3-4c0b-9e9e-4d5552414c48', "Id", '7c0c1e52-54d3-4c0b-9e9e-4d
 on conflict ("Id") do update set "IsActive" = true, "ExternalAssemblyName" = excluded."ExternalAssemblyName";
 update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = '4a816fe5-809b-4d42-af9f-1929fabd3295' and "IsActive";
 
--- 2d. Português. O OpenMU guarda as traduções no próprio texto ("Texto||pt=Tradução||...") e lê a primeira parte como
+-- 2d. Resets, com os valores de fábrica: /reset no nível 400 volta ao 10, zera os atributos e dá 1500 pontos vezes o número
+--     de resets; /resetstats devolve os pontos por 1.000.000 de Zen. Para mudar valores, use o painel; para desligar, tire
+--     daqui, senão a rotina diária liga de novo. Vale na próxima subida do jogo.
+update config."PlugInConfiguration" set "IsActive" = true
+  where "TypeId" in ('6a9d585d-79d7-4674-b6ea-7e87392fa501', '0f1e2d3c-4b5a-6978-8c7d-6e5f4a3b2c1d') and not "IsActive";
+
+-- 2e. Português. O OpenMU guarda as traduções no próprio texto ("Texto||pt=Tradução||...") e lê a primeira parte como
 --     chave, por isso só acrescenta no fim e só onde ainda não há português: o que for mudado no painel fica.
 --     Os atributos ficam de fora: o /charinfo mostra esse texto cru. Nomes de mapas e itens
 --     seguem como estão no banco. Vale na próxima subida do jogo.
