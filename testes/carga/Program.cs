@@ -1,0 +1,324 @@
+// Bots de carga: cada um entra com uma conta (b0001...), anda, bate em monstros e às vezes conversa.
+// Uso: carga <ip> <porta> <degraus, ex. 25,50,100> <segundos por degrau> [entradas por segundo]
+// A latência é o tempo entre mandar uma mensagem no chat e recebê-la de volta do servidor.
+using System.Buffers;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
+using MUnique.OpenMU.Network;
+using MUnique.OpenMU.Network.Packets.ClientToServer;
+using MUnique.OpenMU.Network.PlugIns;
+using MUnique.OpenMU.Network.Xor;
+using Pipelines.Sockets.Unofficial;
+
+var ip = IPAddress.Parse(args[0]);
+var porta = int.Parse(args[1]);
+var degraus = args[2].Split(',').Select(int.Parse).ToArray();
+var duracao = int.Parse(args[3]);
+var ritmo = args.Length > 4 ? double.Parse(args[4]) : 5;
+
+using var fim = new CancellationTokenSource();
+var bots = new List<Bot>();
+foreach (var alvo in degraus)
+{
+    var entradas = new List<Task>();
+    while (bots.Count < alvo)
+    {
+        var bot = new Bot(bots.Count + 1);
+        bots.Add(bot);
+        entradas.Add(bot.EntrarAsync(ip, porta, fim.Token));
+        await Task.Delay(TimeSpan.FromSeconds(1 / ritmo));
+    }
+
+    await Task.WhenAll(entradas);
+    await Task.Delay(TimeSpan.FromSeconds(10)); // deixa assentar antes de medir
+    Metricas.Zerar();
+    var relogio = Stopwatch.StartNew();
+    var inicio = DateTime.UtcNow;
+    await Task.Delay(TimeSpan.FromSeconds(duracao));
+    var s = relogio.Elapsed.TotalSeconds;
+    var rtt = Metricas.Latencias.Order().ToArray();
+    double P(double p) => rtt.Length == 0 ? -1 : Math.Round(rtt[(int)((rtt.Length - 1) * p)], 1);
+    Console.WriteLine(JsonSerializer.Serialize(new
+    {
+        alvo,
+        conectados = bots.Count(b => b.NoJogo),
+        inicio = inicio.ToString("HH:mm:ss"),
+        fim = DateTime.UtcNow.ToString("HH:mm:ss"),
+        rtt_ms = new { p50 = P(.5), p95 = P(.95), p99 = P(.99), max = P(1), amostras = rtt.Length },
+        chat_sem_resposta = Metricas.ChatPerdido,
+        mortes = Metricas.Mortes,
+        golpes_enviados_s = Math.Round(Metricas.GolpesEnviados / s),
+        golpes_vistos_s = Math.Round(Metricas.GolpesVistos / s),
+        passos_vistos_s = Math.Round(Metricas.PassosVistos / s),
+        recebido_kbit_s_por_bot = Math.Round(Metricas.Bytes * 8 / 1000.0 / s / Math.Max(1, bots.Count(b => b.NoJogo)), 1),
+        falhas = bots.Where(b => b.Falha is not null).GroupBy(b => b.Falha!).ToDictionary(g => g.Key, g => g.Count()),
+    }));
+}
+
+fim.Cancel();
+await Task.WhenAll(bots.Select(b => b.SairAsync()));
+
+static class Metricas
+{
+    public static ConcurrentBag<double> Latencias = [];
+    public static long GolpesEnviados, GolpesVistos, PassosVistos, Bytes, ChatPerdido, Mortes;
+
+    public static void Zerar()
+    {
+        Latencias = [];
+        GolpesEnviados = GolpesVistos = PassosVistos = Bytes = ChatPerdido = Mortes = 0;
+    }
+}
+
+sealed class Bot(int numero)
+{
+    // Deslocamento de cada direção, na ordem usada pelo pacote de movimento.
+    private static readonly (int X, int Y)[] Direcoes = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)];
+    private static readonly byte[] Versao = "20404"u8.ToArray();
+    private static readonly byte[] Serial = "k1Pk2jcET48mxL3b"u8.ToArray();
+
+    private readonly string _nome = $"b{numero:0000}";
+    private readonly ConcurrentDictionary<ushort, byte> _monstros = new();
+    private readonly TaskCompletionSource _saudacao = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<byte> _login = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _lista = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _mundo = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private Connection? _conexao;
+    private ushort _id;
+    private byte _x, _y;
+    private string? _chatEsperado;
+    private long _chatEnviado;
+    private volatile bool _morto;
+
+    public bool NoJogo { get; private set; }
+
+    public string? Falha { get; private set; }
+
+    public async Task EntrarAsync(IPAddress ip, int porta, CancellationToken fim)
+    {
+        try
+        {
+            var socket = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            await socket.ConnectAsync(ip, porta, fim);
+            var transporte = SocketConnection.Create(socket);
+            var cifra = new OpenSourceClientNetworkEncryptionFactoryPlugIn();
+            _conexao = new Connection(
+                transporte,
+                cifra.CreateDecryptor(transporte.Input, DataDirection.ServerToClient),
+                cifra.CreateEncryptor(transporte.Output, DataDirection.ClientToServer),
+                NullLogger<Connection>.Instance);
+            _conexao.PacketReceived += ReceberAsync;
+            _conexao.Disconnected += () =>
+            {
+                if (!fim.IsCancellationRequested)
+                {
+                    Falha ??= "desconectado pelo servidor";
+                }
+
+                NoJogo = false;
+                return ValueTask.CompletedTask;
+            };
+            _ = _conexao.BeginReceiveAsync();
+
+            var prazo = TimeSpan.FromSeconds(30);
+            await _saudacao.Task.WaitAsync(prazo, fim);
+            await _conexao.SendLoginLongPasswordAsync(Cifrar(_nome), Cifrar("test0"), (uint)Environment.TickCount, Versao, Serial);
+            var resultado = await _login.Task.WaitAsync(prazo, fim);
+            if (resultado != 1)
+            {
+                throw new InvalidOperationException($"login recusado ({resultado})");
+            }
+
+            await _conexao.SendRequestCharacterListAsync(0);
+            await _lista.Task.WaitAsync(prazo, fim);
+            await _conexao.SendSelectCharacterAsync(_nome);
+            await _mundo.Task.WaitAsync(prazo, fim);
+            NoJogo = true;
+            _ = JogarAsync(fim);
+        }
+        catch (Exception ex) when (!fim.IsCancellationRequested)
+        {
+            Falha ??= ex is TimeoutException ? "tempo esgotado na entrada" : ex.Message;
+        }
+    }
+
+    public async Task SairAsync()
+    {
+        if (_conexao is { } c)
+        {
+            try
+            {
+                await c.DisconnectAsync();
+            }
+            catch
+            {
+                // já caiu
+            }
+        }
+    }
+
+    private static Memory<byte> Cifrar(string valor)
+    {
+        var dados = new byte[10];
+        Encoding.ASCII.GetBytes(valor).CopyTo(dados, 0);
+        new Xor3Encryptor(0).Encrypt(dados);
+        return dados;
+    }
+
+    private async Task JogarAsync(CancellationToken fim)
+    {
+        var sorteio = new Random(numero);
+        var conversa = numero % 10 == 0;
+        var direcao = sorteio.Next(8);
+        try
+        {
+            await Task.Delay(sorteio.Next(3000), fim);
+            for (long i = 0; NoJogo && !fim.IsCancellationRequested; i++)
+            {
+                if (!_morto)
+                {
+                    if (i % 5 == 0)
+                    {
+                        await AndarAsync(direcao);
+                        direcao = sorteio.Next(4) == 0 ? sorteio.Next(8) : (direcao + 4) % 8;
+                    }
+
+                    var vivos = _monstros.Keys.ToArray();
+                    if (vivos.Length > 0)
+                    {
+                        await _conexao!.SendHitRequestAsync(vivos[sorteio.Next(vivos.Length)], 120, (byte)direcao);
+                        Interlocked.Increment(ref Metricas.GolpesEnviados);
+                    }
+                }
+
+                if (conversa && i % 5 == 2)
+                {
+                    if (_chatEsperado is not null && Stopwatch.GetElapsedTime(_chatEnviado).TotalSeconds > 5)
+                    {
+                        Interlocked.Increment(ref Metricas.ChatPerdido);
+                        _chatEsperado = null;
+                    }
+
+                    if (_chatEsperado is null)
+                    {
+                        _chatEsperado = $"oi {i}";
+                        _chatEnviado = Stopwatch.GetTimestamp();
+                        await _conexao!.SendPublicChatMessageAsync(_nome, _chatEsperado);
+                    }
+                }
+
+                await Task.Delay(600 + sorteio.Next(200), fim);
+            }
+        }
+        catch (Exception ex) when (!fim.IsCancellationRequested)
+        {
+            Falha ??= ex.Message;
+        }
+        catch (OperationCanceledException)
+        {
+            // fim do teste
+        }
+    }
+
+    private async Task AndarAsync(int direcao)
+    {
+        const int passos = 4;
+        var d = (byte)((direcao << 4) | direcao);
+        var (dx, dy) = Direcoes[direcao];
+        var (x, y) = (_x, _y);
+        (_x, _y) = ((byte)(x + dx * passos), (byte)(y + dy * passos));
+        await _conexao!.SendWalkRequestAsync(x, y, passos, (byte)direcao, new byte[] { d, d });
+    }
+
+    private async ValueTask ReceberAsync(ReadOnlySequence<byte> pacote)
+    {
+        var p = pacote.ToArray();
+        Interlocked.Add(ref Metricas.Bytes, p.Length);
+        var longo = p[0] is 0xC2 or 0xC4;
+        var codigo = p[longo ? 3 : 2];
+        var sub = p.Length > (longo ? 4 : 3) ? p[longo ? 4 : 3] : (byte)0;
+        switch (codigo)
+        {
+            case 0xF1 when sub == 0x00:
+                _id = (ushort)((p[5] << 8) | p[6]);
+                _saudacao.TrySetResult();
+                break;
+            case 0xF1 when sub == 0x01:
+                _login.TrySetResult(p[4]);
+                break;
+            case 0xF3 when sub == 0x00:
+                _lista.TrySetResult();
+                break;
+            case 0xF3 when sub == 0x03:
+                (_x, _y) = (p[4], p[5]);
+                _mundo.TrySetResult();
+                break;
+            case 0xF3 when sub == 0x04: // renasceu
+                (_x, _y) = (p[4], p[5]);
+                _monstros.Clear();
+                _morto = false;
+                Interlocked.Increment(ref Metricas.Mortes);
+                break;
+            case 0x1C when !longo && p.Length > 8: // mudou de mapa
+                (_x, _y) = (p[7], p[8]);
+                _monstros.Clear();
+                await _conexao!.SendClientReadyAfterMapChangeAsync();
+                break;
+            case 0x13 when longo: // monstros entraram na tela
+                for (int i = 0, pos = 5; i < p[4] && pos + 10 <= p.Length; i++)
+                {
+                    var tipo = (p[pos + 2] << 8) | p[pos + 3];
+                    if (tipo is < 200 or (> 300 and < 360))
+                    {
+                        _monstros[(ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1])] = 0;
+                    }
+
+                    pos += 10 + p[pos + 9];
+                }
+
+                break;
+            case 0x14: // saíram da tela
+                for (int i = 0, pos = 4; i < p[3] && pos + 2 <= p.Length; i++, pos += 2)
+                {
+                    _monstros.TryRemove((ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1]), out _);
+                }
+
+                break;
+            case 0x17: // morreu
+                var morto = (ushort)(((p[3] & 0x7F) << 8) | p[4]);
+                _monstros.TryRemove(morto, out _);
+                if (morto == _id)
+                {
+                    _morto = true;
+                }
+
+                break;
+            case 0x16 when p.Length >= 14: // este bot matou um monstro (formato estendido)
+                _monstros.TryRemove((ushort)(p[12] | ((p[13] & 0x7F) << 8)), out _);
+                break;
+            case 0x15 when p.Length >= 7 && (((p[3] & 0x7F) << 8) | p[4]) == _id: // o servidor corrigiu a posição
+                (_x, _y) = (p[5], p[6]);
+                break;
+            case 0x11:
+                Interlocked.Increment(ref Metricas.GolpesVistos);
+                break;
+            case 0xD4:
+                Interlocked.Increment(ref Metricas.PassosVistos);
+                break;
+            case 0x00 when !longo && p.Length > 13 && _chatEsperado is { } esperado:
+                if (Encoding.UTF8.GetString(p, 3, 10).TrimEnd('\0') == _nome
+                    && Encoding.UTF8.GetString(p, 13, p.Length - 13).TrimEnd('\0') == esperado)
+                {
+                    Metricas.Latencias.Add(Stopwatch.GetElapsedTime(_chatEnviado).TotalMilliseconds);
+                    _chatEsperado = null;
+                }
+
+                break;
+        }
+    }
+}

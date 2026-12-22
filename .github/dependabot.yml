@@ -3,6 +3,12 @@ updates:
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /testes/carga
+    schedule: { interval: weekly }
+  - package-ecosystem: nuget
+    directory: /testes/carga
+    schedule: { interval: weekly }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

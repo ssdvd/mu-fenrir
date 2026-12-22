@@ -44,6 +44,8 @@ python testes/testar_servidor.py
 
 O teste pede a lista de servidores, conecta em cada game server, no chat e confere se o painel exige login.
 
+Quantos jogadores aguenta: veja o [teste de carga](testes/carga/README.md).
+
 ## Antes de abrir para outras pessoas
 
 1. Apague ou bana as contas de teste: as senhas são públicas e algumas são de game master.
