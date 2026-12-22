@@ -37,6 +37,9 @@
       "channels": {
         "1": {
           "pvp": true
+        },
+        "20": {
+          "pvp": false
         }
       }
     },
@@ -46,6 +49,9 @@
       "channels": {
         "1": {
           "pvp": true
+        },
+        "20": {
+          "pvp": false
         }
       }
     }
