@@ -26,7 +26,7 @@ sorte = random.Random(4)
 NOMES = ("Bragi Sigrun Torvald Astrid Ulfgar Freydis Halvard Ingrid Ragnhild Eirik Yrsa Knut Solveig Leif Gudrun "
          "Arne Runa Bjorn Thyra Sten Hilda Orm Signy Vidar Asta Rolf Dagny Skadi Frode Liv").split()
 CLASSES = ("Blade Master", "Grand Master", "High Elf", "Duel Master", "Lord Emperor", "Dimension Master", "Fist Master", "Dark Knight")
-GUILDAS = ("Corvos", "Fiorde", "Martelo", None)
+GUILDAS = ("Matilha", "Fiorde", "Martelo", None)
 JOGADORES = sorted(({"nome": n, "classe": sorte.choice(CLASSES), "nivel": sorte.randint(40, 400), "master": sorte.randint(0, 120),
                      "resets": sorte.randint(0, 9), "pk": sorte.randint(0, 40), "guilda": sorte.choice(GUILDAS)} for n in NOMES),
                    key=lambda j: (-j["resets"], -j["nivel"]))
@@ -69,7 +69,7 @@ def banco(sql, *v):
     if modo == "vazio":
         return []
     if "guildas" in sql:
-        return [{"nome": n, "pontos": pt, "membros": m} for n, pt, m in (("Corvos", 42, 14), ("Fiorde", 31, 9), ("Martelo", 8, 5))]
+        return [{"nome": n, "pontos": pt, "membros": m} for n, pt, m in (("Matilha", 42, 14), ("Fiorde", 31, 9), ("Martelo", 8, 5))]
     if "pk" in sql:
         return sorted((j for j in JOGADORES if j["pk"]), key=lambda j: -j["pk"])
     return JOGADORES

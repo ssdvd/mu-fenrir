@@ -1,0 +1,286 @@
+"""Monta o pacote do MU Fenrir: tema das telas, texturas, textos, ajustes das telas e receitas para o launcher aplicar no cliente original.
+
+Uso: python launcher/gerar-pacote.py <pasta do MuMain v1.51.0> [--testar <pasta de um cliente>]
+
+Precisa do pacote de dados e do Main.original.exe em cliente/ (fora do git). O MuMain não tem licença publicada, então
+nada dele entra no pacote: só o que é nosso e receitas que partem dos arquivos que o jogador já baixou.
+"""
+import gzip
+import io
+import json
+import re
+import struct
+import sys
+import tarfile
+from pathlib import Path
+
+import derivar
+import programa
+
+AQUI = Path(__file__).parent
+CLIENTE = AQUI.parent / "cliente"
+DADOS = CLIENTE / "downloads/MuMain-data-1dca1ec64c46e125.tar.gz"
+ORIGINAIS = CLIENTE / "originais"
+SAIDA = AQUI.parent / "publico/site/app/estatico/atualizacao/fenrir.tar.gz"
+TELAS = "Data/Interface/RmlUi"
+CIFRA = bytes((0xFC, 0xCF, 0xAB))
+
+# Mudanças nas telas originais. O tema "fenrir" herda o "legacy" e troca só estes arquivos.
+VERTICAL = "left: -11.5dp; top: 11.5dp; width: 39dp; line-height: 16dp; font-size: 10dp; transform-origin: center center; transform: rotate(-90deg);"
+TROCAS = {
+    **{f"{n}.rml": [(">Quest<", ">Missões<")] for n in ("my_quest_info", "quest_progress", "quest_progress_etc")},
+    "hud_status.rml": [("Macro Time", "Tempo de macro")],
+    # O logo original estica com a janela; o nosso mantém a proporção de 2 para 1.
+    "themes/legacy/login_scene.rcss": [("left: 34%; top: 5.2083%; width: 32%; height: 21.3333%;", "left: 50%; margin-left: -26vh; top: 4%; width: 52vh; height: 26vh;"),
+        # O crédito sai da tela de login; continua na tela de créditos do jogo e na página Informações do site.
+        (".line--copyright { width", ".line--copyright, .line--rights { display: none; } .line--copyright { width")],
+    # Cada número fica dentro do próprio medidor. Os tubos são estreitos, então os deles sobem na vertical.
+    # A poção sobe um pouco e a quantidade fica embaixo dela, no canto do espaço.
+    "themes/legacy/main_frame.rcss": [
+        ("#bar_hp .gauge-num { left: -25.25dp; }", "#bar_hp .gauge-num { left: 0dp; top: 14dp; width: 45dp; }"),
+        ("#bar_mp .gauge-num { left: -20dp; }", "#bar_mp .gauge-num { left: 0dp; top: 14dp; width: 45dp; }"),
+        ("#bar_sd .gauge-num { left: -35dp; top: 31dp; }", "#bar_sd .gauge-num { " + VERTICAL + " }"),
+        ("#bar_ag .gauge-num { left: -40.5dp; top: 31dp; }", "#bar_ag .gauge-num { " + VERTICAL + " }"),
+        ("\tleft: 19dp;\n\ttop: 14dp;\n\ttransform: translateX(-50%);", "\tright: -4.5dp;\n\ttop: 15.5dp;\n\ttext-align: right;"),
+        ("\tfont-size: 12dp;\n\tline-height: 12dp;\n\twhite-space: nowrap;\n\tpointer-events: none;\n}\n\n/* The original's hotkey row",
+         "\tfont-size: 10dp;\n\tline-height: 10dp;\n\twhite-space: nowrap;\n\tpointer-events: none;\n}\n\n/* The original's hotkey row"),
+        # Letra desenhada no tamanho final, sem encolher depois: encolher borra.
+        ("\tfont-size: 11dp;\n\ttransform: scaleX(0.91);\n\ttransform-origin: center top;", "\tfont-size: 11dp;\n\n"),
+        (".item-icon { position: absolute; left: 0; top: 0;", ".item-icon { position: absolute; left: 0; top: -4dp;"),
+    ],
+}
+
+
+def cifrar(dados: bytes) -> bytes:
+    return bytes(b ^ CIFRA[i % 3] for i, b in enumerate(dados))
+
+
+def por_registro(dados: bytes, tamanho: int) -> list[bytes]:
+    return [cifrar(dados[i:i + tamanho]) for i in range(0, len(dados), tamanho)]
+
+
+def acentos(registro: bytes) -> bytes:
+    """O cliente lê UTF-8, mas estes arquivos vieram em Latin-1. Converte no lugar, usando os zeros depois do texto."""
+    def troca(m: re.Match) -> bytes:
+        texto, zeros = m[1], m[2]
+        novo = texto.decode("cp1252").encode()
+        if len(novo) >= len(texto) + len(zeros):
+            novo = novo[:len(texto) + len(zeros) - 1].decode(errors="ignore").encode()
+        return novo.ljust(len(texto) + len(zeros), b"\0")
+    return re.sub(rb"([A-Z(][\x20-\x7e]*[a-z][\x20-\x7e]*(?:[\xc0-\xff][\x20-\x7e]*)+)(\0+)", troca, registro)
+
+
+def soma(dados: bytes, chave: int) -> int:
+    """GenerateCheckSum2 do cliente."""
+    r = chave << 9
+    for i in range(0, len(dados) - 3, 4):
+        v, = struct.unpack_from("<I", dados, i)
+        r = (r ^ v if (i // 4 + chave) % 2 == 0 else r + v) & 0xFFFFFFFF
+        if i % 16 == 0:
+            r ^= ((chave + r) & 0xFFFFFFFF) >> ((i // 4) % 8 + 1)
+    return r
+
+
+def textos(nome: str) -> dict:
+    return json.loads((AQUI / f"textos/{nome}.json").read_text(encoding="utf-8"))
+
+
+def campo(texto: str, tamanho: int) -> bytes:
+    """Texto UTF-8 em um campo de tamanho fixo, sempre com o zero no fim."""
+    dados = texto.encode()
+    assert len(dados) < tamanho, f"texto maior que {tamanho - 1} bytes: {texto}"
+    return dados.ljust(tamanho, b"\0")
+
+
+def somado(registros: list[bytes], chave: int, sobra: bytes = b"") -> bytes:
+    corpo = b"".join(cifrar(r) for r in registros) + sobra
+    return corpo + struct.pack("<I", soma(corpo, chave))
+
+
+def conferir(dados: bytes, chave: int) -> bytes:
+    assert soma(dados[:-4], chave) == struct.unpack("<I", dados[-4:])[0]
+    return dados[:-4]
+
+
+def habilidades(dados: bytes) -> bytes:
+    """Nomes de habilidade em português: o número é a posição do registro. Registro de 88 bytes, nome nos 32 primeiros."""
+    nomes, regs = textos("habilidades"), por_registro(conferir(dados, 0x5A18), 88)
+    return somado([campo(nomes.get(str(i), ""), 32) + r[32:] for i, r in enumerate(regs)], 0x5A18)
+
+
+def dicas_master(dados: bytes) -> bytes:
+    """Dicas da árvore master. Registro de 616 bytes: número, classe, sete textos e 2 bytes de sobra."""
+    dicas, saida = textos("master"), []
+    for r in por_registro(conferir(dados, 0x2BC1), 616):
+        novos = dicas.get(str(struct.unpack_from("<i", r)[0]))
+        if novos:
+            campos = b"".join(campo(t, n) for t, n in zip(novos + [""] * (7 - len(novos)), (64, 256, 32, 64, 64, 64, 64)))
+            for i in (6, 70, 326):  # nível, efeito e pontos: o jogo preenche os números, então a quantidade tem que bater
+                conta = [len(re.findall(rb"%d|%0\.2", x[i:].split(b"\0")[0])) for x in (r, r[:6] + campos)]
+                assert conta[0] == conta[1], novos
+            assert not re.search(rb"%(?!d|0\.2f)", campos.replace(b"%%", b"")), novos
+            r = r[:6] + campos + r[614:]
+        saida.append(r)
+    return somado(saida, 0x2BC1)
+
+
+def conjuntos(dados: bytes, ingles: bytes) -> bytes:
+    """Nome do conjunto antigo, que o jogo põe antes do nome do item. O original traz "de Hyperion, "."""
+    nomes = textos("arquivos")["conjuntos"]
+    pares = zip(por_registro(conferir(dados, 0xA2F1), 110), por_registro(ingles[:-4], 110), strict=True)
+    return somado([campo(nomes[n.decode()], 64) + r[64:] if (n := e[:64].split(b"\0")[0]) else r for r, e in pares], 0xA2F1)
+
+
+def minimapa(dados: bytes) -> bytes:
+    """Legendas do mapa da região: 100 registros de 116 bytes com o nome nos 100 últimos. Mapas ficam em inglês."""
+    nomes, corpo, saida = textos("arquivos")["minimapa"], conferir(dados, 0x2BC1), []
+    for r in por_registro(corpo[:11600], 116):
+        nome = r[16:].split(b"\0")[0].decode("cp1252")
+        saida.append(r[:16] + campo(nomes[nome], 100) if r[0] and nome in nomes else r)
+    return somado(saida, 0x2BC1, corpo[11600:])
+
+
+def missoes_de_classe(dados: bytes) -> bytes:
+    """Registro de 744 bytes com o nome da missão nos 32 a partir do sexto."""
+    nomes, regs = textos("arquivos")["missoes_de_classe"], por_registro(dados, 744)
+    novos = [r[:6] + campo(n, 32) + r[38:] for r, n in zip(regs, nomes)] + regs[len(nomes):]
+    return b"".join(cifrar(acentos(r)) for r in novos)
+
+
+def soquetes(dados: bytes) -> bytes:
+    """Registro de 104 bytes com o nome da opção nos 64 a partir do oitavo."""
+    nomes, saida = textos("arquivos")["soquete"], b""
+    for r in por_registro(dados, 104):
+        novo = nomes.get(r[8:72].split(b"\0")[0].decode("cp1252"))
+        saida += cifrar(r[:8] + campo(novo, 64) + r[72:] if novo else acentos(r))
+    return saida
+
+
+def nomes_em_portugues(dados: bytes) -> bytes:
+    """Troca o "pt" dos textos que estão em nomes.json, onde a chave é o inglês. Se falta o "pt", entra logo depois do "en"."""
+    nomes, texto, en, trocas = textos("nomes"), dados.decode("utf-8-sig"), None, []
+    # Pedaços: "en"/"pt" com o valor, outras cadeias (para não confundir chaves dentro delas) e fim de objeto.
+    for m in re.finditer(r'"(en|pt)": ("(?:[^"\\]|\\.)*")|"(?:[^"\\]|\\.)*"|\}', texto):
+        if m[1] == "en":
+            en = (m.end(), nomes.get(json.loads(m[2])))
+        elif m[1] == "pt" and en and en[1]:
+            trocas.append((m.start(2), m.end(2), json.dumps(en[1], ensure_ascii=False)))
+            en = None
+        elif m[0] == "}":
+            if en and en[1]:
+                trocas.append((en[0], en[0], ', "pt": ' + json.dumps(en[1], ensure_ascii=False)))
+            en = None
+    for inicio, fim, novo in reversed(trocas):
+        texto = texto[:inicio] + novo + texto[fim:]
+    json.loads(texto)
+    return (b"\xef\xbb\xbf" if dados.startswith(b"\xef\xbb\xbf") else b"") + texto.encode()
+
+
+def missoes() -> bytes:
+    saida = b""
+    for numero, texto in json.loads((AQUI / "textos/missoes.json").read_text(encoding="utf-8")).items():
+        t = texto.encode() + b"\0"
+        assert len(t) < 1024
+        saida += cifrar(struct.pack("<ih", int(numero), len(t))) + cifrar(t)
+    return saida
+
+
+def avisos() -> bytes:
+    a = json.loads((AQUI / "textos/avisos.json").read_text(encoding="utf-8"))
+    d = struct.pack("<if", 60, 2.5)
+    for nivel, textos in [*a["por_nivel"], [0, []]]:
+        textos = textos + a["gerais"] if textos else []
+        assert len(textos) <= 32 and all(len(t.encode()) < 256 for t in textos)
+        d += struct.pack("<ii", nivel, len(textos)) + b"".join(t.encode().ljust(256, b"\0") for t in textos).ljust(32 * 256, b"\0")
+    return cifrar(d)
+
+
+def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
+    lista, prontos = [], {}
+
+    def juntar(origem: str, destino: str, antes: bytes, trocas: list) -> None:
+        r, depois = derivar.receita(origem, destino, antes, trocas)
+        lista.append(r)
+        prontos[destino] = depois
+
+    for nome, mudancas in TROCAS.items():
+        antes = depois = (ORIGINAIS / TELAS / nome).read_bytes()
+        for a, b in mudancas:
+            assert depois.count(a.encode()) == 1, (nome, a)
+            depois = depois.replace(a.encode(), b.encode())
+        destino = f"{TELAS}/themes/fenrir/{nome.rsplit('/', 1)[-1]}"
+        juntar(f"{TELAS}/{nome}", destino, antes, derivar.linhas_trocadas(antes, depois))
+        assert prontos[destino] == depois
+
+    # Lista de teleporte: nomes de mapa em inglês, como no resto do jogo.
+    lugares = (ORIGINAIS / "Data/Maps/Warps.json").read_bytes()
+    novos = re.sub(rb'("en": )("[^"]*")(.*?"pt": )"[^"]*"', rb"\1\2\3\2", lugares)
+    juntar("Data/Maps/Warps.json", "Data/Maps/Warps.json", lugares, derivar.linhas_trocadas(lugares, novos))
+
+    # Textos que ficam em arquivo.
+    por = lambda n: (ORIGINAIS / f"Data/Local/Por/{n}_por.bmd").read_bytes()  # noqa: E731
+    harmonia = acentos(cifrar(por("JewelOfHarmonyOption")))
+    for nome, novo in {
+        "QuestWords": missoes(), "slide": avisos(),
+        "skill": habilidades(por("skill")),
+        "Quest": missoes_de_classe(por("Quest")), "socketitem": soquetes(por("socketitem")),
+        "JewelOfHarmonyOption": cifrar(harmonia),
+        "itemsetoption": conjuntos(por("itemsetoption"), (ORIGINAIS / "Data/Local/Eng/itemsetoption_eng.bmd").read_bytes()),
+    }.items():
+        antes, arquivo = por(nome), f"Data/Local/Por/{nome}_por.bmd"
+        if nome in ("QuestWords", "slide"):
+            trocas = [(0, len(antes), novo)]
+        else:
+            assert len(antes) == len(novo)
+            trocas = [(m.start(), len(m[0]), novo[m.start():m.end()]) for m in re.finditer(rb"\x01+", bytes(x != y for x, y in zip(antes, novo)))]
+        juntar(arquivo, arquivo, antes, trocas)
+
+    # O jogo lê as dicas da árvore master sempre na pasta do inglês.
+    dicas = "Data/Local/Eng/MasterSkillTooltip_eng.bmd"
+    antes = (ORIGINAIS / dicas).read_bytes()
+    juntar(dicas, dicas, antes, [(0, len(antes), dicas_master(antes))])
+    for f in sorted((ORIGINAIS / "Data/Local/Por/Minimap").glob("*_por.bmd")):
+        nome, antes = f.relative_to(ORIGINAIS).as_posix(), f.read_bytes()
+        novo = minimapa(antes)
+        if novo != antes:
+            juntar(nome, nome, antes, [(0, len(antes), novo)])
+
+    # Itens, monstros e efeitos: o "pt" original é tradução automática.
+    for f in sorted(f for padrao in ("Items", "Monsters", "Buffs") for f in (ORIGINAIS / "Data" / padrao).rglob("*.json")):
+        nome, antes = f.relative_to(ORIGINAIS).as_posix(), f.read_bytes()
+        novo = nomes_em_portugues(antes)
+        if novo != antes:
+            juntar(nome, nome, antes, derivar.linhas_trocadas(antes, novo))
+
+    exe = (CLIENTE / "Main.original.exe").read_bytes()
+    juntar("Main.exe", "Main.exe", exe, programa.trocas(exe, mumain / "src/Localization", AQUI / "textos"))
+    return lista, prontos
+
+
+def main() -> None:
+    if not (ORIGINAIS / "Data/Monsters/Monsters.json").exists():
+        with tarfile.open(DADOS) as t:
+            t.extractall(ORIGINAIS, [m for m in t if re.search(r"Data/(Interface/RmlUi|Local/(Por|Eng)|Maps/Warps|(Items|Monsters|Buffs)/.*\.json$)", m.name)], filter="data")
+    lista, prontos = receitas(Path(sys.argv[1]))
+    arquivos = {str(f.relative_to(AQUI / "pacote")).replace("\\", "/"): f.read_bytes() for f in sorted((AQUI / "pacote").rglob("*")) if f.is_file()}
+    arquivos["fenrir/receitas.json"] = json.dumps(lista, separators=(",", ":")).encode()
+
+    # Datas fixas: o mesmo conteúdo gera sempre o mesmo pacote.
+    bruto = io.BytesIO()
+    with tarfile.open(fileobj=bruto, mode="w", format=tarfile.USTAR_FORMAT) as t:
+        for nome, dados in arquivos.items():
+            info = tarfile.TarInfo(nome)
+            info.size = len(dados)
+            t.addfile(info, io.BytesIO(dados))
+    SAIDA.write_bytes(gzip.compress(bruto.getvalue(), 9, mtime=0))
+    print(f"{SAIDA.name}: {SAIDA.stat().st_size / 1e6:.1f} MB, {len(arquivos)} arquivos, {len(lista)} receitas")
+
+    if "--testar" in sys.argv:
+        pasta = Path(sys.argv[sys.argv.index("--testar") + 1])
+        for nome, dados in {**arquivos, **prontos}.items():
+            (pasta / nome).parent.mkdir(parents=True, exist_ok=True)
+            (pasta / nome).write_bytes(dados)
+        print("aplicado em", pasta)
+
+
+main()

@@ -10,11 +10,13 @@ from pathlib import Path
 import httpx
 import psycopg
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException as ErroHttp
 
 ORIGEM = os.environ["SITE_ORIGEM"].rstrip("/")
 JOGO = os.environ.get("JOGO_URL", "http://mu-online:8080")
@@ -28,6 +30,17 @@ FORA_DO_AR = "O servidor está iniciando ou em manutenção. Tente em instantes.
 
 # Contas de fábrica do OpenMU (o preparo.sql as apaga todo dia) e nomes que passariam por equipe.
 RESERVADOS = re.compile(r"^(test\d*|testgm\d*|testunlock|quest\d*|ancient|socket|admin.*|adm|gm.*|suporte|webzen|moderador)$")
+
+# O banco guarda as classes em inglês. Os mapas ficam em inglês, como no jogo.
+CLASSES = {
+    "Dark Wizard": "Mago Negro", "Soul Master": "Mestre das Almas", "Grand Master": "Grão-Mestre",
+    "Dark Knight": "Cavaleiro Negro", "Blade Knight": "Cavaleiro da Lâmina", "Blade Master": "Mestre da Lâmina",
+    "Fairy Elf": "Elfa", "Muse Elf": "Elfa Musa", "High Elf": "Alta Elfa",
+    "Magic Gladiator": "Gladiador Mágico", "Duel Master": "Mestre do Duelo",
+    "Dark Lord": "Lorde das Trevas", "Lord Emperor": "Lorde Imperador",
+    "Summoner": "Invocadora", "Bloody Summoner": "Invocadora Sangrenta", "Dimension Master": "Mestra das Dimensões",
+    "Rage Fighter": "Lutador da Fúria", "Fist Master": "Mestre do Punho",
+}
 
 sessoes = URLSafeTimedSerializer(os.environ["SITE_SEGREDO_SESSAO"], salt="conta")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -82,6 +95,10 @@ def consultar(sql: str, *valores):
         raise HTTPException(503, FORA_DO_AR) from None
 
 
+def com_classe(linhas: list[dict]) -> list[dict]:
+    return [{**l, "classe": CLASSES.get(l["classe"], l["classe"])} if "classe" in l else l for l in linhas]
+
+
 def chamar_jogo(metodo: str, caminho: str, **kw) -> httpx.Response:
     try:
         return httpx.request(metodo, JOGO + caminho, headers={"X-Api-Key": CHAVE}, timeout=15, **kw)
@@ -124,6 +141,24 @@ async def proteger(request: Request, seguir):
     if request.url.path.startswith("/api/"):
         r.headers["Cache-Control"] = "no-store"
     return r
+
+
+# Os erros próprios já saem em português. Estes são os que o FastAPI escreve em inglês.
+@app.exception_handler(ErroHttp)
+def erro_http(request: Request, erro: ErroHttp):
+    padrao = {404: ("Not Found", "Página não encontrada."), 405: ("Method Not Allowed", "Método não permitido.")}
+    ingles, portugues = padrao.get(erro.status_code, (None, None))
+    return JSONResponse({"detail": portugues if erro.detail == ingles else erro.detail}, erro.status_code, erro.headers)
+
+
+@app.exception_handler(RequestValidationError)
+def erro_de_campos(request: Request, erro: RequestValidationError):
+    return JSONResponse({"detail": "Confira os campos e tente de novo."}, 422)
+
+
+@app.exception_handler(500)
+def erro_interno(request: Request, erro: Exception):
+    return JSONResponse({"detail": "Algo deu errado no site. Tente em instantes."}, 500)
 
 
 class Cadastro(BaseModel):
@@ -180,7 +215,7 @@ def ranking(tipo: str, request: Request):
     if tipo not in RANKINGS:
         raise HTTPException(404, "Ranking não encontrado.")
     leituras.usar(ip_de(request))
-    return guardado("ranking-" + tipo, 60, lambda: consultar(RANKINGS[tipo]))
+    return guardado("ranking-" + tipo, 60, lambda: com_classe(consultar(RANKINGS[tipo])))
 
 
 @app.post("/api/cadastro", status_code=201)
@@ -257,7 +292,7 @@ def sair():
 def conta(request: Request):
     leituras.usar(ip_de(request))
     usuario = usuario_atual(request)
-    return {"usuario": usuario, "personagens": consultar("select * from site.personagens(%s)", usuario)}
+    return {"usuario": usuario, "personagens": com_classe(consultar("select * from site.personagens(%s)", usuario))}
 
 
 @app.post("/api/senha")

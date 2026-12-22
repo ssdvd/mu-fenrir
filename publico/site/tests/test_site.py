@@ -43,6 +43,8 @@ def site(monkeypatch):
             return [{"m": "marca-" + contas[v[0]] if v[0] in contas else None}]
         if "taxas" in sql:
             return [{"experiencia": 1.0, "nivel_maximo": 400, "servidores": 3, "contas": len(contas)}]
+        if "pk > 0" in sql or "personagens" in sql:
+            return [{"nome": "Heroi", "classe": "Rage Fighter", "mapa": "Lost Tower"}, {"nome": "Outro", "classe": "Classe Nova"}]
         return [{"nome": "<b>Heroi</b>"}]
 
     monkeypatch.setattr(p, "chamar_jogo", jogo)
@@ -61,7 +63,7 @@ def criar(site, usuario="maria", senha="outra-boa-1", extra=None, **kw):
 
 def test_pagina_com_cabecalhos_de_seguranca(site):
     r = site.get("/")
-    assert r.status_code == 200 and "Munin" in r.text
+    assert r.status_code == 200 and "MU Fenrir" in r.text
     assert "default-src 'none'" in r.headers["content-security-policy"]
     assert r.headers["x-frame-options"] == "DENY"
     assert site.head("/").status_code == 200
@@ -141,3 +143,18 @@ def test_forca_bruta_na_mesma_conta(site):
 def test_ranking_desconhecido(site):
     assert site.get("/api/ranking/contas").status_code == 404
     assert site.get("/api/ranking/pk").status_code == 200
+
+
+def test_classe_em_portugues_e_mapa_em_ingles(site):
+    assert [l["classe"] for l in site.get("/api/ranking/pk").json()] == ["Lutador da Fúria", "Classe Nova"]
+    site.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
+    heroi = site.get("/api/conta").json()["personagens"][0]
+    assert (heroi["classe"], heroi["mapa"]) == ("Lutador da Fúria", "Lost Tower")
+
+
+def test_erros_do_fastapi_em_portugues(site):
+    assert site.get("/nao-existe").json() == {"detail": "Página não encontrada."}
+    assert site.get("/api/sair").json()["detail"] in ("Método não permitido.", "Página não encontrada.")
+    r = site.post("/api/entrar", json={"usuario": "x" * 51})
+    assert (r.status_code, r.json()) == (422, {"detail": "Confira os campos e tente de novo."})
+    assert site.get("/api/ranking/contas").json() == {"detail": "Ranking não encontrado."}

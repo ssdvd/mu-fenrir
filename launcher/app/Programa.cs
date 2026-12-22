@@ -1,5 +1,5 @@
 // Um executável só: baixado do site ele instala; dentro da pasta do jogo ele atualiza e abre.
-namespace Munin;
+namespace Fenrir;
 
 using System;
 using System.Diagnostics;
@@ -13,9 +13,9 @@ using Microsoft.Win32;
 
 internal static class Programa
 {
-    public const string Nome = "Munin";
+    public const string Nome = "MU Fenrir";
     public const string Site = "https://mu-online.ssdvdlab.tech/";
-    private const string Registro = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Munin";
+    private const string Registro = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MU-Fenrir";
 
     public static string Eu => Path.GetFullPath(Assembly.GetExecutingAssembly().Location);
 
@@ -41,7 +41,7 @@ internal static class Programa
 
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        using var unico = new Mutex(false, @"Local\Munin-launcher");
+        using var unico = new Mutex(false, @"Local\MU-Fenrir-launcher");
         var livre = false;
         try
         {
@@ -102,7 +102,7 @@ internal static class Programa
         using var k = Registry.CurrentUser.CreateSubKey(Registro);
         k.SetValue("DisplayName", Nome);
         k.SetValue("DisplayIcon", exe);
-        k.SetValue("Publisher", "Projeto de fãs, sem vínculo com a Webzen");
+        k.SetValue("Publisher", "MU Fenrir");
         k.SetValue("InstallLocation", pasta);
         k.SetValue("UninstallString", $"\"{exe}\" --desinstalar");
         k.SetValue("NoModify", 1);

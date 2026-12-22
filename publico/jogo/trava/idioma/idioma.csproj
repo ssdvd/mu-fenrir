@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Só o satélite "pt" interessa: ele troca o português que vem na imagem do OpenMU. O nome e a versão têm de ser os do original. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>MUnique.OpenMU.GameLogic</AssemblyName>
+    <AssemblyVersion>0.10.1.0</AssemblyVersion>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="*.pt.restext" Culture="pt" WithCulture="true" Type="Resx"
+                      LogicalName="MUnique.OpenMU.GameLogic.Properties.%(Filename).resources" />
+  </ItemGroup>
+</Project>

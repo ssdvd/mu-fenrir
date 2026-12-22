@@ -35,6 +35,5 @@ def preparar(arquivo, saida, peso=None):
     subset.save_font(fonte, DESTINO / saida, opcoes)
 
 
-preparar("GrenzeGotisch[wght].ttf", "grenze-gotisch-600.woff2", 600)
 preparar("AlegreyaSans-Regular.ttf", "alegreya-sans-400.woff2")
 preparar("AlegreyaSans-Bold.ttf", "alegreya-sans-700.woff2")

@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Munin, servidor de MU Season 6</title>
-<meta name="description" content="Servidor de fãs de MU Season 6, com Odin e Thor. Gratuito e sem venda de itens. Crie a conta, baixe o cliente e jogue.">
-<meta name="theme-color" content="#0d1f2b">
+<title>MU Fenrir, servidor de MU Season 6</title>
+<meta name="description" content="Servidor de MU Season 6 a 400x, com Odin e Thor. Crie a conta, baixe o cliente e jogue.">
+<meta name="theme-color" content="#0b0d11">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Munin, servidor de MU Season 6">
-<meta property="og:description" content="Dois servidores, Odin e Thor. Gratuito, sem loja e feito por fãs.">
-<meta property="og:image" content="https://mu-online.ssdvdlab.tech/capa.jpg">
-<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
-<link rel="preload" href="/fontes/grenze-gotisch-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/estilo.css?v=3">
-<script src="/site.js?v=3" defer></script>
+<meta property="og:title" content="MU Fenrir, servidor de MU Season 6">
+<meta property="og:description" content="Dois servidores, Odin e Thor, a 400x e com PvP.">
+<meta property="og:image" content="https://mu-online.ssdvdlab.tech/capa.jpg?v=5">
+<link rel="icon" href="/favicon.png?v=5" type="image/png">
+<link rel="stylesheet" href="/estilo.css?v=5">
+<script src="/site.js?v=5" defer></script>
 </head>
 <body>
 <svg class="simbolos" aria-hidden="true" width="0" height="0">
+  <linearGradient id="quina" x2="0" y2="1"><stop stop-color="#8792a0"/><stop offset=".35" stop-color="#454d58"/><stop offset="1" stop-color="#15181d"/></linearGradient>
+  <linearGradient id="pedra" x2=".6" y2="1"><stop stop-color="#39404a"/><stop offset=".5" stop-color="#1d2128"/><stop offset="1" stop-color="#0c0e11"/></linearGradient>
   <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 12 12 4l9 8M6 10v10h12V10"/></symbol>
   <symbol id="i-criar" viewBox="0 0 24 24"><path d="M4 21c0-5 3-8 7-8M11 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 14v7M13.500 17.500h7"/></symbol>
   <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 17v4h16v-4"/></symbol>
@@ -25,7 +26,7 @@
 </svg>
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
 <header class="topo">
-  <a class="marca" href="#inicio"><img src="/favicon.svg?v=3" alt="" width="40" height="40">Munin</a>
+  <a class="marca" href="#inicio"><img src="/favicon.png?v=5" alt="" width="44" height="44"><span>MU Fenrir</span></a>
   <nav class="menu" aria-label="Principal">
     <a href="#inicio">Início</a>
     <a href="#baixar">Baixar</a>
@@ -39,12 +40,12 @@
 <main id="conteudo" tabindex="-1">
   <section data-pagina="inicio">
     <div class="capa">
-      <img class="cena" src="/cena.svg" alt="" width="2000" height="900">
+      <img class="cena" id="cena" src="/cena.jpg?v=5" alt="" width="1800" height="900">
       <canvas id="ceu" aria-hidden="true"></canvas>
-      <img class="corvo" src="/corvo.svg" alt="" width="520" height="760">
       <div class="convite">
+        <img class="emblema" src="/marca.png?v=5" alt="" width="1024" height="512">
         <h1>Volte ao MU que você lembra</h1>
-        <p class="chamada">Season 6 em dois servidores, Odin e Thor. Gratuito, sem loja e feito por fãs.</p>
+        <p class="chamada">Season 6 em dois servidores, Odin e Thor, a 400x e com PvP.</p>
         <p class="acoes"><a class="botao grande" href="#cadastro">Criar conta</a> <a class="botao grande vazado" href="#baixar">Baixar o jogo</a></p>
         <p class="estado" id="estado" role="status" data-situacao="carregando">Vendo quem está online...</p>
       </div>
@@ -77,17 +78,17 @@
           <h2>Dois servidores, as mesmas regras</h2>
           <p>Odin e Thor têm a mesma experiência e PvP liberado. Sua conta vale nos dois.</p>
           <div class="pedras">
-            <figure><img src="/odin.svg" alt="" width="300" height="400"><figcaption>Odin</figcaption></figure>
-            <figure><img src="/thor.svg" alt="" width="300" height="400"><figcaption>Thor</figcaption></figure>
+            <figure><svg class="brasa" viewBox="30 24 250 368" fill="none" aria-hidden="true"><path fill="url(#pedra)" d="M48 384L40 180 62 84 128 36 206 52 236 130 240 384z"/><path fill="url(#quina)" d="M206 52L250 92 264 200 262 384H240L236 130z"/><path stroke="#050608" stroke-width="3" opacity=".7" d="M58 262Q142 246 226 262M56 352Q142 338 228 352M70 120l14 22-6 20M222 180l-12 18"/><path class="talho" transform="translate(0 2)" d="M84 158Q142 100 200 158 142 206 84 158zM142 134a21 21 0 1 0 .1 0M81 136L64 133M89 117L74 108M103 102L92 88M121 92L115 75M142 88L142 70M163 92L169 75M181 102L192 88M195 117L210 108M203 136L220 133"/><path class="talho" transform="translate(78 278)" d="M0 60V2L18 20V60"/><path class="talho" transform="translate(122 278)" d="M0 0V60M0 14L16 27 0 40"/><path class="talho" transform="translate(164 278)" d="M0 0V60"/><path class="talho" transform="translate(200 278)" d="M0 0V60M-10 22L10 37"/><g class="fogo"><path class="fio" d="M84 158Q142 100 200 158 142 206 84 158zM142 134a21 21 0 1 0 .1 0M81 136L64 133M89 117L74 108M103 102L92 88M121 92L115 75M142 88L142 70M163 92L169 75M181 102L192 88M195 117L210 108M203 136L220 133"/><circle cx="142" cy="155" r="7" class="cheio"/><path class="fio" transform="translate(78 276)" d="M0 60V2L18 20V60"/><path class="fio" transform="translate(122 276)" d="M0 0V60M0 14L16 27 0 40"/><path class="fio" transform="translate(164 276)" d="M0 0V60"/><path class="fio" transform="translate(200 276)" d="M0 0V60M-10 22L10 37"/></g></svg><figcaption>Odin</figcaption></figure>
+            <figure><svg class="raio" viewBox="30 24 250 368" fill="none" aria-hidden="true"><path fill="url(#pedra)" d="M44 384L52 210 44 110 96 52 170 40 226 84 238 200 242 384z"/><path fill="url(#quina)" d="M170 40L226 60 258 120 266 260 264 384H242L238 200 226 84z"/><path stroke="#050608" stroke-width="3" opacity=".7" d="M58 262Q142 246 226 262M56 352Q142 338 228 352M70 120l14 22-6 20M222 180l-12 18"/><path class="talho" transform="translate(0 2)" d="M142 84L156 98V122H190L206 142 196 176H88L78 142 94 122H128V98zM142 176V220L134 232 142 242 150 232 142 220"/><path class="talho" transform="translate(92 278)" d="M0 0V60M0 14L16 27 0 40"/><path class="talho" transform="translate(134 278)" d="M0 60V2L18 20V60"/><path class="talho" transform="translate(182 278)" d="M0 60V0L16 13 2 28 17 60"/><g class="fogo"><path class="fio" d="M142 84L156 98V122H190L206 142 196 176H88L78 142 94 122H128V98zM142 176V220L134 232 142 242 150 232 142 220"/><path class="cheio" d="M148 126L126 152H139L133 173 157 144H144z"/><path class="fio" transform="translate(92 276)" d="M0 0V60M0 14L16 27 0 40"/><path class="fio" transform="translate(134 276)" d="M0 60V2L18 20V60"/><path class="fio" transform="translate(182 276)" d="M0 60V0L16 13 2 28 17 60"/></g></svg><figcaption>Thor</figcaption></figure>
           </div>
         </div>
       </div>
 
       <div class="bloco manifesto">
-        <h2>Season 6 completa, nada à venda</h2>
+        <h2>Season 6 completa</h2>
         <div>
-          <p>Todas as classes até Rage Fighter e Summoner, eventos, guildas e Castle Siege. Nada é vendido: o que você tem veio do jogo.</p>
-          <p>É um projeto de testes, mantido por hobby. Pode reiniciar, mudar de regras ou sair do ar, e o progresso pode ser zerado se for preciso. <a href="#informacoes">Leia as regras</a> antes de investir seu tempo.</p>
+          <p>Todas as classes até Lutador da Fúria e Invocadora, eventos, guildas e Cerco ao Castelo.</p>
+          <p>O servidor está em fase de testes. Pode reiniciar, mudar de regras ou sair do ar, e o progresso pode ser zerado se for preciso. <a href="#informacoes">Leia as regras</a> antes de investir seu tempo.</p>
         </div>
       </div>
     </div>
@@ -123,7 +124,7 @@
         <ul>
           <li><b>Use uma senha só deste jogo.</b> O protocolo antigo do MU a protege mal no caminho.</li>
           <li><b>Guarde a senha.</b> Sem e-mail não há recuperação automática: só a equipe consegue recuperar a conta.</li>
-          <li><b>É um projeto de testes.</b> O progresso pode ser zerado se for preciso.</li>
+          <li><b>O servidor está em fase de testes.</b> O progresso pode ser zerado se for preciso.</li>
         </ul>
         <p>Já tem conta? <a href="#conta">Entrar em Minha conta</a></p>
       </aside>
@@ -132,31 +133,31 @@
 
   <section data-pagina="baixar" hidden>
     <header class="faixa"><div><h1>Baixar e entrar</h1><p>Só para Windows 10 e 11. Um instalador cuida de tudo, inclusive das atualizações.</p></div></header>
-    <div class="miolo com-corvo">
+    <div class="miolo com-fenrir">
       <div class="placa no-celular">
         <p>No celular? O jogo roda só no computador. Mande esta página para lá e continue de onde parou.</p>
         <button class="botao" type="button" id="mandar">Enviar o link</button>
       </div>
       <ol class="passos">
         <li>
-          <h2>Baixe o Munin</h2>
+          <h2>Baixe o MU Fenrir</h2>
           <p class="arquivos">
-            <a class="arquivo" href="/atualizacao/Munin.exe" download><svg aria-hidden="true"><use href="#i-baixar"/></svg><span><b>Munin para Windows</b> menos de 1 MB</span></a>
+            <a class="arquivo" href="/atualizacao/MU-Fenrir.exe" download><svg aria-hidden="true"><use href="#i-baixar"/></svg><span><b>MU Fenrir para Windows</b> menos de 1 MB</span></a>
           </p>
           <p>O programa não tem assinatura digital paga, então o Windows pode mostrar um aviso azul. Clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.</p>
         </li>
         <li>
           <h2>Clique em Instalar</h2>
           <p>Ele baixa cerca de 900 MB, confere cada arquivo e cria o atalho. Não pede senha de administrador, e se a internet cair continua de onde parou.</p>
-          <p>O jogo é o MuMain, um cliente open source para Windows, baixado direto do GitHub do projeto.</p>
+          <p>O jogo é o MuMain, um cliente de código aberto para Windows, baixado direto do GitHub do projeto.</p>
         </li>
         <li>
           <h2>Clique em Jogar</h2>
           <p>Escolha Odin ou Thor, digite o usuário e a senha e crie o personagem. Ainda não tem conta? <a href="#cadastro">Criar conta</a></p>
         </li>
         <li>
-          <h2>Nas próximas vezes, abra pelo Munin</h2>
-          <p>Ele atualiza o jogo antes de abrir. O servidor só aceita a versão atual: se aparecer aviso de versão, feche o jogo e abra pelo Munin.</p>
+          <h2>Nas próximas vezes, abra pelo MU Fenrir</h2>
+          <p>Ele atualiza o jogo antes de abrir. O servidor só aceita a versão atual: se aparecer aviso de versão, feche o jogo e abra pelo MU Fenrir.</p>
         </li>
       </ol>
     </div>
@@ -229,8 +230,8 @@
     <div class="miolo informes">
       <div>
         <h2>O que é este servidor</h2>
-        <p>Um servidor de testes, gratuito e mantido por hobby. Pode reiniciar, mudar de regras ou sair do ar, e o progresso pode ser zerado se for preciso.</p>
-        <p>Munin é, na mitologia nórdica, o corvo da memória: voa pelo mundo todos os dias e volta para contar a Odin o que viu. Aqui ele conta quem está online e quem lidera o ranking.</p>
+        <p>MU Season 6 em dois servidores, Odin e Thor, ainda em fase de testes. Pode reiniciar, mudar de regras ou sair do ar, e o progresso pode ser zerado se for preciso.</p>
+        <p>Fenrir é, na mitologia nórdica, o lobo que os deuses acorrentaram por medo da força dele. Aqui a corrente já partiu, e a matilha é quem joga: cada par de olhos em brasa no escuro da capa é um jogador online.</p>
       </div>
       <div>
         <h2>Regras</h2>
@@ -246,16 +247,16 @@
         <p>Guardamos o usuário, a senha de forma cifrada, os personagens e registros técnicos com o endereço IP para evitar abuso. O site usa um único cookie, que mantém você conectado por 2 horas.</p>
       </div>
       <div>
-        <h2>Projeto de fãs</h2>
-        <p>Sem vínculo com a Webzen, dona da marca MU Online. O servidor usa o <a href="https://github.com/MUnique/OpenMU" rel="noopener">OpenMU</a>, que é software livre.</p>
-        <p>As ilustrações do site são originais. As fontes são <a href="/fontes/OFL-GrenzeGotisch.txt">Grenze Gotisch</a> e <a href="/fontes/OFL-AlegreyaSans.txt">Alegreya Sans</a>, de licença livre.</p>
+        <h2>Marcas e créditos</h2>
+        <p>MU Online é marca da Webzen, que não tem vínculo com este servidor. Ele usa o <a href="https://github.com/MUnique/OpenMU" rel="noopener">OpenMU</a>, que é software livre.</p>
+        <p>As ilustrações foram feitas para este servidor. O texto usa a fonte <a href="/fontes/OFL-AlegreyaSans.txt">Alegreya Sans</a>, de licença livre.</p>
       </div>
     </div>
   </section>
 </main>
 <footer>
   <div>
-    <p>Projeto de fãs, sem fins lucrativos e sem vínculo com a Webzen.</p>
+    <p>MU Fenrir, servidor de MU Season 6.</p>
     <p><a href="#informacoes">Regras, dados e informações</a></p>
   </div>
 </footer>

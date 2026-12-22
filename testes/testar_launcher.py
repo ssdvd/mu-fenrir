@@ -19,8 +19,8 @@ PASTA = Path(sys.argv[1]).resolve()
 SITE = Path(tempfile.mkdtemp())
 shutil.copytree(RAIZ / "publico/site/app/estatico", SITE, dirs_exist_ok=True)
 MANIFESTO = SITE / "atualizacao/versao.json"
-LAUNCHER = SITE.parent / (SITE.name + "-Munin.exe")
-shutil.copy(SITE / "atualizacao/Munin.exe", LAUNCHER)
+LAUNCHER = SITE.parent / (SITE.name + "-MU-Fenrir.exe")
+shutil.copy(SITE / "atualizacao/MU-Fenrir.exe", LAUNCHER)
 
 
 class Servidor(http.server.SimpleHTTPRequestHandler):
@@ -57,6 +57,11 @@ def conferir(nome, ok, detalhe=""):
 
 codigo, log = rodar()
 conferir("instala ou atualiza", codigo == 0 and serial_no_exe() == dados()["serial"], log)
+programa = (PASTA / "Main.exe").read_bytes()
+conferir("textos e título novos no programa", b"MU Fenrir\0" in programa and "Lembrar usuário\0".encode("utf-16le") in programa)
+conferir("tema e texturas no lugar", (PASTA / "Data/Interface/RmlUi/themes/fenrir/main_frame.rcss").exists() and (PASTA / "Data/TexturePacks/fenrir/Logo/MU-logo.OZT").exists())
+modelo = (PASTA / "config.ini.template").read_text(encoding="utf-8-sig")
+conferir("configuração usa o tema", "RmlTheme=fenrir" in modelo and "[Render]\nTexturePack=fenrir" in modelo and "Name=mu-fenrir" in modelo, modelo)
 codigo, log = rodar()
 conferir("sem novidade, não baixa nada", codigo == 0 and "Baixando" not in log and "Atualizando" not in log, log)
 
@@ -69,7 +74,7 @@ conferir("arquivo e serial mexidos voltam ao certo", codigo == 0 and "Baixando" 
          and "Odin" in (PASTA / "Data/Local/ServerList.json").read_text(encoding="utf-8"), log)
 
 antigo, serial_antigo = MANIFESTO.read_text(), serial_no_exe()
-novo_env = {**os.environ, "MUNIN_PUBLICO": str(SITE)}
+novo_env = {**os.environ, "FENRIR_PUBLICO": str(SITE)}
 maior = ".".join([*dados()["versao"].split(".")[:2], str(int(dados()["versao"].split(".")[2]) + 1)])
 subprocess.run([sys.executable, str(RAIZ / "launcher/publicar.py"), maior, "teste"], env=novo_env, check=True, stdout=subprocess.DEVNULL)
 codigo, log = rodar()
@@ -91,15 +96,19 @@ MANIFESTO.write_text(certo)
 codigo, log = rodar("--jogar", origem="http://127.0.0.1:9/")
 conferir("sem site não abre o jogo", codigo == 1 and "Não consegui falar com o site" in log, log)
 
-with open(SITE / "atualizacao/Munin.exe", "ab") as f:
+with open(SITE / "atualizacao/MU-Fenrir.exe", "ab") as f:
     f.write(b"x")
-(PASTA / "Munin.exe").unlink()
+(PASTA / "MU-Fenrir.exe").unlink()
 codigo, log = rodar()
-conferir("recusa launcher diferente do assinado", codigo == 1 and not (PASTA / "Munin.exe").exists(), log)
-shutil.copy(LAUNCHER, SITE / "atualizacao/Munin.exe")
+conferir("recusa launcher diferente do assinado", codigo == 1 and not (PASTA / "MU-Fenrir.exe").exists(), log)
+shutil.copy(LAUNCHER, SITE / "atualizacao/MU-Fenrir.exe")
 
+(PASTA / "Data/Interface/RmlUi/themes/fenrir/main_frame.rcss").unlink()
+(PASTA / "Data/Local/Por/slide_por.bmd").write_bytes(b"x")
+shutil.rmtree(PASTA / "originais")
 (PASTA / "shaders").rename(PASTA / "shaders-sumiu")
 codigo, log = rodar("--reparar")
-conferir("reparar refaz pasta apagada", codigo == 0 and (PASTA / "shaders").is_dir() and "Baixando programa" in log and "Baixando mapas" not in log, log)
+conferir("reparar refaz pasta apagada", codigo == 0 and (PASTA / "shaders").is_dir() and "Baixando programa" in log and (PASTA / "Data/Interface/RmlUi/themes/fenrir/main_frame.rcss").exists()
+         and (PASTA / "Data/Local/Por/slide_por.bmd").stat().st_size > 1000 and b"MU Fenrir\0" in (PASTA / "Main.exe").read_bytes(), log)
 shutil.rmtree(PASTA / "shaders-sumiu")
 print("TUDO OK")

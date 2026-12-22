@@ -26,10 +26,199 @@ select count(*) = 3 as de_fabrica from config."GameServerDefinition" where "Desc
 -- 2c. Trava de versão do cliente. O login original fica desligado: se o plugin não carregar, ninguém entra
 --     (em vez de entrar qualquer versão). Vale na próxima subida do jogo.
 insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId", "IsActive", "ExternalAssemblyName")
-select '7c0c1e52-54d3-4c0b-9e9e-4d5552414c48', "Id", '7c0c1e52-54d3-4c0b-9e9e-4d5552414c48', true, 'Munin.Trava.dll'
+select '7c0c1e52-54d3-4c0b-9e9e-4d5552414c48', "Id", '7c0c1e52-54d3-4c0b-9e9e-4d5552414c48', true, 'Fenrir.Trava.dll'
   from config."GameConfiguration" limit 1
 on conflict ("Id") do update set "IsActive" = true, "ExternalAssemblyName" = excluded."ExternalAssemblyName";
 update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = '4a816fe5-809b-4d42-af9f-1929fabd3295' and "IsActive";
+
+-- 2d. Português. O OpenMU guarda as traduções no próprio texto ("Texto||pt=Tradução||...") e lê a primeira parte como
+--     chave, por isso só acrescenta no fim e só onde ainda não há português: o que for mudado no painel fica.
+--     Os atributos ficam de fora: o /charinfo mostra esse texto cru. Nomes de mapas e itens
+--     seguem como estão no banco. Vale na próxima subida do jogo.
+create temp table traducao (ingles text, portugues text, frase boolean) on commit drop;
+insert into traducao values
+  ('Dark Wizard', 'Mago Negro', false), ('Soul Master', 'Mestre das Almas', false), ('Grand Master', 'Grão-Mestre', false),
+  ('Dark Knight', 'Cavaleiro Negro', false), ('Blade Knight', 'Cavaleiro da Lâmina', false), ('Blade Master', 'Mestre da Lâmina', false),
+  ('Fairy Elf', 'Elfa', false), ('Muse Elf', 'Elfa Musa', false), ('High Elf', 'Alta Elfa', false),
+  ('Magic Gladiator', 'Gladiador Mágico', false), ('Duel Master', 'Mestre do Duelo', false),
+  ('Dark Lord', 'Lorde das Trevas', false), ('Lord Emperor', 'Lorde Imperador', false),
+  ('Summoner', 'Invocadora', false), ('Bloody Summoner', 'Invocadora Sangrenta', false), ('Dimension Master', 'Mestra das Dimensões', false),
+  ('Rage Fighter', 'Lutador da Fúria', false), ('Fist Master', 'Mestre do Punho', false),
+  ('Beware of the bosses! You have 5 minutes left.', 'Cuidado com os chefes! Restam 5 minutos.', true),
+  ('Still alive? I have more for you.', 'Ainda vivos? Tenho mais para vocês.', true),
+  ('Lets continue with some stronger enemies ...', 'Vamos continuar com inimigos mais fortes...', true),
+  ('Enough monster kills, now destroy the Castle Gate!', 'Monstros suficientes derrotados. Agora destruam o Portão do Castelo!', true),
+  ('{0} has demolished the Castle Gate!', '{0} destruiu o Portão do Castelo!', true),
+  ('Kundun minions have been subdued! Destroy the Crystal Statue!', 'Os servos de Kundun foram derrotados! Destruam a Estátua de Cristal!', true),
+  ('[{mapName}] Golden invasion!', '[{mapName}] Invasão dourada!', true),
+  ('[{mapName}] Golden invasion has ended.', '[{mapName}] A invasão dourada terminou.', true),
+  ('[{mapName}] Red Dragon invasion!', '[{mapName}] Invasão do Dragão Vermelho!', true),
+  ('[{mapName}] Red Dragon invasion has ended.', '[{mapName}] A invasão do Dragão Vermelho terminou.', true),
+  ('[{mapName}] White Wizard corps invasion!', '[{mapName}] Invasão da tropa do Mago Branco!', true),
+  ('[{mapName}] White Wizard corps invasion has ended.', '[{mapName}] A invasão da tropa do Mago Branco terminou.', true),
+  ('Blood Castle entrance is open and closes in {0} minute(s).', 'A entrada do Blood Castle está aberta e fecha em {0} min.', true),
+  ('Blood Castle entrance closed.', 'A entrada do Blood Castle fechou.', true),
+  ('Chaos Castle entrance is open and closes in {0} minute(s).', 'A entrada do Chaos Castle está aberta e fecha em {0} min.', true),
+  ('Chaos Castle entrance closed.', 'A entrada do Chaos Castle fechou.', true),
+  ('Devil Square entrance is open and closes in {0} minute(s).', 'A entrada da Devil Square está aberta e fecha em {0} min.', true),
+  ('Devil Square entrance closed.', 'A entrada da Devil Square fechou.', true),
+  ('Kanturu Refinery Tower entrance is open and closes in {0} minute(s).', 'A entrada da Kanturu Refinery Tower está aberta e fecha em {0} min.', true),
+  ('Kanturu Refinery Tower entrance closed.', 'A entrada da Kanturu Refinery Tower fechou.', true),
+  ('Happy Hour event has been started!', 'A Hora Feliz começou!', true),
+  ('Happy Hour event has ended!', 'A Hora Feliz terminou!', true),
+  -- Sem o {0}, que é o nome da missão em inglês.
+  ('[{0}] Defeat {1} - {2}/{3}', 'Missão: {1}, {2} de {3}', true),
+  ('Our team will never ask you for your password.', 'A equipe nunca pede a sua senha.', true),
+  ('Confirmation: run again within 10 seconds to confirm inventory clearing', 'Para apagar todos os itens do inventário, repita o comando em até 10 segundos', true),
+  ('Not enough money to run command', 'Você não tem Zen suficiente para usar o comando', true),
+  ('Inventory cleared', 'Inventário limpo', true),
+  ('Insufficient VIP level to use this command', 'Seu nível VIP não permite usar este comando', true);
+-- Monstros, com os mesmos nomes do cliente (avisos de missão e de chefes derrotados).
+insert into traducao values
+  ('Alpha Crust', 'Crust Alfa', false), ('Angela the Supplier', 'Angela, a Fornecedora', false), ('Archangel', 'Arcanjo', false),
+  ('Arena Guard', 'Guarda da Arena', false), ('Ash Slaughterer', 'Matador das Cinzas', false), ('Assassin', 'Assassino', false),
+  ('Axe Warrior', 'Guerreiro do Machado', false), ('Balram (Trainee Soldier)', 'Balram (Recruta)', false),
+  ('Beam Knight', 'Cavaleiro do Raio', false), ('Beetle Monster', 'Monstro Besouro', false), ('Berserk', 'Berserker', false),
+  ('Berserker Warrior', 'Guerreiro Berserker', false), ('Blade Hunter', 'Caçador da Lâmina', false), ('Blaze Napin', 'Napin Flamejante', false),
+  ('Blood Assassin', 'Assassino Sanguinário', false), ('Blood Soldier 1', 'Soldado Sanguinário 1', false),
+  ('Blood Soldier 2', 'Soldado Sanguinário 2', false), ('Blood Soldier 3', 'Soldado Sanguinário 3', false),
+  ('Blood Soldier 4', 'Soldado Sanguinário 4', false), ('Blood Soldier 5', 'Soldado Sanguinário 5', false),
+  ('Blood Soldier 6', 'Soldado Sanguinário 6', false), ('Blood Soldier 7', 'Soldado Sanguinário 7', false),
+  ('Bloody Death Rider', 'Ginete da Morte Sanguinário', false), ('Bloody Golem', 'Golem Sanguinário', false),
+  ('Bloody Orc', 'Orc Sanguinário', false), ('Bloody Witch Queen', 'Rainha Bruxa Sanguinária', false), ('Bloody Wolf', 'Lobo Sanguinário', false),
+  ('Blue Golem', 'Golem Azul', false), ('Bone Scorpion', 'Escorpião de Osso', false), ('Bow Scout', 'Batedor de Arco', false),
+  ('Budge Dragon', 'Dragão Budge', false), ('Bull Fighter', 'Touro Guerreiro', false),
+  ('Burning Lava Giant', 'Gigante de Lava Incandescente', false), ('Canon Tower', 'Torre de Canhão', false),
+  ('Canon Trap', 'Armadilha de Canhão', false), ('Captain Grizzly', 'Capitão Grizzly', false),
+  ('Captured Stone Statue (1)', 'Estátua de Pedra Capturada (1)', false), ('Captured Stone Statue (10)', 'Estátua de Pedra Capturada (10)', false),
+  ('Captured Stone Statue (2)', 'Estátua de Pedra Capturada (2)', false), ('Captured Stone Statue (3)', 'Estátua de Pedra Capturada (3)', false),
+  ('Captured Stone Statue (4)', 'Estátua de Pedra Capturada (4)', false), ('Captured Stone Statue (5)', 'Estátua de Pedra Capturada (5)', false),
+  ('Captured Stone Statue (6)', 'Estátua de Pedra Capturada (6)', false), ('Captured Stone Statue (7)', 'Estátua de Pedra Capturada (7)', false),
+  ('Captured Stone Statue (8)', 'Estátua de Pedra Capturada (8)', false), ('Captured Stone Statue (9)', 'Estátua de Pedra Capturada (9)', false),
+  ('Caren the Barmaid', 'Caren, a Garçonete', false), ('Castle Gate', 'Portão do Castelo', false),
+  ('Castle Gate Switch', 'Alavanca do Portão do Castelo', false), ('Chain Scorpion', 'Escorpião de Correntes', false),
+  ('Chaos Card Master', 'Mestre das Cartas do Caos', false), ('Chaos Goblin', 'Goblin do Caos', false),
+  ('Cherry Blossom Spirit', 'Espírito da Flor de Cereja', false), ('Cherry Blossom Tree', 'Cerejeira', false),
+  ('Chief Skeleton Archer 1', 'Arqueiro Esqueleto Chefe 1', false), ('Chief Skeleton Archer 2', 'Arqueiro Esqueleto Chefe 2', false),
+  ('Chief Skeleton Archer 3', 'Arqueiro Esqueleto Chefe 3', false), ('Chief Skeleton Archer 4', 'Arqueiro Esqueleto Chefe 4', false),
+  ('Chief Skeleton Archer 5', 'Arqueiro Esqueleto Chefe 5', false), ('Chief Skeleton Archer 6', 'Arqueiro Esqueleto Chefe 6', false),
+  ('Chief Skeleton Archer 7', 'Arqueiro Esqueleto Chefe 7', false), ('Chief Skeleton Archer 8', 'Arqueiro Esqueleto Chefe 8', false),
+  ('Chief Skeleton Warrior 1', 'Guerreiro Esqueleto Chefe 1', false), ('Chief Skeleton Warrior 2', 'Guerreiro Esqueleto Chefe 2', false),
+  ('Chief Skeleton Warrior 3', 'Guerreiro Esqueleto Chefe 3', false), ('Chief Skeleton Warrior 4', 'Guerreiro Esqueleto Chefe 4', false),
+  ('Chief Skeleton Warrior 5', 'Guerreiro Esqueleto Chefe 5', false), ('Chief Skeleton Warrior 6', 'Guerreiro Esqueleto Chefe 6', false),
+  ('Chief Skeleton Warrior 7', 'Guerreiro Esqueleto Chefe 7', false), ('Chief Skeleton Warrior 8', 'Guerreiro Esqueleto Chefe 8', false),
+  ('Christine the General Goods Merchant', 'Christine, a Mercadora', false), ('Combat Instructor', 'Instrutor de Combate', false),
+  ('Compensation Box', 'Caixa de Recompensa', false), ('Crown', 'Coroa', false), ('Crown Switch1', 'Interruptor da Coroa 1', false),
+  ('Crown Switch2', 'Interruptor da Coroa 2', false), ('Cruel Blood Assassin', 'Assassino Sanguinário Cruel', false),
+  ('Cursed King', 'Rei Amaldiçoado', false), ('Cursed Lich', 'Liche Amaldiçoado', false), ('Cursed Santa', 'Papai Noel Amaldiçoado', false),
+  ('Cursed Statue', 'Estátua Amaldiçoada', false), ('Cursed Wizard', 'Mago Amaldiçoado', false), ('Cyclops', 'Ciclope', false),
+  ('Dark Coolutin', 'Coolutin Negro', false), ('Dark Elf', 'Elfo Negro', false), ('Dark Elf (Trainee Soldier)', 'Elfo Negro (Recruta)', false),
+  ('Dark Ghost', 'Fantasma Negro', false), ('Dark Giant', 'Gigante Negro', false), ('Dark Iron Knight', 'Cavaleiro de Ferro Negro', false),
+  ('Dark Knight', 'Cavaleiro Negro', false), ('Dark Mammoth', 'Mamute Negro', false), ('Dark Phoenix', 'Fênix Negra', false),
+  ('Dark Phoenix Shield', 'Escudo da Fênix Negra', false), ('Dark Skull Soldier 1', 'Soldado Caveira Negra 1', false),
+  ('Dark Skull Soldier 2', 'Soldado Caveira Negra 2', false), ('Dark Skull Soldier 3', 'Soldado Caveira Negra 3', false),
+  ('Dark Skull Soldier 4', 'Soldado Caveira Negra 4', false), ('Dark Skull Soldier 5', 'Soldado Caveira Negra 5', false),
+  ('Dark Skull Soldier 6', 'Soldado Caveira Negra 6', false), ('Dark Skull Soldier 7', 'Soldado Caveira Negra 7', false),
+  ('Dark Skull Soldier 8', 'Soldado Caveira Negra 8', false), ('Dark_Elf', 'Elfo Negro', false), ('Death Angel 1', 'Anjo da Morte 1', false),
+  ('Death Angel 2', 'Anjo da Morte 2', false), ('Death Angel 3', 'Anjo da Morte 3', false), ('Death Angel 4', 'Anjo da Morte 4', false),
+  ('Death Angel 5', 'Anjo da Morte 5', false), ('Death Angel 6', 'Anjo da Morte 6', false), ('Death Angel 7', 'Anjo da Morte 7', false),
+  ('Death Beam Knight', 'Cavaleiro do Raio da Morte', false), ('Death Centurion 1', 'Centurião da Morte 1', false),
+  ('Death Centurion 2', 'Centurião da Morte 2', false), ('Death Centurion 3', 'Centurião da Morte 3', false),
+  ('Death Centurion 4', 'Centurião da Morte 4', false), ('Death Centurion 5', 'Centurião da Morte 5', false),
+  ('Death Centurion 6', 'Centurião da Morte 6', false), ('Death Centurion 7', 'Centurião da Morte 7', false), ('Death Cow', 'Vaca da Morte', false),
+  ('Death Gorgon', 'Górgone da Morte', false), ('Death Knight', 'Cavaleiro da Morte', false), ('Death Rider', 'Ginete da Morte', false),
+  ('Death Spirit', 'Espírito da Morte', false), ('Death Spirit (Trainee Soldier)', 'Espírito da Morte (Recruta)', false),
+  ('Death Tree', 'Árvore da Morte', false), ('Defender', 'Defensor', false), ('Destructive Ogre Archer', 'Ogro Arqueiro Destruidor', false),
+  ('Destructive Ogre Soldier', 'Ogro Soldado Destruidor', false), ('Devil', 'Demônio', false), ('Devil Lord', 'Lorde Demônio', false),
+  ('Doppelganger Dark Lord', 'Lorde das Trevas Doppelganger', false), ('Doppelganger Elf', 'Elfa Doppelganger', false),
+  ('Doppelganger Knight', 'Cavaleiro Doppelganger', false), ('Doppelganger Magic Gladiator', 'Gladiador Mágico Doppelganger', false),
+  ('Doppelganger Summoner', 'Invocadora Doppelganger', false), ('Doppelganger Wizard', 'Mago Doppelganger', false), ('Dreadfear', 'Terror', false),
+  ('Dual Berserker', 'Berserker Duplo', false), ('Elf Lala', 'Elfa Lala', false), ('Elf Soldier', 'Elfa Soldado', false),
+  ('Elite Bull Fighter', 'Touro Guerreiro de Elite', false), ('Elite Goblin', 'Goblin de Elite', false), ('Elite Orc', 'Orc de Elite', false),
+  ('Elite Skeleton', 'Esqueleto de Elite', false), ('Elite Skill Soldier', 'Soldado de Elite', false), ('Elite Yeti', 'Ieti de Elite', false),
+  ('Eo the Craftsman', 'Eo, o Artesão', false), ('Evil Gate', 'Portão do Mal', false), ('Fire Golem', 'Golem de Fogo', false),
+  ('Fire Trap', 'Armadilha de Fogo', false), ('Forest Monster', 'Monstro da Floresta', false), ('Forest Orc', 'Orc da Floresta', false),
+  ('GameMaster', 'GM', false), ('Gatekeeper', 'Porteiro', false), ('Gateway Machine', 'Máquina do Portal', false), ('Genocider', 'Genocida', false),
+  ('Genocider Warrior', 'Guerreiro Genocida', false), ('Ghost', 'Fantasma', false), ('Ghost Napin', 'Napin Fantasma', false),
+  ('Giant', 'Gigante', false), ('Giant Mammoth', 'Mamute Gigante', false), ('Giant Ogre 1', 'Ogro Gigante 1', false),
+  ('Giant Ogre 2', 'Ogro Gigante 2', false), ('Giant Ogre 3', 'Ogro Gigante 3', false), ('Giant Ogre 4', 'Ogro Gigante 4', false),
+  ('Giant Ogre 5', 'Ogro Gigante 5', false), ('Giant Ogre 6', 'Ogro Gigante 6', false), ('Giant Ogre 7', 'Ogro Gigante 7', false),
+  ('Giant Ogre 8', 'Ogro Gigante 8', false), ('Gigantis Warrior', 'Guerreiro Gigantis', false), ('Golden Archer', 'Arqueiro Dourado', false),
+  ('Golden Budge Dragon', 'Dragão Budge Dourado', false), ('Golden Compensation Box', 'Caixa de Recompensa Dourada', false),
+  ('Golden Dragon', 'Dragão Dourado', false), ('Golden Goblin', 'Goblin Dourado', false), ('Golden Lizard King', 'Rei Lagarto Dourado', false),
+  ('Golden Soldier', 'Soldado Dourado', false), ('Golden Tantallos', 'Tantallos Dourado', false), ('Golden Titan', 'Titã Dourado', false),
+  ('Golden Vepar', 'Vepar Dourado', false), ('Golden Wheel', 'Roda Dourada', false), ('Gorgon', 'Górgone', false),
+  ('Great Bahamut', 'Grande Bahamut', false), ('Great Drakan', 'Grande Drakan', false), ('Guard', 'Guarda', false), ('Guardian', 'Guardião', false),
+  ('Guardian Statue', 'Estátua do Guardião', false), ('Guardsman', 'Guarda', false), ('Guild Master', 'Mestre da Guilda', false),
+  ('Hammer Scout', 'Batedor de Martelo', false), ('Head Mounter', 'Caçador de Cabeças', false), ('Hell Hound', 'Cão do Inferno', false),
+  ('Hell Maine', 'Maine do Inferno', false), ('Hell Spider', 'Aranha do Inferno', false), ('Hideous Rabbit', 'Coelho Horrendo', false),
+  ('Hound', 'Cão de Caça', false), ('Hunter', 'Caçador', false), ('Hydra', 'Hidra', false), ('Ice Giant', 'Gigante de Gelo', false),
+  ('Ice Monster', 'Monstro de Gelo', false), ('Ice Napin', 'Napin de Gelo', false), ('Ice Queen', 'Rainha de Gelo', false),
+  ('Ice Walker', 'Caminhante do Gelo', false), ('Illusion Elder', 'Ancião da Ilusão', false), ('Illusion Sorcerer', 'Feiticeiro da Ilusão', false),
+  ('Illusion of Kundun 1', 'Ilusão de Kundun 1', false), ('Illusion of Kundun 2', 'Ilusão de Kundun 2', false),
+  ('Illusion of Kundun 3', 'Ilusão de Kundun 3', false), ('Illusion of Kundun 4', 'Ilusão de Kundun 4', false),
+  ('Illusion of Kundun 5', 'Ilusão de Kundun 5', false), ('Illusion of Kundun 6', 'Ilusão de Kundun 6', false),
+  ('Illusion of Kundun 7', 'Ilusão de Kundun 7', false), ('Iron Knight', 'Cavaleiro de Ferro', false), ('Iron Rider', 'Ginete de Ferro', false),
+  ('Iron Stick Trap', 'Armadilha de Ferro', false), ('Iron Wheel', 'Roda de Ferro', false), ('Jeweler Raul', 'Raul, o Joalheiro', false),
+  ('Kentauros Warrior', 'Guerreiro Kentauros', false), ('Lance Scout', 'Batedor de Lança', false), ('Lance Trap', 'Armadilha de Lança', false),
+  ('Laser Trap', 'Armadilha de Laser', false), ('Leina the General Goods Merchant', 'Leina, a Mercadora', false), ('Lich', 'Liche', false),
+  ('Life Stone', 'Pedra da Vida', false), ('Lion Gate', 'Portão do Leão', false), ('Lizard King', 'Rei Lagarto', false),
+  ('Lizard Warrior', 'Guerreiro Lagarto', false), ('Lumen the Barmaid', 'Lumen, a Garçonete', false), ('MU Allies', 'Aliados do MU', false),
+  ('MU Allies General', 'General dos Aliados do MU', false), ('Mad Butcher', 'Açougueiro Louco', false),
+  ('Magic Skeleton 1', 'Esqueleto Mágico 1', false), ('Magic Skeleton 2', 'Esqueleto Mágico 2', false),
+  ('Magic Skeleton 3', 'Esqueleto Mágico 3', false), ('Magic Skeleton 4', 'Esqueleto Mágico 4', false),
+  ('Magic Skeleton 5', 'Esqueleto Mágico 5', false), ('Magic Skeleton 6', 'Esqueleto Mágico 6', false),
+  ('Magic Skeleton 7', 'Esqueleto Mágico 7', false), ('Magic Skeleton 8', 'Esqueleto Mágico 8', false),
+  ('Market Union Member Julia', 'Julia, da União do Mercado', false), ('Maya (Hand Left)', 'Maya (Mão Esquerda)', false),
+  ('Maya (Hand Right)', 'Maya (Mão Direita)', false), ('Metal Balrog', 'Balrog de Metal', false),
+  ('Meteorite Trap', 'Armadilha de Meteorito', false), ('Mutant', 'Mutante', false), ('Nightmare', 'Pesadelo', false),
+  ('Oracle Layla', 'Oráculo Layla', false), ('Orc Archer', 'Orc Arqueiro', false), ('Pamela the Supplier', 'Pamela, a Fornecedora', false),
+  ('Pet Trainer', 'Treinador de Mascotes', false), ('Phantom Knight', 'Cavaleiro Fantasma', false), ('Poison Bull', 'Touro Venenoso', false),
+  ('Poison Golem', 'Golem Venenoso', false), ('Poison Shadow', 'Sombra Venenosa', false), ('Polluted Butterfly', 'Borboleta Poluída', false),
+  ('Potion Girl Amy', 'Amy, a Garota das Poções', false), ('Queen Bee', 'Abelha Rainha', false), ('Red Dragon', 'Dragão Vermelho', false),
+  ('Red Skeleton Knight 1', 'Cavaleiro Esqueleto Vermelho 1', false), ('Red Skeleton Knight 2', 'Cavaleiro Esqueleto Vermelho 2', false),
+  ('Red Skeleton Knight 3', 'Cavaleiro Esqueleto Vermelho 3', false), ('Red Skeleton Knight 4', 'Cavaleiro Esqueleto Vermelho 4', false),
+  ('Red Skeleton Knight 5', 'Cavaleiro Esqueleto Vermelho 5', false), ('Red Skeleton Knight 6', 'Cavaleiro Esqueleto Vermelho 6', false),
+  ('Red Skeleton Knight 7', 'Cavaleiro Esqueleto Vermelho 7', false), ('Red Skeleton Knight 8', 'Cavaleiro Esqueleto Vermelho 8', false),
+  ('Resurrected Gladiator', 'Gladiador Ressuscitado', false), ('Rogue Centurion 1', 'Centurião Renegado 1', false),
+  ('Rogue Centurion 2', 'Centurião Renegado 2', false), ('Rogue Centurion 3', 'Centurião Renegado 3', false),
+  ('Rogue Centurion 4', 'Centurião Renegado 4', false), ('Rogue Centurion 5', 'Centurião Renegado 5', false),
+  ('Rogue Centurion 6', 'Centurião Renegado 6', false), ('Rogue Centurion 7', 'Centurião Renegado 7', false),
+  ('Rush Gate', 'Portão do Avanço', false), ('Ruthless Lava Giant', 'Gigante de Lava Impiedoso', false), ('Sapi Queen', 'Rainha Sapi', false),
+  ('Satyros', 'Sátiro', false), ('Scout(Hero)', 'Batedor (Herói)', false), ('Sea Worm', 'Verme Marinho', false),
+  ('Seed Master', 'Mestre das Sementes', false), ('Seed Researcher', 'Pesquisador de Sementes', false), ('Senior', 'Sênior', false),
+  ('Shadow', 'Sombra', false), ('Shadow Knight', 'Cavaleiro das Sombras', false), ('Shadow Look', 'Visão das Sombras', false),
+  ('Shadow Master', 'Mestre das Sombras', false), ('Shadow Pawn', 'Peão das Sombras', false), ('Shield', 'Escudo', false),
+  ('Silver Valkyrie', 'Valquíria Prateada', false), ('Skeleton Archer', 'Arqueiro Esqueleto', false),
+  ('Skeleton Warrior', 'Guerreiro Esqueleto', false), ('Snowman', 'Boneco de Neve', false), ('Soldier', 'Soldado', false),
+  ('Soram (Trainee Soldier)', 'Soram (Recruta)', false), ('Spider', 'Aranha', false), ('Spider Eggs 1', 'Ovos de Aranha 1', false),
+  ('Spider Eggs 2', 'Ovos de Aranha 2', false), ('Spider Eggs 3', 'Ovos de Aranha 3', false), ('Splinter Wolf', 'Lobo de Espinhos', false),
+  ('Star Gate', 'Portão da Estrela', false), ('Statue', 'Estátua', false), ('Statue of Saint', 'Estátua do Santo', false),
+  ('Stone Golem', 'Golem de Pedra', false), ('Stone Statue', 'Estátua de Pedra', false), ('Strange Rabbit', 'Coelho Estranho', false),
+  ('Terrible Butcher', 'Açougueiro Terrível', false), ('Thunder Lich', 'Liche do Trovão', false), ('Thunder Napin', 'Napin do Trovão', false),
+  ('Totem Golem', 'Golem Totem', false), ('Transformed Snowman', 'Boneco de Neve Transformado', false), ('Trap', 'Armadilha', false),
+  ('Twin Tale', 'Cauda Dupla', false), ('Valkyrie', 'Valquíria', false), ('Venomous Chain Scorpion', 'Escorpião de Correntes Venenoso', false),
+  ('Wandering Merchant Martin', 'Martin, o Mercador Itinerante', false), ('Wandering Merchant Zyro', 'Zyro, o Mercador Itinerante', false),
+  ('Weapons Merchant Bolo', 'Bolo, o Mercador de Armas', false), ('Werewolf', 'Lobisomem', false), ('Werewolf Quarrel', 'Lobisomem Besteiro', false),
+  ('Werewolf(Hero)', 'Lobisomem (Herói)', false), ('White Wizard', 'Mago Branco', false), ('Witch Queen', 'Rainha Bruxa', false),
+  ('Wolf Altar1', 'Altar do Lobo 1', false), ('Wolf Altar2', 'Altar do Lobo 2', false), ('Wolf Altar3', 'Altar do Lobo 3', false),
+  ('Wolf Altar4', 'Altar do Lobo 4', false), ('Wolf Altar5', 'Altar do Lobo 5', false), ('Wolf Status', 'Estátua do Lobo', false),
+  ('Worm', 'Verme', false), ('Yeti', 'Ieti', false), ('Zombie Fighter', 'Lutador Zumbi', false);
+update config."CharacterClass" a set "Name" = "Name" || '||pt=' || portugues
+  from traducao where split_part("Name", '||', 1) = ingles and "Name" not like '%||pt=%';
+update config."MonsterDefinition" a set "Designation" = "Designation" || '||pt=' || portugues
+  from (select distinct on (ingles) * from traducao) t where split_part("Designation", '||', 1) = ingles and "Designation" not like '%||pt=%';
+update config."MiniGameSpawnWave" a set "Message" = "Message" || '||pt=' || portugues
+  from traducao where split_part("Message", '||', 1) = ingles and "Message" not like '%||pt=%';
+update config."MiniGameChangeEvent" a set "Message" = "Message" || '||pt=' || portugues
+  from traducao where split_part("Message", '||', 1) = ingles and "Message" not like '%||pt=%';
+-- Os avisos dos eventos ficam em um JSON: troca só o texto inteiro, entre aspas, ainda sem tradução.
+do $$ declare t record; begin
+  for t in select to_json(ingles)::text de, to_json(ingles || '||pt=' || portugues)::text para from traducao where frase loop
+    update config."PlugInConfiguration" set "CustomConfiguration" = replace("CustomConfiguration", t.de, t.para)
+      where position(t.de in "CustomConfiguration") > 0;
+  end loop;
+end $$;
 
 -- 3. Chave da API usada pelo site para criar conta e trocar senha. Só o hash fica no banco.
 insert into admin."ApiKey" ("Id", "Name", "KeyHash", "KeyPrefix", "Roles", "IsDisabled", "CreatedAt")
@@ -87,3 +276,11 @@ $$ select nome, classe, nivel, master, resets, pk, mapa from site.personagens_to
 revoke all on function site.marca(text), site.conferir(text, text), site.personagens(text) from public;
 grant execute on function site.marca(text), site.conferir(text, text), site.personagens(text) to site;
 grant select on site.ranking, site.guildas, site.taxas to site;
+
+-- 5. Mensagens do servidor em português. O OpenMU cria toda conta em inglês e não deixa escolher outro idioma na criação.
+create or replace function site.conta_em_portugues() returns trigger language plpgsql set search_path = pg_catalog as
+$$ begin new."LanguageIsoCode" := 'pt'; return new; end $$;
+revoke all on function site.conta_em_portugues() from public;
+create or replace trigger conta_em_portugues before insert on data."Account"
+  for each row when (new."LanguageIsoCode" = 'en') execute function site.conta_em_portugues();
+update data."Account" set "LanguageIsoCode" = 'pt' where "LanguageIsoCode" = 'en';

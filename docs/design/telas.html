@@ -1,0 +1,141 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Logo, ícone e faixa do site em dark fantasy, desenhados por código e fotografados por gerar-telas.py.
+     Uso: telas.html?logo&512x256 (ou brilho, creditos, icone, cadastro). -->
+<style>
+@font-face { font-family: Corpo; src: url(../../publico/site/app/estatico/fontes/alegreya-sans-400.woff2); }
+html, body { margin: 0; background: transparent; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+<canvas id="c"></canvas>
+<script type="module">
+const [modo, tamanho] = location.search.slice(1).split("&"), [LARGURA, ALTURA] = tamanho.split("x").map(Number), E = "../../publico/site/app/estatico/", D = devicePixelRatio;
+const W = Math.round(LARGURA * D), H = Math.round(ALTURA * D);
+const tela = document.getElementById("c"); tela.width = W; tela.height = H;
+const g = tela.getContext("2d", { willReadFrequently: true });
+const nova = (w = W, h = H) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d", { willReadFrequently: true })]; };
+const prende = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const passo = (a, b, v) => { const t = prende((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+let semente = 7; const sorte = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+
+/* ---------- ruído ---------- */
+const T = new Float32Array(65536).map(sorte);
+const ruido = (x, y) => {
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+  const p = (m, n) => T[((n & 255) << 8) | (m & 255)];
+  return (p(i, j) * (1 - a) + p(i + 1, j) * a) * (1 - b) + (p(i, j + 1) * (1 - a) + p(i + 1, j + 1) * a) * b;
+};
+const fbm = (x, y, n = 5) => { let s = 0, k = .5; for (; n--; k /= 2, x *= 2.03, y *= 2.03) s += k * ruido(x, y); return s; };
+
+function pintar(ctx, w, h, cor) {
+  const im = ctx.getImageData(0, 0, w, h), d = im.data;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) cor(x, y, d, i);
+  ctx.putImageData(im, 0, 0);
+}
+
+/* ---------- metal: relevo a partir da silhueta, com reflexo de céu frio em cima e brasa embaixo ---------- */
+function distancia(alfa, w, h) {
+  const d = new Float32Array(w * h).map((_, i) => alfa[i] > .5 ? 1e6 : 0), R = 1.41421;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (d[i]) d[i] = Math.min(d[i], d[i - 1] + 1, d[i - w] + 1, d[i - w - 1] + R, d[i - w + 1] + R); }
+  for (let y = h - 2; y > 0; y--) for (let x = w - 2; x > 0; x--) { const i = y * w + x; if (d[i]) d[i] = Math.min(d[i], d[i + 1] + 1, d[i + w] + 1, d[i + w + 1] + R, d[i + w - 1] + R); }
+  return d;
+}
+function forjar(mascara, chanfro, { brasa = 1 } = {}) {
+  const w = mascara.width, h = mascara.height, m = mascara.getContext("2d").getImageData(0, 0, w, h).data;
+  const a = new Float32Array(w * h).map((_, i) => m[i * 4 + 3] / 255), d = distancia(a, w, h), alt = new Float32Array(w * h);
+  for (let i = 0; i < alt.length; i++) alt[i] = Math.min(d[i], chanfro);
+  for (let v = 0; v < 2; v++) for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; alt[i] = (alt[i] * 2 + alt[i - 1] + alt[i + 1] + alt[i - w] + alt[i + w]) / 6; }
+  const [s, c] = nova(w, h);
+  pintar(c, w, h, (x, y, o, i) => {
+    const k = i / 4; if (!a[k] || !x || !y || x > w - 2 || y > h - 2) return;
+    const e = D * 1.0, r = fbm(x / 9 / e, y / 9 / e, 4) - .47, risco = ruido(x / 60 / e, y / 1.4 / e) - .5;
+    const nx = (alt[k - 1] - alt[k + 1]) * .75 + r * .22, ny = (alt[k - w] - alt[k + w]) * .75 + r * .22 + risco * .1, nz = 1 / Math.hypot(nx, ny, 1);
+    const X = nx * nz, Y = ny * nz, plano = passo(.55, .98, nz);
+    // Ambiente refletido: céu azulado em cima, horizonte escuro, brasa embaixo.
+    const v = -Y + (.5 - y / h) * .55 * plano;
+    let luz = .13 + .75 * passo(.05, .75, v) + .28 * passo(-.12, .05, v) * passo(.22, .06, v), azul = passo(0, .5, v), fogo = passo(.12, .8, -v) * brasa;
+    luz += Math.pow(prende(-X * .5 - Y * .62 + nz * .5), 14) * 1.1;
+    luz *= .82 + r * .9 + risco * .16;
+    const fio = passo(3.2 * D, .6 * D, d[k]) * .35;
+    o[i] = 255 * prende(luz * (1 - .16 * azul) + fogo * .75 + fio * .3); o[i + 1] = 255 * prende(luz * (1 - .05 * azul) + fogo * .26 + fio * .3); o[i + 2] = 255 * prende(luz * (1.02 + .12 * azul) + fogo * .05 + fio * .36);
+    o[i + 3] = 255 * a[k];
+  });
+  return s;
+}
+
+/* ---------- marca ---------- */
+async function marca(largura) {
+  const w = Math.round(largura), h = Math.round(w / 2), u = w / 512, [m, c] = nova(w, h);
+  c.fillStyle = "#fff"; c.textAlign = "center"; c.font = `bold ${91 * u}px "Palatino Linotype"`; c.fillText("MU FENRIR", 256 * u, 212 * u, 500 * u);
+  // Cabeça do lobo de frente, em aço recortado, com duas lâminas saindo dos lados.
+  const espelho = (pontos) => { const q = new Path2D(); pontos.forEach(([x, y]) => q.lineTo(x, y)); [...pontos].reverse().forEach(([x, y]) => q.lineTo(64 - x, y)); q.closePath(); return q; };
+  const cabeca = espelho([[32, 17], [24, 14], [13, -2], [9, 19], [3, 31], [-3, 45], [6, 42], [5, 54], [14, 50], [17, 61], [24, 57], [27, 66], [32, 70]]);
+  const cortes = [[[13, 6], [20, 17], [13, 21]], [[24, 42], [28.5, 45], [26.5, 58], [22.5, 53]], [[28.5, 58], [32, 58], [32, 63]], [[31.2, 20], [32, 19], [32, 40], [31.2, 38]], [[4, 38], [15, 43], [12, 46], [5, 41]]];
+  const olho = [[13, 31], [27, 38.500], [25.500, 41.500], [17, 38]];
+  const [lb, l] = nova(w, h); l.fillStyle = "#fff";
+  const pos = (q) => { q.translate(190 * u, 5 * u); q.scale(2.06 * u, 1.66 * u); };
+  l.save(); pos(l); l.fill(cabeca); l.globalCompositeOperation = "destination-out"; [...cortes, olho].forEach((c0) => [c0, c0.map(([x, y]) => [64 - x, y])].forEach((c1) => { l.beginPath(); c1.forEach(([x, y]) => l.lineTo(x, y)); l.fill(); })); l.restore();
+  [-1, 1].forEach((s) => { l.beginPath(); [[74, 66], [150, 60], [244, 84], [160, 80], [118, 92], [128, 78], [78, 82]].forEach(([x, y]) => l.lineTo((256 + s * x) * u, y * u)); l.fill(); });
+  const [f, k] = nova(w, h);
+  const sombra = (fonte, raio, cor) => { k.save(); k.shadowColor = cor; k.shadowBlur = raio * u; for (let i = 0; i < 3; i++) k.drawImage(fonte, 0, 0); k.restore(); };
+  k.save(); pos(k); k.fillStyle = "#07080b"; k.fill(cabeca); k.restore();
+  sombra(lb, 5, "#000"); k.drawImage(forjar(lb, 5 * u, { brasa: .8 }), 0, 0);
+  k.save(); pos(k); k.shadowColor = "#ff5a14"; k.shadowBlur = 11 * u; k.fillStyle = "#ffb14a";
+  for (let i = 0; i < 3; i++) [olho, olho.map(([x, y]) => [64 - x, y])].forEach((c1) => { k.beginPath(); c1.forEach(([x, y]) => k.lineTo(x, y)); k.fill(); });
+  k.restore();
+  sombra(m, 6, "#000"); k.drawImage(forjar(m, 6 * u), 0, 0);
+  return f;
+}
+
+/* ---------- cena: noite fechada, lua atrás das nuvens, fortaleza, lobo na pedra e brasas ---------- */
+async function cena({ luz = 1, castelo = .3, lua = .7 } = {}) {
+  const pw = Math.round(W / 2), ph = Math.round(H / 2), [b, c] = nova(pw, ph), esc = ph / 500;
+  const lx = pw * lua, ly = ph * .3;
+  c.fillStyle = "#000"; c.fillRect(0, 0, pw, ph);
+  pintar(c, pw, ph, (x, y, o, i) => {
+    const u = x / esc, v = y / esc, dl = Math.hypot(x - lx, (y - ly) * 1.1) / esc;
+    const nuvem = fbm(u / 150 + fbm(u / 90, v / 60) * 1.6, v / 62 + 3, 6), lua = Math.exp(-dl / 120) * 1.15 + Math.exp(-dl * dl / 2600) * .7;
+    let t = .05 + nuvem * .16 * (1 - v / 900); t += lua * (.25 + nuvem * 1.15) * luz * .72;
+    const chao = passo(330, 480, v), n = fbm(u / 110 + 9, v / 34, 5) * chao;
+    const quente = Math.exp(-Math.abs(v - 400) / 60) * fbm(u / 180, v / 60 + 20, 4) * .5;
+    o[i] = 255 * prende(t * .62 + n * .1 + quente * .55); o[i + 1] = 255 * prende(t * .78 + n * .13 + quente * .17); o[i + 2] = 255 * prende(t * 1.0 + n * .17 + quente * .06);
+  });
+  g.imageSmoothingQuality = "high"; g.drawImage(b, 0, 0, W, H);
+  const e = H / 500;
+  // Torres ao longe, em duas camadas com névoa entre elas.
+  const torre = (x, base, l, a, cor) => {
+    g.fillStyle = cor; g.beginPath(); const X = x * e;
+    [[-l, base], [-l, base - a], [-l * 1.25, base - a], [-l * 1.25, base - a - 9], [-l * .75, base - a - 9], [0, base - a - l * 4.2], [l * .75, base - a - 9], [l * 1.25, base - a - 9], [l * 1.25, base - a], [l, base - a], [l, base]].forEach(([p, q]) => g.lineTo(X + p * e, q * e)); g.fill();
+    g.fillStyle = "rgba(255,120,30,.8)"; if (a > 70) g.fillRect(X - 1.3 * e, (base - a * .72) * e, 2.6 * e, 7 * e);
+  };
+  const serra = (y0, amp, f, cor, sem) => { g.fillStyle = cor; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 3) { const u = x / e; g.lineTo(x, (y0 - amp * Math.abs(fbm(u / f + sem, sem, 6) - .5) * 3.4) * e); } g.lineTo(W, H); g.fill(); };
+  const nevoa = (y, a, forca, sem) => { const [n, q] = nova(pw, ph); pintar(q, pw, ph, (x, yy, o, i) => { const u = x / esc, v = yy / esc, k = Math.exp(-Math.pow((v - y) / a, 2)) * passo(.3, .75, fbm(u / 130 + sem, v / 40, 5)); o[i] = 92; o[i + 1] = 108; o[i + 2] = 132; o[i + 3] = 255 * k * forca; }); g.drawImage(n, 0, 0, W, H); };
+  serra(385, 150, 170, "#141a24", 4); nevoa(360, 40, .6, 2);
+  const cx = castelo * W / e; [[-95, 9, 62], [-62, 12, 104], [-30, 8, 74], [0, 17, 150], [34, 10, 92], [66, 13, 118], [98, 8, 58]].forEach(([x, l, a]) => torre(cx + x, 412, l, a, "#0b0e15"));
+  g.fillStyle = "#0b0e15"; g.fillRect((cx - 104) * e, 356 * e, 210 * e, 60 * e);
+  serra(420, 90, 90, "#090c12", 11); nevoa(415, 34, .55, 7);
+  nevoa(470, 42, .7, 13);
+  g.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 95; i++) { const x = sorte() * W, y = H * (.25 + sorte() * .75), r = (.5 + sorte() * sorte() * 2.2) * e, f = .3 + sorte() * .7, d = g.createRadialGradient(x, y, 0, x, y, r * 3); d.addColorStop(0, `rgba(255,170,80,${f})`); d.addColorStop(.3, `rgba(255,90,20,${f * .5})`); d.addColorStop(1, "rgba(255,50,0,0)"); g.fillStyle = d; g.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
+  g.globalCompositeOperation = "source-over";
+  const v = g.createRadialGradient(W / 2, H * .5, H * .45, W / 2, H * .5, W * .68); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.78)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+}
+
+/* Moldura de pedra com filete de metal, como as do jogo. */
+function placa(x, y, w, h) {
+  const [q, p] = nova(Math.round(w), Math.round(h)); p.fillRect(0, 0, w, h);
+  pintar(p, q.width, q.height, (a, b, o, i) => { const n = fbm(a / 26 / D, b / 26 / D, 6), l = 14 + n * 34 - 16 * Math.abs(b / h - .5); o[i] = l; o[i + 1] = l * 1.02; o[i + 2] = l * 1.12; });
+  g.drawImage(q, x, y);
+}
+const letra = (t, x, y, px, cor = "#c9ccd4", fonte = "Corpo", al = "left") => { g.font = `${px * D}px ${fonte}`; g.textAlign = al; g.fillStyle = cor; g.shadowColor = "#000"; g.shadowBlur = 8 * D; g.fillText(t, x * D, y * D); g.shadowBlur = 0; };
+
+await document.fonts.load("20px Corpo");
+const artes = {
+  async cadastro() { await cena({ castelo: .62, lua: -.05 }); }, // faixa das páginas internas do site
+  async logo() { g.drawImage(await marca(W), 0, 0); },
+  async brilho() { const m = await marca(W); g.fillStyle = "#000"; g.fillRect(0, 0, W, H); const [q, p] = nova(); p.drawImage(m, 0, 0); p.globalCompositeOperation = "source-in"; p.fillStyle = "#7c8fb8"; p.fillRect(0, 0, W, H); g.filter = `blur(${8 * D}px)`; g.drawImage(q, 0, 0); },
+  async creditos() { const m = await marca(H * 2.3); g.drawImage(m, W / 2 - m.width / 2, H / 2 - m.height / 2); letra("Servidor", 47, 26, 16, "#c9ccd4", "Palatino Linotype", "center"); letra("Season 6", 243, 26, 16, "#c9ccd4", "Palatino Linotype", "center"); },
+  async icone() { placa(0, 0, W, H); const m = await marca(W * 3.6); g.drawImage(m, m.width * .345, 0, m.width * .31, m.height * .5, W * .03, H * .1, W * .94, H * .76); },
+};
+await artes[modo](); document.title = "pronto";
+</script>

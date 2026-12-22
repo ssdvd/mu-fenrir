@@ -1,5 +1,5 @@
 // Instalação, atualização e abertura do jogo. Sem interface: a janela e o modo silencioso usam esta classe.
-namespace Munin;
+namespace Fenrir;
 
 using System;
 using System.Collections.Generic;
@@ -22,8 +22,8 @@ public class Aviso : Exception
 
 public class Nucleo
 {
-    public const string Exe = "Munin.exe";
-    private const string ArquivoEstado = "munin.json";
+    public const string Exe = "MU-Fenrir.exe";
+    private const string ArquivoEstado = "mu-fenrir.json";
     private const string ChavePublica = "<RSAKeyValue><Modulus>9OlELElAL5QFCdsG2nt2q/E4SdUPsRDjIyLpAr/NBAL3na+ITVaeTYJNAoD4mgCpSBug/qJ+DzSnagj3cXct+UKKgBFK4+OuJSzxtNr3EQJfNnPvrqk6Okl/qu3h3lSYczwZrjB7f1MxkhtgpArCPdz5c5oImRUYPNS43ZeVWWPCMqoJ+KwBePxJPIURJutwvU88xxmrQv72QG5fh3LjofRbEl0swWD/Ho0/nZIxcLFw1iJkH5MvZsrndo7Tev1KHT07bhQAMOR9Br/2TW1oFeuKf/rJw+DZhOHHj3k0TP7d4lYFQe8xWwx6uUzvp0iD8qKs19ZyKq6DjJbTsYvZsg184jpM0/WOoR5BrMH6JAxZUBKtRRh5+5bR9rs+oGwbRpzB7twaEUKeR71Qa6m2rTr7tQoHeZucdRtQK6tbP3ofzHRMRx0pRX3d3PirQ3H6QEWWAgI6kUfIBkYl6GCiuxbsbIg4wrz1xx5JAYy2AoP/ckSq7TG6anRDgvhE1Gtl</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
 
     private readonly string _origem;
@@ -75,7 +75,7 @@ public class Nucleo
         estado["pacotes"] = instalados;
         var exe = (Json)m["exe"];
         var proprios = Lista(m["arquivos"]).Select(a => (string)a["destino"])
-            .Concat(new[] { (string)exe["arquivo"], (string)((Json)m["ajustes"])["arquivo"] }).ToArray();
+            .Concat(new[] { (string)exe["arquivo"], (string)((Json)m["ajustes"])["arquivo"] }).Concat(Receitas().Select(r => (string)r["destino"])).ToArray();
         foreach (var pacote in Lista(m["pacotes"]))
         {
             var id = (string)pacote["id"];
@@ -88,18 +88,28 @@ public class Nucleo
 
             if (!emDia)
             {
+                estado.Remove("montado");
                 InstalarPacote(pacote, instalados, estado, parar);
             }
         }
 
-        if (!GravarSerial(exe, (string)m["serial"]))
+        if (reparar || !estado.ContainsKey("montado") || !GravarSerial(exe, (string)m["serial"]))
         {
-            // Main.exe estragado ou mexido: volta ao do pacote e tenta uma única vez.
-            InstalarPacote(Lista(m["pacotes"]).Single(x => (string)x["id"] == "cliente"), instalados, estado, parar);
-            if (!GravarSerial(exe, (string)m["serial"]))
+            if (!Montar(parar) || !GravarSerial(exe, (string)m["serial"]))
             {
-                throw new Aviso("O programa do jogo não confere com o publicado. Seu antivírus pode ter alterado o arquivo.");
+                // Arquivo original estragado ou mexido: volta aos do pacote e tenta uma única vez.
+                foreach (var pacote in Lista(m["pacotes"]))
+                {
+                    InstalarPacote(pacote, instalados, estado, parar);
+                }
+
+                if (!Montar(parar) || !GravarSerial(exe, (string)m["serial"]))
+                {
+                    throw new Aviso("O programa do jogo não confere com o publicado. Seu antivírus pode ter alterado o arquivo.");
+                }
             }
+
+            estado["montado"] = true;
         }
 
         foreach (var a in Lista(m["arquivos"]))
@@ -166,7 +176,7 @@ public class Nucleo
     {
         if (!EhInstalacao(Pasta))
         {
-            throw new Aviso("Não há instalação do Munin nesta pasta.");
+            throw new Aviso("Não há instalação do MU Fenrir nesta pasta.");
         }
 
         if (JogoAberto())
@@ -277,7 +287,7 @@ public class Nucleo
         }
 
         var baixado = Path.Combine(Pasta, "baixados", id + ".tar.gz");
-        Baixar((string)pacote["url"], baixado, (string)pacote["sha256"], tamanho, "Baixando " + pacote["nome"], parar);
+        Baixar(new Uri(new Uri(_origem), (string)pacote["url"]).AbsoluteUri, baixado, (string)pacote["sha256"], tamanho, "Baixando " + pacote["nome"], parar);
 
         // Enquanto extrai, o pacote não conta como instalado: se cair no meio, refaz.
         instalados.Remove(id);
@@ -343,7 +353,7 @@ public class Nucleo
         }
 
         var pedido = (HttpWebRequest)WebRequest.Create(url);
-        pedido.UserAgent = "Munin";
+        pedido.UserAgent = "MU-Fenrir";
         pedido.ReadWriteTimeout = pedido.Timeout = 30_000;
         if (feito > 0)
         {
@@ -456,6 +466,86 @@ public class Nucleo
             .All(l => new FileInfo(Dentro(l[1])) is { Exists: true } f && f.Length == long.Parse(l[0]));
     }
 
+    private Json[] Receitas()
+    {
+        var arquivo = Path.Combine(Pasta, "fenrir", "receitas.json");
+        return File.Exists(arquivo) ? Lista(new JavaScriptSerializer { MaxJsonLength = 50_000_000 }.DeserializeObject(File.ReadAllText(arquivo))).ToArray() : new Json[0];
+    }
+
+    /// <summary>
+    /// Monta os arquivos que partem do cliente original: programa com os nossos textos, tema das telas e missões.
+    /// Cada receita alterna trechos do original com trechos nossos. Devolve false se falta um original.
+    /// </summary>
+    private bool Montar(CancellationToken parar)
+    {
+        Progresso("Preparando telas e textos", -1);
+        foreach (var r in Receitas())
+        {
+            parar.ThrowIfCancellationRequested();
+            var destino = Dentro((string)r["destino"]);
+            var original = Original((string)r["origem"], (string)r["sha256_origem"], (string)r["origem"] == (string)r["destino"]);
+            if (original is null)
+            {
+                return false;
+            }
+
+            var saida = new MemoryStream();
+            foreach (var passo in (System.Collections.IEnumerable)r["passos"])
+            {
+                if (passo is string nosso)
+                {
+                    var b = Convert.FromBase64String(nosso);
+                    saida.Write(b, 0, b.Length);
+                }
+                else
+                {
+                    var trecho = ((System.Collections.IEnumerable)passo).Cast<object>().Select(n => Convert.ToInt32(n)).ToArray();
+                    saida.Write(original, trecho[0], trecho[1]);
+                }
+            }
+
+            saida.Position = 0;
+            if (Hex(saida) != (string)r["sha256"])
+            {
+                return false;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
+            File.WriteAllBytes(destino + ".novo", saida.ToArray());
+            File.Delete(destino);
+            File.Move(destino + ".novo", destino);
+        }
+
+        return true;
+    }
+
+    /// <summary>Lê o arquivo original. Se a receita grava por cima dele, guarda uma cópia para a próxima versão.</summary>
+    private byte[]? Original(string relativo, string sha, bool guardar)
+    {
+        var copia = Dentro("originais/" + relativo);
+        foreach (var caminho in new[] { Dentro(relativo), copia })
+        {
+            if (!File.Exists(caminho))
+            {
+                continue;
+            }
+
+            var dados = File.ReadAllBytes(caminho);
+            if (Hex(new MemoryStream(dados)) == sha)
+            {
+                if (guardar && caminho != copia)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(copia)!);
+                    File.WriteAllBytes(copia, dados);
+                }
+
+                return dados;
+            }
+        }
+
+        return null;
+    }
+
     private bool GravarSerial(Json exe, string serial)
     {
         var caminho = Dentro((string)exe["arquivo"]);
@@ -488,15 +578,26 @@ public class Nucleo
         return true;
     }
 
+    /// <summary>Muda chaves do modelo de configuração. "Seção/Chave" vale para chave que o modelo não tem.</summary>
     private void AplicarAjustes(Json ajustes)
     {
         var caminho = Dentro((string)ajustes["arquivo"]);
-        var valores = (Json)ajustes["valores"];
-        var linhas = File.ReadAllLines(caminho).Select(l =>
+        var linhas = File.ReadAllLines(caminho).ToList();
+        foreach (var ajuste in (Json)ajustes["valores"])
         {
-            var i = l.IndexOf('=');
-            return i > 0 && valores.TryGetValue(l.Substring(0, i), out var v) ? l.Substring(0, i + 1) + v : l;
-        }).ToArray();
+            var chave = ajuste.Key.Split('/').Last();
+            var nova = chave + "=" + ajuste.Value;
+            var i = linhas.FindIndex(l => l.StartsWith(chave + "="));
+            if (i >= 0)
+            {
+                linhas[i] = nova;
+            }
+            else if (ajuste.Key != chave)
+            {
+                linhas.Insert(linhas.IndexOf("[" + ajuste.Key.Split('/')[0] + "]") + 1, nova);
+            }
+        }
+
         File.WriteAllLines(caminho, linhas);
     }
 

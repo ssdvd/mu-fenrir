@@ -14,10 +14,11 @@ import secrets
 import string
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 AQUI = Path(__file__).parent
-PUBLICO = Path(os.environ.get("MUNIN_PUBLICO", AQUI.parent / "publico/site/app/estatico")) / "atualizacao"
+PUBLICO = Path(os.environ.get("FENRIR_PUBLICO", AQUI.parent / "publico/site/app/estatico")) / "atualizacao"
 CHAVE = Path.home() / ".munin/assinatura.pem"
 FONTES = json.loads((AQUI / "fontes.json").read_text(encoding="utf-8"))
 SERIAL_ORIGINAL = b"k1Pk2jcET48mxL3b"
@@ -40,9 +41,16 @@ def main() -> None:
         atual = json.loads(base64.b64decode(json.loads(destino.read_text())["dados"]))["versao"]
         assert [*map(int, versao.split("."))] > [*map(int, atual.split("."))], f"a versão publicada já é a {atual}"
 
+    # O nosso pacote muda a cada geração: tamanho e sha256 saem do arquivo. O programa já sai dele com os textos novos.
+    pacotes = [p if "sha256" in p else {**p, **arquivo(PUBLICO.parent / p["url"])} for p in FONTES["pacotes"]]
+    with tarfile.open(PUBLICO / "fenrir.tar.gz") as t:
+        receita = next(r for r in json.load(t.extractfile("fenrir/receitas.json")) if r["destino"] == "Main.exe")
+
     original = Path(FONTES["exe_original"]).expanduser()
     exe = (AQUI.parent / original).read_bytes()
     assert sha(exe) == FONTES["exe_sha256"], "Main.exe não é o original do pacote do cliente"
+    exe = b"".join(base64.b64decode(p) if isinstance(p, str) else exe[p[0]:p[0] + p[1]] for p in receita["passos"])
+    assert sha(exe) == receita["sha256"]
     assert exe.count(SERIAL_ORIGINAL) == 1
     posicao = exe.index(SERIAL_ORIGINAL)
     serial = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(16))
@@ -54,11 +62,11 @@ def main() -> None:
         "notas": notas,
         "serial": serial,
         "servidor": FONTES["servidor"],
-        "pacotes": FONTES["pacotes"],
+        "pacotes": pacotes,
         "exe": {"arquivo": "Main.exe", "posicao": posicao, "sha256_original": sha(exe), "sha256": sha(novo)},
         "arquivos": [{"destino": d, "origem": o, **arquivo(PUBLICO.parent / o)} for d, o in FONTES["arquivos"].items()],
         "ajustes": FONTES["ajustes"],
-        "launcher": {"origem": "atualizacao/Munin.exe", "versao": FONTES["launcher_versao"], **arquivo(PUBLICO / "Munin.exe")},
+        "launcher": {"origem": "atualizacao/MU-Fenrir.exe", "versao": FONTES["launcher_versao"], **arquivo(PUBLICO / "MU-Fenrir.exe")},
     }, ensure_ascii=False, separators=(",", ":")).encode()
     assinatura = subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(CHAVE)], input=dados, capture_output=True, check=True).stdout
     destino.write_text(json.dumps({"dados": base64.b64encode(dados).decode(), "assinatura": base64.b64encode(assinatura).decode()}, indent=1) + "\n",

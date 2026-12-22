@@ -1,4 +1,4 @@
-namespace Munin;
+namespace Fenrir;
 
 using System;
 using System.Diagnostics;
@@ -22,7 +22,7 @@ internal static class Tema
     public static readonly Color Destaque = Color.FromArgb(0xf0, 0xb1, 0x3c);
     public static readonly Color SobreDestaque = Color.FromArgb(0x13, 0x25, 0x2f);
     public static readonly Color Erro = Color.FromArgb(0xff, 0x9a, 0x7d);
-    public const string Corpo = "Trebuchet MS";
+    public const string Corpo = "Palatino Linotype";
 }
 
 internal sealed class Barra : Control
@@ -73,7 +73,7 @@ internal sealed class Janela : Form
     public Janela(string? pasta, string origem)
     {
         _origem = origem;
-        _destino = pasta ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Munin");
+        _destino = pasta ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "MU Fenrir");
         using (var g = CreateGraphics())
         {
             _escala = g.DpiX / 96f;
@@ -192,7 +192,7 @@ internal sealed class Janela : Form
         using var d = new FolderBrowserDialog { Description = "Onde instalar o jogo?", SelectedPath = Path.GetDirectoryName(_destino)! };
         if (d.ShowDialog(this) == DialogResult.OK)
         {
-            _destino = Path.Combine(d.SelectedPath, "Munin");
+            _destino = Path.Combine(d.SelectedPath, "MU Fenrir");
             MostrarInstalacao(true);
         }
     }

@@ -8,7 +8,7 @@ Tem duas versões: a do PC (`docker-compose.yml`), em que só este computador ac
 | O quê | Endereço |
 |---|---|
 | Site: cadastro, rankings, conta | https://mu-online.ssdvdlab.tech |
-| Jogo | pelo launcher **Munin**, baixado do site. Sem ele o servidor recusa o login |
+| Jogo | pelo launcher **MU Fenrir**, baixado do site. Sem ele o servidor recusa o login |
 | Painel de administração 🔒 tailnet | https://mu-online.priv.ssdvdlab.tech, usuário `admin`, senha em `OPENMU_ADMIN_PASSWORD` no Coolify |
 
 ```
@@ -29,21 +29,28 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 
 ### Launcher e trava de versão
 
-`Munin.exe` (fontes em `launcher/app`) instala, atualiza e abre o jogo. O pacote do cliente vem do GitHub do MuMain; do nosso site vêm só o launcher, o `ServerList.json` e o manifesto.
+`MU-Fenrir.exe` (fontes em `launcher/app`) instala, atualiza e abre o jogo em `%LOCALAPPDATA%\Programs\MU Fenrir`. O cliente original vem do GitHub do MuMain. Do nosso site vêm o launcher, o `ServerList.json`, o manifesto e o `fenrir.tar.gz`.
 
-- **Manifesto** `publico/site/app/estatico/atualizacao/versao.json`: assinado com a chave `%USERPROFILE%\.munin\assinatura.pem`, que **não está no repo**. Sem ela não dá para publicar atualização que os launchers instalados aceitem: guarde uma cópia.
-- **Trava:** cada versão tem um serial novo, que o launcher grava no `Main.exe`. O plugin `publico/jogo/trava` recusa no login quem tiver outro serial. O login original do OpenMU fica desligado: se o plugin falhar, ninguém entra.
+- **Pacote `fenrir.tar.gz`:** texturas, textos em português (`launcher/textos`) e receitas. As texturas das telas são a arte original ampliada, então derivam da arte da Webzen: o David decidiu publicar assim em 22/12/2026, ciente do risco. O MuMain não tem licença publicada, e os arquivos dele não vão no pacote: cada receita (`launcher/derivar.py`, `programa.py`) diz o que trocar no arquivo que o jogador já baixou, e o launcher aplica no PC dele, conferindo o sha256 antes e depois.
+- **Telas do jogo:** o tema `fenrir` herda as telas originais (`legacy`) e troca a letra, os números da barra e o tamanho do logo. As texturas ficam em `Data/TexturePacks/fenrir`.
+- **Manifesto** `publico/site/app/estatico/atualizacao/versao.json`: assinado com a chave `%USERPROFILE%\.munin\assinatura.pem`, que **não está no repo**. A pasta guarda o nome antigo do projeto de propósito. Sem a chave não dá para publicar atualização que os launchers instalados aceitem: guarde uma cópia.
+- **Trava:** cada versão tem um serial novo, que o launcher grava no `Main.exe`. O plugin `Fenrir.Trava.dll` (fontes em `publico/jogo/trava`) recusa no login quem tiver outro serial. O login original do OpenMU fica desligado: se o plugin falhar, ninguém entra.
 - É controle de versão, não antitrapaça: quem souber mexer em executáveis consegue copiar o serial da versão atual.
 
 **Publicar uma versão nova** (obriga todos a atualizar):
 
 1. Mudou o cliente? Atualize `launcher/fontes.json` (URL, sha256, tamanho) e ponha o `Main.exe` original em `cliente/Main.original.exe`.
-2. Mudou o launcher? Suba `launcher_versao` e rode `bash launcher/compilar.sh`.
-3. `python launcher/publicar.py 1.0.1 "O que mudou"`, commit e push. O deploy troca o site e o servidor juntos e derruba quem estiver jogando.
+2. Mudou a arte? Rode, nesta ordem: `gerar-telas.py` (logo, ícone e faixa do site, precisa do Chrome), `ampliar-telas.py <realesrgan> <parte> <partes>` (todas as telas, em etapas) e `adaptar-arte.py <realesrgan>` (abertura e barra que o David fez no Gemini, em `docs/design/origem`). Ficam em `docs/design` e usam o [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) ncnn-vulkan.
+3. Mudou arte, texto ou tema? `python launcher/gerar-pacote.py <pasta do MuMain v1.51.0>` refaz o `fenrir.tar.gz`. A pasta é o código-fonte do MuMain nessa versão, e o pacote de dados precisa estar em `cliente/downloads`.
+4. Mudou o launcher, inclusive o fundo ou o ícone que o passo 2 gera? Suba `launcher_versao` em `launcher/fontes.json` e rode `bash launcher/compilar.sh`.
+5. Sempre por último: `python launcher/publicar.py 1.1.1 "O que mudou"`. Ele assina o tamanho e o sha256 do pacote e do launcher. Se um dos dois for refeito depois, o launcher recusa o arquivo até você publicar de novo, com número maior.
+6. Commit e push. O deploy troca o site e o servidor juntos e derruba quem estiver jogando.
+
+O que o `preparo.sql` muda em servidores, limites e plugins só vale na subida seguinte do jogo. Se ele mudou, espere o `mu-online-backup` registrar "banco preparado" e reinicie o `mu-online`.
 
 Teste do launcher (Windows): `python testes/testar_launcher.py cliente/teste-launcher`.
 
-O site é próprio (sem arte da Webzen) e não distribui o cliente: aponta para o GitHub do MuMain.
+O site não distribui o cliente: o launcher baixa do GitHub do MuMain. Direção visual em [docs/design-site.md](docs/design-site.md).
 
 # Versão do PC
 

@@ -1,6 +1,8 @@
 # Estudo de design do site público
 
-Dezembro de 2026. Capturas da versão final em [docs/design](design/). As telas com ranking usam nomes fictícios do modo de desenvolvimento.
+Dezembro de 2026. Em 22/12/2026 o David pediu trocar o visual nórdico claro por dark fantasy, junto com o nome MU Fenrir. As seções 4 e 6 já descrevem essa direção.
+
+As capturas em `docs/design/*.jpg` (`cadastro`, `capa-celular`, `capa-desktop` e `ranking`) ainda são do visual anterior e serão trocadas. As telas com ranking usam nomes fictícios do modo de desenvolvimento.
 
 ## 1. Diagnóstico da primeira versão
 
@@ -22,7 +24,7 @@ Jogador brasileiro que jogou MU há anos, muitas vezes chegando pelo celular por
 3. Baixar e configurar no computador, a etapa em que mais se desiste.
 4. Voltar para ver o ranking e quem está online.
 
-Ele também precisa saber, sem letra miúda, que é um projeto de testes, de fãs, e que a senha deve ser só deste jogo.
+Ele também precisa saber, sem letra miúda, que o servidor está em fase de testes e que a senha deve ser só deste jogo.
 
 ## 3. Referências
 
@@ -38,34 +40,37 @@ Só estrutura, densidade e acabamento. Nenhum texto, marca, arte ou código foi 
 
 O mudream.online também foi tentado, mas responde com verificação antirrobô e não foi avaliado.
 
-## 4. Direção: Munin
+## 4. Direção: MU Fenrir, dark fantasy
 
-**Nome.** Munin substitui o provisório "Muralha MU". Na mitologia nórdica é o corvo da memória, um dos dois que voam pelo mundo todo dia e contam a Odin o que viram. O nome junta três coisas deste servidor: Odin, o público que volta por lembrança e a função do site, que é contar quem está online e quem lidera. E começa com "Mu" sem usar a marca. A Muralha não conversava com Odin e Thor. O domínio não muda.
+**Nome.** Fenrir é o lobo da mitologia nórdica que os deuses acorrentaram. Combina com os servidores Odin e Thor e já é conhecido de quem jogou MU. O domínio não muda.
 
-**Ideia central.** Munin pousado na pedra com o próprio nome em runas, sol baixo atrás. Cada jogador online é um corvo voando em volta. Com zero online ele espera sozinho, e a cena continua completa. É o único elemento de espetáculo; o resto é quieto.
+**Ideia central.** O lobo domina a cena, com noite fechada atrás e uma fortaleza ao longe na névoa. A luz vem de dois lugares: lua fria em cima e brasa embaixo. Cada jogador online é um par de olhos em brasa no escuro da base. Com zero online a cena continua completa. É o único elemento de espetáculo; o resto é quieto.
 
-**Paleta.** A página começa na noite, passa pela brasa do horizonte e pousa na neve, em vez de ser escura de ponta a ponta.
+**Materiais.** Pedra negra no fundo, aço envelhecido em títulos e molduras, névoa para separar os planos, brasa no que está vivo ou se aciona e dourado envelhecido em links e títulos de seção. A página é escura de ponta a ponta. O descanso da vista vem do espaço e do contraste entre planos, não de um bloco claro.
 
-| Nome | Hex | Uso |
+**Paleta.** Variáveis no topo de `estilo.css`, que é a referência se algo divergir daqui.
+
+| Material | Variável e hex | Uso |
 |---|---|---|
-| Noite | `#0d1f2b` | Topo, lajes, rodapé |
-| Ardósia | `#17323f` | Pedra, marcadores |
-| Neve | `#e9f0f1` | Fundo da página, texto sobre escuro |
-| Tinta | `#13252f` | Texto sobre neve |
-| Ouro de Odin | `#f0b13c` | Botões, primeiro lugar, marca |
-| Raio de Thor | `#0d5c82` e `#8fd6f0` | Links sobre neve e sobre noite |
+| Pedra negra | `--breu` `#08090c`, `--pedra` `#101217`, `--pedra-clara` `#1b1e25` | Fundo e painéis, com grão de pedra |
+| Aço envelhecido | `--junta` `#2b3039`, `--aco` `#6f7986`, `--prata` `#c3cad3` | Bordas, molduras, subtítulos |
+| Névoa | `--texto-cor` `#d9dde2`, `--texto-suave` `#a7afba` | Texto sobre a pedra |
+| Dourado envelhecido | `--ouro` `#c9a45c`, `--ouro-claro` `#e8cf98` | Links, títulos de seção |
+| Brasa | `--brasa` `#ff7a2a`, `--brasa-clara` `#ffb27a` | Faíscas, olhos, foco do teclado |
 
-**Tipografia.** Grenze Gotisch 600 nos títulos: tem o corte da letra gótica que o público associa a MU, mas com desenho moderno e legível em português. Alegreya Sans 400 e 700 no texto: humanista, de traço caligráfico, clara em formulário e tabela. Corpo de 19 px no desktop e 18 px no celular, porque ela tem altura-x pequena. Sem frases em maiúsculas.
+Brasa e dourado são acento. Texto corrido fica na cor de névoa.
+
+**Tipografia.** Títulos em Palatino, do próprio sistema, com degradê de metal: prata no título da página, dourado nos de seção. Alegreya Sans 400 e 700 no texto: humanista, de traço caligráfico, clara em formulário e tabela. Corpo de 19 px no desktop. A Grenze Gotisch saiu do site e ficou no nome desenhado nas artes e no tema próprio do jogo. Sem frases em maiúsculas.
 
 **Grade.** Coluna de 72rem alinhada à esquerda, margem mínima de 20 px. Quebras em 64, 54 e 40rem.
 
-**Componentes.** A laje, painel escuro de borda lascada como pedra talhada, guarda o que é dado ou ação: fatos, ranking, formulários. O texto fica direto na neve. O botão tem o mesmo corte. Os passos do download são marcos de pedra numerados. A mata fecha a página e vira o rodapé.
+**Componentes.** A laje é um painel de pedra com moldura de aço e guarda o que é dado ou ação: fatos, ranking, formulários. O botão é uma chapa de aço com brasa por baixo.
 
 **Voz.** Direta, na segunda pessoa, sem exagero de anúncio. Vazio é convite ("O primeiro lugar está livre"); erro diz o que houve e o que fazer.
 
-**Movimento.** Só na capa: neve fina e corvos. Tem botão para parar, pausa fora da tela ou com a aba escondida e não roda com movimento reduzido. Acima de 90 jogadores o desenho para de crescer; o texto traz sempre o número exato.
+**Movimento.** Só na capa: brasas subindo e um par de olhos em brasa por jogador online. Tem botão para parar, pausa fora da tela ou com a aba escondida e não roda com movimento reduzido. Acima de 90 jogadores o desenho para de crescer; o texto traz sempre o número exato.
 
-**Cuidado com símbolos.** As runas são do futhark recente e escrevem só os nomes (Munin, Odin, Thor). Ficaram de fora sinais isolados e runas do futhark antigo apropriados por grupos extremistas, e o raio do martelo é um pictograma, não uma runa.
+**Cuidado com símbolos.** Runas, quando aparecem nas artes, são do futhark recente e escrevem só nomes (Fenrir, Odin, Thor). Ficam de fora sinais isolados e runas do futhark antigo apropriados por grupos extremistas.
 
 ## 5. Arquitetura e fluxos
 
@@ -74,20 +79,20 @@ Seis páginas num HTML só, com os mesmos endereços de antes: `#inicio`, `#cada
 - **Visita:** promessa, botões e estado do servidor na primeira dobra; fatos; três passos; ranking e servidores; o que há e o que não há; aviso de projeto de testes.
 - **Cadastro:** os avisos da senha ficam ao lado do formulário (abaixo, no celular). O erro aparece junto do campo. Ao terminar, o formulário dá lugar ao próximo passo, baixar o jogo. Cadastro fechado e servidor fora do ar avisam antes de a pessoa preencher.
 - **Download:** quatro marcos. No celular, um aviso diz que o jogo é só para Windows e oferece enviar o link para o computador.
-- **Jogo:** comando com botão de copiar, depois escolher Odin ou Thor.
+- **Jogo:** abrir pelo atalho que o launcher cria, depois escolher Odin ou Thor.
 - **Ranking:** no celular, classe, master e guilda descem para baixo do nome, sem rolagem lateral.
 
 Estados cobertos: carregando, vazio, erro com nova tentativa, fora do ar, cadastro fechado, conta sem personagens.
 
 ## 6. Arte, fontes e licenças
 
-- **Ilustrações:** originais, geradas por [gerar-arte.py](design/gerar-arte.py) em SVG (cena, corvo, mata, pedras e marca). Nada da Webzen. `capa.jpg`, usada só na prévia de links compartilhados, é uma captura da própria página.
-- **Fontes:** [Grenze Gotisch](https://github.com/google/fonts/tree/main/ofl/grenzegotisch) e [Alegreya Sans](https://github.com/google/fonts/tree/main/ofl/alegreyasans), SIL Open Font License 1.1, sem nome reservado. Baixadas do repositório `google/fonts` no commit `ba5b6e57`, recortadas para o português por [preparar-fontes.py](design/preparar-fontes.py) e servidas pelo próprio site, com as licenças em `estatico/fontes/`.
+- **Ilustrações:** a abertura com o lobo e a barra do jogo foram feitas pelo David no Gemini (`docs/design/origem`) e viram as peças do jogo, do site e do launcher em `adaptar-arte.py`. Logo, emblema e faixa das páginas internas são desenhados por código em `telas.html` e fotografados por `gerar-telas.py`.
+- **Fontes:** Palatino Linotype, que já vem no Windows, no logo, nos títulos do site, no jogo e no launcher. Em aparelhos sem ela o site usa Palatino, Book Antiqua ou Georgia. [Alegreya Sans](https://github.com/google/fonts/tree/main/ofl/alegreyasans) no texto do site, SIL Open Font License 1.1, servida pelo próprio site com a licença em `estatico/fontes/`.
 
 ## 7. Limites
 
 - Desenho e texto não foram testados com jogadores reais. O que mais vale observar é onde param no download.
-- Trocar a linha `jogar.cmd` por um arquivo pronto para baixar reduziria a etapa mais técnica. Ficou de fora porque muda o que o site distribui.
-- Ao mudar `estilo.css`, `site.js` ou `favicon.svg`, aumente o `?v=` no `index.html`, senão o navegador pode misturar versão nova e antiga.
+- O launcher não tem assinatura digital paga, então o Windows pode mostrar um aviso na primeira abertura. O site explica como seguir.
+- Ao mudar `estilo.css`, `site.js` ou uma imagem, aumente o `?v=` no `index.html`, senão o navegador pode misturar versão nova e antiga.
 
 Para ver as telas sem banco nem jogo: `python tests/dev.py povoado` dentro de `publico/site` (modos `vazio`, `povoado` e `fora`).

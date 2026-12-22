@@ -1,0 +1,51 @@
+{
+ "gerais": [
+  "A equipe nunca pede sua senha. Não conte a ninguém.",
+  "Rankings, contas e regras ficam em mu-online.ssdvdlab.tech.",
+  "O jogo mudou de versão? Feche e abra de novo pelo MU Fenrir.",
+  "Jogue com moderação e respeite os outros jogadores."
+ ],
+ "por_nivel": [
+  [
+   15,
+   [
+    "Bem-vindo ao MU Fenrir! Odin e Thor dividem a mesma conta: escolha um e boa caçada.",
+    "Cada nível rende pontos. Abra o personagem com C e distribua em força, agilidade, vitalidade e energia.",
+    "Use Q, W, E e R para tomar poções sem abrir o inventário.",
+    "A barra de espaço pega os itens e o Zen que estão no chão.",
+    "Botão esquerdo ataca normalmente. Botão direito usa a habilidade escolhida.",
+    "Ctrl mais um número guarda a habilidade em um atalho.",
+    "Para aprender uma habilidade, clique com o botão direito no pergaminho ou orbe.",
+    "Tecle M para se teleportar entre os mapas. Cada um pede nível e Zen.",
+    "Envenenado? Use um antídoto para parar de perder vida.",
+    "Itens com durabilidade baixa rendem menos. Repare com os mercadores da cidade.",
+    "Tecle Tab para ver o mapa da região."
+   ]
+  ],
+  [
+   30,
+   [
+    "Tecle P para ver o grupo. A experiência em grupo é dividida conforme o nível.",
+    "O Pergaminho de Portal da Cidade leva você de volta à cidade mais próxima.",
+    "O Goblin do Caos, em Noria, combina itens a partir do nível 10.",
+    "Você pode abrir sua loja pessoal a partir do nível 6.",
+    "Tranque o baú para proteger seus itens."
+   ]
+  ],
+  [
+   50,
+   [
+    "Home liga o MU Helper, que caça sozinho nas áreas de caça.",
+    "Procure o Soldado Fantasma das Sombras nas cidades para pegar missões.",
+    "Quer testar sua coragem? Procure Charon, em Noria, e entre na Devil Square."
+   ]
+  ],
+  [
+   10000,
+   [
+    "O Blood Castle e o Chaos Castle abrem em horários marcados. Tecle F1 para ver.",
+    "Asas aumentam o dano e absorvem parte do que você recebe."
+   ]
+  ]
+ ]
+}

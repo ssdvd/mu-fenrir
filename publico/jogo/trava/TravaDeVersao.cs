@@ -1,6 +1,6 @@
 // Login que só aceita o cliente da versão publicada. O OpenMU recebe o serial do cliente e não confere.
 // O serial de cada versão está no manifesto do launcher (versao.json), que entra na imagem junto com este plugin.
-namespace Munin.Trava;
+namespace Fenrir.Trava;
 
 using System.ComponentModel.DataAnnotations;
 using System.Runtime.InteropServices;
