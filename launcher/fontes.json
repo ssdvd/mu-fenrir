@@ -1,0 +1,14 @@
+{
+  "exe_original": "cliente/Main.original.exe",
+  "exe_sha256": "5639790a5663e4796effae8aa5ad1e543981e763d8a1164a58be058cf6c0fc92",
+  "launcher_versao": "1.0.0",
+  "servidor": {"ip": "200.141.19.88", "porta": 44406},
+  "pacotes": [
+    {"id": "dados", "nome": "mapas e modelos", "url": "https://github.com/Mutizens/MuMain/releases/download/data-1dca1ec64c46e125/MuMain-data-1dca1ec64c46e125.tar.gz",
+     "sha256": "57dd4270e9fdd131993ff3bccb054bdc7d608b5452e5bff8d396a94ae3cf9887", "tamanho": 480617305},
+    {"id": "cliente", "nome": "programa do jogo", "url": "https://github.com/Mutizens/MuMain/releases/download/v1.51.0/MuMain-windows-native-x64-release-editor-off-no-data.tar.gz",
+     "sha256": "6377ec6a6ad9bc29c493efbd563fdb2ec30bbf78ed1194bbbfc0119f72596156", "tamanho": 430905553, "pular": [".pdb", ".map", ".lib"]}
+  ],
+  "arquivos": {"Data/Local/ServerList.json": "ServerList.json"},
+  "ajustes": {"arquivo": "config.ini.template", "valores": {"Name": "munin", "Language": "Por", "Locale": "pt", "ServerIP": "200.141.19.88", "ServerPort": "44406"}}
+}

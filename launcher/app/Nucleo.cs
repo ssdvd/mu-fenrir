@@ -1,0 +1,567 @@
+// Instalação, atualização e abertura do jogo. Sem interface: a janela e o modo silencioso usam esta classe.
+namespace Munin;
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
+using Json = System.Collections.Generic.Dictionary<string, object>;
+
+/// <summary>Problema que o jogador pode entender e resolver; a mensagem vai para a tela.</summary>
+public class Aviso : Exception
+{
+    public Aviso(string mensagem, Exception? causa = null) : base(mensagem, causa) { }
+}
+
+public class Nucleo
+{
+    public const string Exe = "Munin.exe";
+    private const string ArquivoEstado = "munin.json";
+    private const string ChavePublica = "<RSAKeyValue><Modulus>9OlELElAL5QFCdsG2nt2q/E4SdUPsRDjIyLpAr/NBAL3na+ITVaeTYJNAoD4mgCpSBug/qJ+DzSnagj3cXct+UKKgBFK4+OuJSzxtNr3EQJfNnPvrqk6Okl/qu3h3lSYczwZrjB7f1MxkhtgpArCPdz5c5oImRUYPNS43ZeVWWPCMqoJ+KwBePxJPIURJutwvU88xxmrQv72QG5fh3LjofRbEl0swWD/Ho0/nZIxcLFw1iJkH5MvZsrndo7Tev1KHT07bhQAMOR9Br/2TW1oFeuKf/rJw+DZhOHHj3k0TP7d4lYFQe8xWwx6uUzvp0iD8qKs19ZyKq6DjJbTsYvZsg184jpM0/WOoR5BrMH6JAxZUBKtRRh5+5bR9rs+oGwbRpzB7twaEUKeR71Qa6m2rTr7tQoHeZucdRtQK6tbP3ofzHRMRx0pRX3d3PirQ3H6QEWWAgI6kUfIBkYl6GCiuxbsbIg4wrz1xx5JAYy2AoP/ckSq7TG6anRDgvhE1Gtl</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
+
+    private readonly string _origem;
+    private readonly JavaScriptSerializer _json = new() { MaxJsonLength = 10_000_000 };
+    private DateTime _conferidoEm = DateTime.MinValue;
+    private Json? _manifesto;
+
+    public Nucleo(string pasta, string origem)
+    {
+        Pasta = Path.GetFullPath(pasta);
+        _origem = origem.TrimEnd('/') + "/";
+    }
+
+    public string Pasta { get; }
+
+    public string Notas => (string?)_manifesto?["notas"] ?? "";
+
+    public string VersaoInstalada => LerEstado().TryGetValue("versao", out var v) ? (string)v : "";
+
+    /// <summary>Recebe a etapa e o progresso de 0 a 1, ou -1 quando não dá para medir.</summary>
+    public Action<string, double> Progresso { get; set; } = (_, _) => { };
+
+    public static bool EhInstalacao(string pasta) => File.Exists(Path.Combine(pasta, ArquivoEstado));
+
+    /// <summary>Deixa a pasta igual à versão publicada. Devolve true se o launcher foi trocado e precisa reabrir.</summary>
+    public bool Atualizar(CancellationToken parar, bool reparar = false, bool trocarLauncher = true)
+    {
+        _conferidoEm = DateTime.MinValue;
+        Progresso("Procurando atualização", -1);
+        Directory.CreateDirectory(Pasta);
+        var m = BaixarManifesto();
+        var estado = LerEstado();
+        if (estado.TryGetValue("versao", out var atual) && Versao((string)m["versao"]) < Versao((string)atual))
+        {
+            throw new Aviso("O site respondeu com uma versão mais antiga que a sua. Tente de novo em alguns minutos.");
+        }
+
+        if (JogoAberto())
+        {
+            throw new Aviso("Feche o jogo antes de atualizar.");
+        }
+
+        if (trocarLauncher && TrocarLauncher((Json)m["launcher"], parar))
+        {
+            return true;
+        }
+
+        var instalados = estado.TryGetValue("pacotes", out var p) ? (Json)p : new Json();
+        estado["pacotes"] = instalados;
+        var exe = (Json)m["exe"];
+        var proprios = Lista(m["arquivos"]).Select(a => (string)a["destino"])
+            .Concat(new[] { (string)exe["arquivo"], (string)((Json)m["ajustes"])["arquivo"] }).ToArray();
+        foreach (var pacote in Lista(m["pacotes"]))
+        {
+            var id = (string)pacote["id"];
+            var emDia = instalados.TryGetValue(id, out var s) && (string)s == (string)pacote["sha256"];
+            if (emDia && reparar)
+            {
+                Progresso("Conferindo " + pacote["nome"], -1);
+                emDia = Inteiro(id, proprios);
+            }
+
+            if (!emDia)
+            {
+                InstalarPacote(pacote, instalados, estado, parar);
+            }
+        }
+
+        if (!GravarSerial(exe, (string)m["serial"]))
+        {
+            // Main.exe estragado ou mexido: volta ao do pacote e tenta uma única vez.
+            InstalarPacote(Lista(m["pacotes"]).Single(x => (string)x["id"] == "cliente"), instalados, estado, parar);
+            if (!GravarSerial(exe, (string)m["serial"]))
+            {
+                throw new Aviso("O programa do jogo não confere com o publicado. Seu antivírus pode ter alterado o arquivo.");
+            }
+        }
+
+        foreach (var a in Lista(m["arquivos"]))
+        {
+            var destino = Dentro((string)a["destino"]);
+            if (!File.Exists(destino) || Sha(destino) != (string)a["sha256"])
+            {
+                Baixar(new Uri(new Uri(_origem), (string)a["origem"]).AbsoluteUri, destino, (string)a["sha256"], Convert.ToInt64(a["tamanho"]), "Atualizando arquivos", parar);
+            }
+        }
+
+        AplicarAjustes((Json)m["ajustes"]);
+        estado["versao"] = m["versao"];
+        GravarEstado(estado);
+        _manifesto = m;
+        _conferidoEm = DateTime.UtcNow;
+        Progresso("Tudo pronto", 1);
+        return false;
+    }
+
+    /// <summary>Só abre o jogo se a versão acabou de ser conferida com o site e o programa está intacto.</summary>
+    public void Jogar(CancellationToken parar)
+    {
+        if (DateTime.UtcNow - _conferidoEm > TimeSpan.FromMinutes(5) && Atualizar(parar, trocarLauncher: false))
+        {
+            return;
+        }
+
+        var exe = (Json)_manifesto!["exe"];
+        var caminho = Dentro((string)exe["arquivo"]);
+        if (!File.Exists(caminho) || Sha(caminho) != (string)exe["sha256"])
+        {
+            _conferidoEm = DateTime.MinValue;
+            throw new Aviso("O programa do jogo foi alterado. Use Reparar e tente de novo.");
+        }
+
+        var servidor = (Json)_manifesto["servidor"];
+        Process.Start(new ProcessStartInfo(caminho, $"connect /u{servidor["ip"]} /p{servidor["porta"]}") { WorkingDirectory = Pasta, UseShellExecute = false });
+    }
+
+    /// <summary>Texto curto sobre o servidor, ou nulo se o site não respondeu.</summary>
+    public string? Estado()
+    {
+        try
+        {
+            using var c = new WebClient { Encoding = Encoding.UTF8 };
+            var e = _json.Deserialize<Json>(c.DownloadString(_origem + "api/estado"));
+            if (!(bool)e["no_ar"])
+            {
+                return "Servidor em manutenção";
+            }
+
+            var n = Convert.ToInt32(e["online"]);
+            return n == 0 ? "Servidor no ar, ninguém online" : n == 1 ? "1 jogador online" : n + " jogadores online";
+        }
+        catch (Exception ex) when (ex is WebException or KeyNotFoundException or ArgumentException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Apaga a instalação. Só age em pasta que tem o nosso arquivo de estado.</summary>
+    public void Desinstalar()
+    {
+        if (!EhInstalacao(Pasta))
+        {
+            throw new Aviso("Não há instalação do Munin nesta pasta.");
+        }
+
+        if (JogoAberto())
+        {
+            throw new Aviso("Feche o jogo antes de desinstalar.");
+        }
+
+        var eu = Path.GetFullPath(Process.GetCurrentProcess().MainModule!.FileName);
+        foreach (var arquivo in Directory.EnumerateFiles(Pasta, "*", SearchOption.AllDirectories).Where(a => !Igual(a, eu)).ToList())
+        {
+            File.Delete(arquivo);
+        }
+
+        foreach (var sub in Directory.EnumerateDirectories(Pasta))
+        {
+            Directory.Delete(sub, true);
+        }
+    }
+
+    public static string Sha(string caminho)
+    {
+        using var f = File.OpenRead(caminho);
+        return Hex(f);
+    }
+
+    private static string Hex(Stream s)
+    {
+        using var sha = SHA256.Create();
+        return BitConverter.ToString(sha.ComputeHash(s)).Replace("-", "").ToLowerInvariant();
+    }
+
+    private static bool Igual(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private static Version Versao(string v) => new(v);
+
+    private static IEnumerable<Json> Lista(object o) => ((System.Collections.IEnumerable)o).Cast<Json>();
+
+    private Json BaixarManifesto()
+    {
+        string texto;
+        try
+        {
+            using var c = new WebClient { Encoding = Encoding.UTF8, CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore) };
+            texto = c.DownloadString(_origem + "atualizacao/versao.json");
+        }
+        catch (WebException e)
+        {
+            throw new Aviso("Não consegui falar com o site para conferir a versão. Veja sua internet e tente de novo.", e);
+        }
+
+        try
+        {
+            var envelope = _json.Deserialize<Json>(texto);
+            var dados = Convert.FromBase64String((string)envelope["dados"]);
+            using var rsa = RSA.Create();
+            rsa.FromXmlString(ChavePublica);
+            if (rsa.VerifyData(dados, Convert.FromBase64String((string)envelope["assinatura"]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
+            {
+                return _json.Deserialize<Json>(Encoding.UTF8.GetString(dados));
+            }
+        }
+        catch (Exception e) when (e is FormatException or ArgumentException or KeyNotFoundException or InvalidOperationException or CryptographicException)
+        {
+            throw new Aviso("A lista de atualização chegou estragada. Tente de novo em alguns minutos.", e);
+        }
+
+        throw new Aviso("A lista de atualização não foi assinada pela equipe do servidor. Por segurança, nada foi instalado.");
+    }
+
+    private bool TrocarLauncher(Json l, CancellationToken parar)
+    {
+        var instalado = Path.Combine(Pasta, Exe);
+        var antigo = instalado + ".antigo";
+        try
+        {
+            File.Delete(antigo);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // o processo anterior ainda está fechando; sai na próxima vez
+        }
+
+        if (File.Exists(instalado) && Sha(instalado) == (string)l["sha256"])
+        {
+            return false;
+        }
+
+        var novo = instalado + ".novo";
+        Baixar(new Uri(new Uri(_origem), (string)l["origem"]).AbsoluteUri, novo, (string)l["sha256"], Convert.ToInt64(l["tamanho"]), "Atualizando o launcher", parar);
+        if (File.Exists(instalado))
+        {
+            File.Delete(antigo);
+            File.Move(instalado, antigo); // o Windows deixa renomear um programa aberto, só não deixa apagar
+        }
+
+        File.Move(novo, instalado);
+        return true;
+    }
+
+    private void InstalarPacote(Json pacote, Json instalados, Json estado, CancellationToken parar)
+    {
+        var id = (string)pacote["id"];
+        var tamanho = Convert.ToInt64(pacote["tamanho"]);
+        var livre = new DriveInfo(Path.GetPathRoot(Pasta)!).AvailableFreeSpace;
+        if (livre < tamanho * 3)
+        {
+            throw new Aviso($"Falta espaço em disco: libere pelo menos {tamanho * 3 / 1_000_000_000.0:0.0} GB em {Path.GetPathRoot(Pasta)}.");
+        }
+
+        var baixado = Path.Combine(Pasta, "baixados", id + ".tar.gz");
+        Baixar((string)pacote["url"], baixado, (string)pacote["sha256"], tamanho, "Baixando " + pacote["nome"], parar);
+
+        // Enquanto extrai, o pacote não conta como instalado: se cair no meio, refaz.
+        instalados.Remove(id);
+        GravarEstado(estado);
+        var pular = pacote.TryGetValue("pular", out var x) ? ((System.Collections.IEnumerable)x).Cast<string>().ToArray() : new string[0];
+        Extrair(baixado, id, pular, "Instalando " + pacote["nome"], parar);
+        instalados[id] = pacote["sha256"];
+        GravarEstado(estado);
+        File.Delete(baixado);
+    }
+
+    private void Baixar(string url, string destino, string sha, long tamanho, string etapa, CancellationToken parar)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
+        var parcial = destino + ".parcial";
+        if (File.Exists(destino) && new FileInfo(destino).Length == tamanho && Sha(destino) == sha)
+        {
+            return;
+        }
+
+        for (var tentativa = 1; ; tentativa++)
+        {
+            try
+            {
+                BaixarParte(url, parcial, tamanho, etapa, parar);
+                Progresso("Conferindo o que foi baixado", -1);
+                if (Sha(parcial) == sha)
+                {
+                    File.Delete(destino);
+                    File.Move(parcial, destino);
+                    return;
+                }
+
+                File.Delete(parcial);
+                throw new IOException("o arquivo baixado não confere");
+            }
+            catch (Exception e) when (e is WebException or IOException && !parar.IsCancellationRequested)
+            {
+                if (tentativa == 5)
+                {
+                    throw new Aviso("O download falhou várias vezes. O que já baixou foi guardado: tente de novo mais tarde.", e);
+                }
+
+                Progresso("A conexão caiu, tentando de novo", -1);
+                parar.WaitHandle.WaitOne(TimeSpan.FromSeconds(2 * tentativa));
+                parar.ThrowIfCancellationRequested();
+            }
+        }
+    }
+
+    private void BaixarParte(string url, string parcial, long tamanho, string etapa, CancellationToken parar)
+    {
+        var feito = File.Exists(parcial) ? new FileInfo(parcial).Length : 0;
+        if (feito == tamanho)
+        {
+            return;
+        }
+
+        if (feito > tamanho)
+        {
+            File.Delete(parcial);
+            feito = 0;
+        }
+
+        var pedido = (HttpWebRequest)WebRequest.Create(url);
+        pedido.UserAgent = "Munin";
+        pedido.ReadWriteTimeout = pedido.Timeout = 30_000;
+        if (feito > 0)
+        {
+            pedido.AddRange(feito); // continua de onde parou
+        }
+
+        using var resposta = (HttpWebResponse)pedido.GetResponse();
+        var continua = resposta.StatusCode == HttpStatusCode.PartialContent;
+        feito = continua ? feito : 0;
+        using var entrada = resposta.GetResponseStream();
+        using var saida = new FileStream(parcial, continua ? FileMode.Append : FileMode.Create);
+        var bloco = new byte[256 * 1024];
+        var relogio = Stopwatch.StartNew();
+        long nesta = 0;
+        var aviso = 0L;
+        for (int n; (n = entrada.Read(bloco, 0, bloco.Length)) > 0;)
+        {
+            parar.ThrowIfCancellationRequested();
+            saida.Write(bloco, 0, n);
+            feito += n;
+            nesta += n;
+            if (feito > tamanho)
+            {
+                throw new IOException("o servidor mandou dados demais");
+            }
+
+            if (relogio.ElapsedMilliseconds - aviso > 150)
+            {
+                aviso = relogio.ElapsedMilliseconds;
+                Progresso($"{etapa}: {feito / 1e6:0} de {tamanho / 1e6:0} MB, {nesta / 1e6 / relogio.Elapsed.TotalSeconds:0.0} MB/s", (double)feito / tamanho);
+            }
+        }
+
+        if (feito != tamanho)
+        {
+            throw new IOException("o download terminou antes da hora");
+        }
+    }
+
+    /// <summary>Leitor mínimo de .tar.gz (ustar, GNU e pax). Ignora links e recusa caminho para fora da pasta.</summary>
+    private void Extrair(string origem, string id, string[] pular, string etapa, CancellationToken parar)
+    {
+        using var bruto = File.OpenRead(origem);
+        using var gz = new GZipStream(bruto, CompressionMode.Decompress);
+        using var tar = new BufferedStream(gz, 1 << 20);
+        var cabeca = new byte[512];
+        var bloco = new byte[256 * 1024];
+        var indice = new StringBuilder();
+        string? nomeLongo = null;
+        var aviso = Stopwatch.StartNew();
+        while (LerTudo(tar, cabeca, 512) && cabeca.Any(b => b != 0))
+        {
+            parar.ThrowIfCancellationRequested();
+            var tamanho = Octal(cabeca, 124, 12);
+            var tipo = (char)cabeca[156];
+            var resto = (512 - (tamanho % 512)) % 512;
+            if (tipo is 'L' or 'x' or 'g')
+            {
+                var meta = new byte[tamanho];
+                Exigir(LerTudo(tar, meta, meta.Length) && LerTudo(tar, bloco, (int)resto));
+                nomeLongo = tipo == 'L' ? Texto(meta, 0, meta.Length) : tipo == 'x' ? CaminhoPax(meta) ?? nomeLongo : nomeLongo;
+                continue;
+            }
+
+            var prefixo = Texto(cabeca, 257, 5) == "ustar" && cabeca[262] == 0 ? Texto(cabeca, 345, 155) : "";
+            var nome = nomeLongo ?? (prefixo.Length > 0 ? prefixo + "/" : "") + Texto(cabeca, 0, 100);
+            nomeLongo = null;
+            nome = nome.StartsWith("./") ? nome.Substring(2) : nome;
+            if (tipo is '0' or '\0' && nome.Length > 0 && !nome.EndsWith("/"))
+            {
+                var destino = Dentro(nome);
+                var querido = !pular.Any(f => nome.EndsWith(f, StringComparison.OrdinalIgnoreCase));
+                Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
+                using (var saida = querido ? File.Create(destino) : Stream.Null)
+                {
+                    for (var falta = tamanho; falta > 0;)
+                    {
+                        var n = tar.Read(bloco, 0, (int)Math.Min(bloco.Length, falta));
+                        Exigir(n > 0);
+                        saida.Write(bloco, 0, n);
+                        falta -= n;
+                    }
+                }
+
+                if (querido)
+                {
+                    indice.Append(tamanho).Append('|').Append(nome).Append('\n');
+                }
+            }
+            else
+            {
+                Exigir(tamanho == 0);
+            }
+
+            Exigir(LerTudo(tar, bloco, (int)resto));
+            if (aviso.ElapsedMilliseconds > 150)
+            {
+                aviso.Restart();
+                Progresso(etapa, (double)bruto.Position / bruto.Length);
+            }
+        }
+
+        File.WriteAllText(Path.Combine(Pasta, "baixados", id + ".indice"), indice.ToString());
+    }
+
+    private bool Inteiro(string id, string[] ignorar)
+    {
+        var indice = Path.Combine(Pasta, "baixados", id + ".indice");
+        return File.Exists(indice) && File.ReadLines(indice).Select(l => l.Split(new[] { '|' }, 2)).Where(l => !ignorar.Contains(l[1]))
+            .All(l => new FileInfo(Dentro(l[1])) is { Exists: true } f && f.Length == long.Parse(l[0]));
+    }
+
+    private bool GravarSerial(Json exe, string serial)
+    {
+        var caminho = Dentro((string)exe["arquivo"]);
+        if (!File.Exists(caminho))
+        {
+            return false;
+        }
+
+        if (Sha(caminho) == (string)exe["sha256"])
+        {
+            return true;
+        }
+
+        var dados = File.ReadAllBytes(caminho);
+        var posicao = Convert.ToInt32(exe["posicao"]);
+        if (dados.Length < posicao + serial.Length)
+        {
+            return false;
+        }
+
+        Encoding.ASCII.GetBytes(serial).CopyTo(dados, posicao);
+        if (Hex(new MemoryStream(dados)) != (string)exe["sha256"])
+        {
+            return false;
+        }
+
+        File.WriteAllBytes(caminho + ".novo", dados);
+        File.Delete(caminho);
+        File.Move(caminho + ".novo", caminho);
+        return true;
+    }
+
+    private void AplicarAjustes(Json ajustes)
+    {
+        var caminho = Dentro((string)ajustes["arquivo"]);
+        var valores = (Json)ajustes["valores"];
+        var linhas = File.ReadAllLines(caminho).Select(l =>
+        {
+            var i = l.IndexOf('=');
+            return i > 0 && valores.TryGetValue(l.Substring(0, i), out var v) ? l.Substring(0, i + 1) + v : l;
+        }).ToArray();
+        File.WriteAllLines(caminho, linhas);
+    }
+
+    private bool JogoAberto() => Process.GetProcessesByName("Main").Any(p =>
+    {
+        try
+        {
+            return Igual(p.MainModule!.FileName, Dentro("Main.exe"));
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return false;
+        }
+    });
+
+    private string Dentro(string relativo)
+    {
+        var caminho = Path.GetFullPath(Path.Combine(Pasta, relativo.Replace('/', '\\')));
+        return caminho.StartsWith(Pasta.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)
+            ? caminho : throw new Aviso("O pacote tem um arquivo fora da pasta do jogo. Nada mais foi instalado.");
+    }
+
+    private Json LerEstado()
+    {
+        try
+        {
+            return _json.Deserialize<Json>(File.ReadAllText(Path.Combine(Pasta, ArquivoEstado))) ?? new Json();
+        }
+        catch (Exception e) when (e is IOException or ArgumentException or InvalidOperationException)
+        {
+            return new Json();
+        }
+    }
+
+    private void GravarEstado(Json estado) => File.WriteAllText(Path.Combine(Pasta, ArquivoEstado), _json.Serialize(estado));
+
+    private static void Exigir(bool ok)
+    {
+        if (!ok)
+        {
+            throw new Aviso("O pacote baixado está incompleto. Use Reparar.");
+        }
+    }
+
+    private static bool LerTudo(Stream s, byte[] destino, int quanto)
+    {
+        for (int feito = 0, n; feito < quanto; feito += n)
+        {
+            if ((n = s.Read(destino, feito, quanto - feito)) == 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static string Texto(byte[] b, int inicio, int max)
+    {
+        var fim = Array.IndexOf(b, (byte)0, inicio, max);
+        return Encoding.UTF8.GetString(b, inicio, (fim < 0 ? inicio + max : fim) - inicio);
+    }
+
+    private static long Octal(byte[] b, int inicio, int max) => Convert.ToInt64("0" + Texto(b, inicio, max).Trim(), 8);
+
+    private static string? CaminhoPax(byte[] meta) => Encoding.UTF8.GetString(meta).Split('\n')
+        .Select(l => l.Substring(l.IndexOf(' ') + 1)).Where(l => l.StartsWith("path=")).Select(l => l.Substring(5)).LastOrDefault();
+}

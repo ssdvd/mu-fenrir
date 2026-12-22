@@ -1,0 +1,105 @@
+"""Testa o launcher de verdade (só no Windows), numa pasta descartável e contra um site local.
+
+Uso: python testes/testar_launcher.py <pasta de teste>. Na primeira vez baixa cerca de 900 MB do GitHub.
+"""
+import base64
+import functools
+import http.server
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+PASTA = Path(sys.argv[1]).resolve()
+SITE = Path(tempfile.mkdtemp())
+shutil.copytree(RAIZ / "publico/site/app/estatico", SITE, dirs_exist_ok=True)
+MANIFESTO = SITE / "atualizacao/versao.json"
+LAUNCHER = SITE.parent / (SITE.name + "-Munin.exe")
+shutil.copy(SITE / "atualizacao/Munin.exe", LAUNCHER)
+
+
+class Servidor(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Servidor, directory=str(SITE)))
+threading.Thread(target=web.serve_forever, daemon=True).start()
+ORIGEM = f"http://127.0.0.1:{web.server_port}/"
+
+
+def rodar(*args, origem=ORIGEM):
+    registro = PASTA / "launcher.log"
+    registro.unlink(missing_ok=True)
+    codigo = subprocess.run([str(LAUNCHER), "--silencioso", "--pasta", str(PASTA), "--origem", origem, *args], timeout=1800).returncode
+    return codigo, registro.read_text(encoding="utf-8")
+
+
+def dados():
+    return json.loads(base64.b64decode(json.loads(MANIFESTO.read_text())["dados"]))
+
+
+def serial_no_exe():
+    d = dados()["exe"]["posicao"]
+    return (PASTA / "Main.exe").read_bytes()[d:d + 16].decode()
+
+
+def conferir(nome, ok, detalhe=""):
+    print(("ok " if ok else "FALHA ") + nome, "" if ok else detalhe, flush=True)
+    if not ok:
+        sys.exit(1)
+
+
+codigo, log = rodar()
+conferir("instala ou atualiza", codigo == 0 and serial_no_exe() == dados()["serial"], log)
+codigo, log = rodar()
+conferir("sem novidade, não baixa nada", codigo == 0 and "Baixando" not in log and "Atualizando" not in log, log)
+
+(PASTA / "Data/Local/ServerList.json").write_text("{}")
+with open(PASTA / "Main.exe", "r+b") as f:
+    f.seek(dados()["exe"]["posicao"])
+    f.write(b"k1Pk2jcET48mxL3b")
+codigo, log = rodar()
+conferir("arquivo e serial mexidos voltam ao certo", codigo == 0 and "Baixando" not in log and serial_no_exe() == dados()["serial"]
+         and "Odin" in (PASTA / "Data/Local/ServerList.json").read_text(encoding="utf-8"), log)
+
+antigo, serial_antigo = MANIFESTO.read_text(), serial_no_exe()
+novo_env = {**os.environ, "MUNIN_PUBLICO": str(SITE)}
+maior = ".".join([*dados()["versao"].split(".")[:2], str(int(dados()["versao"].split(".")[2]) + 1)])
+subprocess.run([sys.executable, str(RAIZ / "launcher/publicar.py"), maior, "teste"], env=novo_env, check=True, stdout=subprocess.DEVNULL)
+codigo, log = rodar()
+conferir("versão nova troca só o necessário", codigo == 0 and "Baixando" not in log and f"ok {maior}" in log and serial_no_exe() != serial_antigo, log)
+
+certo = MANIFESTO.read_text()
+MANIFESTO.write_text(antigo)
+codigo, log = rodar("--jogar")
+conferir("recusa manifesto antigo reapresentado", codigo == 1 and "mais antiga" in log, log)
+
+falso = json.loads(certo)
+d = json.loads(base64.b64decode(falso["dados"]))
+d["pacotes"][0]["url"] = "http://mal.exemplo/virus.tar.gz"
+MANIFESTO.write_text(json.dumps({**falso, "dados": base64.b64encode(json.dumps(d).encode()).decode()}))
+codigo, log = rodar("--jogar")
+conferir("recusa manifesto sem assinatura válida", codigo == 1 and "não foi assinada" in log, log)
+
+MANIFESTO.write_text(certo)
+codigo, log = rodar("--jogar", origem="http://127.0.0.1:9/")
+conferir("sem site não abre o jogo", codigo == 1 and "Não consegui falar com o site" in log, log)
+
+with open(SITE / "atualizacao/Munin.exe", "ab") as f:
+    f.write(b"x")
+(PASTA / "Munin.exe").unlink()
+codigo, log = rodar()
+conferir("recusa launcher diferente do assinado", codigo == 1 and not (PASTA / "Munin.exe").exists(), log)
+shutil.copy(LAUNCHER, SITE / "atualizacao/Munin.exe")
+
+(PASTA / "shaders").rename(PASTA / "shaders-sumiu")
+codigo, log = rodar("--reparar")
+conferir("reparar refaz pasta apagada", codigo == 0 and (PASTA / "shaders").is_dir() and "Baixando programa" in log and "Baixando mapas" not in log, log)
+shutil.rmtree(PASTA / "shaders-sumiu")
+print("TUDO OK")

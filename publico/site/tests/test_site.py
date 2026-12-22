@@ -61,7 +61,7 @@ def criar(site, usuario="maria", senha="outra-boa-1", extra=None, **kw):
 
 def test_pagina_com_cabecalhos_de_seguranca(site):
     r = site.get("/")
-    assert r.status_code == 200 and "Muralha" in r.text
+    assert r.status_code == 200 and "Munin" in r.text
     assert "default-src 'none'" in r.headers["content-security-policy"]
     assert r.headers["x-frame-options"] == "DENY"
     assert site.head("/").status_code == 200

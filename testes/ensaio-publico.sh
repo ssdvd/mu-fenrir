@@ -11,7 +11,10 @@ case "${1:-}" in
          compor up -d --build --wait --wait-timeout 420
          # O preparo.sql muda servidores e limites no banco; o jogo só lê na subida.
          compor restart mu-online && compor up -d --wait --wait-timeout 300 ;;
-  testar) python3 testes/testar_publico.py 127.127.127.128 "$SITE_ORIGEM" ;;
+  testar) docker build -q -t mu-online-carga testes/carga >/dev/null
+          jogo=$(compor ps -q mu-online)
+          IP_BOT=$(docker inspect -f '{{(index .NetworkSettings.Networks "mu-ensaio_default").IPAddress}}' "$jogo") \
+          REDE_BOT="--network mu-ensaio_default" python3 testes/testar_publico.py 127.127.127.128 "$SITE_ORIGEM" ;;
   descer) compor down -v ;;
   *) compor "$@" ;;
 esac

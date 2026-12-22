@@ -17,6 +17,15 @@ using Pipelines.Sockets.Unofficial;
 
 var ip = IPAddress.Parse(args[0]);
 var porta = int.Parse(args[1]);
+if (args[2] == "entrar")
+{
+    // Só tenta o login de uma conta e mostra a resposta: 1 = entrou, 0 = senha errada, 6 = versão errada.
+    var unico = new Bot(0, args[3], args[4]);
+    Console.WriteLine(await unico.SoLoginAsync(ip, porta));
+    await unico.SairAsync();
+    return;
+}
+
 var degraus = args[2].Split(',').Select(int.Parse).ToArray();
 var duracao = int.Parse(args[3]);
 var ritmo = args.Length > 4 ? double.Parse(args[4]) : 5;
@@ -75,14 +84,14 @@ static class Metricas
     }
 }
 
-sealed class Bot(int numero)
+sealed class Bot(int numero, string? conta = null, string senha = "test0")
 {
     // Deslocamento de cada direção, na ordem usada pelo pacote de movimento.
     private static readonly (int X, int Y)[] Direcoes = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)];
     private static readonly byte[] Versao = "20404"u8.ToArray();
-    private static readonly byte[] Serial = "k1Pk2jcET48mxL3b"u8.ToArray();
+    private static readonly byte[] Serial = Encoding.ASCII.GetBytes(Environment.GetEnvironmentVariable("SERIAL") ?? "k1Pk2jcET48mxL3b");
 
-    private readonly string _nome = $"b{numero:0000}";
+    private readonly string _nome = conta ?? $"b{numero:0000}";
     private readonly ConcurrentDictionary<ushort, byte> _monstros = new();
     private readonly TaskCompletionSource _saudacao = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<byte> _login = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -127,7 +136,7 @@ sealed class Bot(int numero)
 
             var prazo = TimeSpan.FromSeconds(30);
             await _saudacao.Task.WaitAsync(prazo, fim);
-            await _conexao.SendLoginLongPasswordAsync(Cifrar(_nome), Cifrar("test0"), (uint)Environment.TickCount, Versao, Serial);
+            await _conexao.SendLoginLongPasswordAsync(Cifrar(_nome), Cifrar(senha, 20), (uint)Environment.TickCount, Versao, Serial);
             var resultado = await _login.Task.WaitAsync(prazo, fim);
             if (resultado != 1)
             {
@@ -147,6 +156,16 @@ sealed class Bot(int numero)
         }
     }
 
+    public async Task<int> SoLoginAsync(IPAddress ip, int porta)
+    {
+        using var fim = new CancellationTokenSource();
+        var entrada = EntrarAsync(ip, porta, fim.Token);
+        var primeiro = await Task.WhenAny(_login.Task, entrada, Task.Delay(TimeSpan.FromSeconds(20)));
+        var resposta = _login.Task.IsCompletedSuccessfully ? _login.Task.Result : -1;
+        fim.Cancel();
+        return resposta;
+    }
+
     public async Task SairAsync()
     {
         if (_conexao is { } c)
@@ -162,9 +181,9 @@ sealed class Bot(int numero)
         }
     }
 
-    private static Memory<byte> Cifrar(string valor)
+    private static Memory<byte> Cifrar(string valor, int tamanho = 10)
     {
-        var dados = new byte[10];
+        var dados = new byte[tamanho];
         Encoding.ASCII.GetBytes(valor).CopyTo(dados, 0);
         new Xor3Encryptor(0).Encrypt(dados);
         return dados;

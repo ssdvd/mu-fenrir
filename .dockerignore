@@ -1,0 +1,4 @@
+# Contexto da raiz só serve ao publico/jogo/Dockerfile.
+*
+!publico/jogo/trava
+!publico/site/app/estatico/atualizacao/versao.json

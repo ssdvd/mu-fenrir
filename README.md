@@ -8,7 +8,7 @@ Tem duas versões: a do PC (`docker-compose.yml`), em que só este computador ac
 | O quê | Endereço |
 |---|---|
 | Site: cadastro, rankings, conta | https://mu-online.ssdvdlab.tech |
-| Jogo (cliente open source) | `200.141.19.88:44406` (no PC do David, `jogar-online.cmd`) |
+| Jogo | pelo launcher **Munin**, baixado do site. Sem ele o servidor recusa o login |
 | Painel de administração 🔒 tailnet | https://mu-online.priv.ssdvdlab.tech, usuário `admin`, senha em `OPENMU_ADMIN_PASSWORD` no Coolify |
 
 ```
@@ -18,7 +18,7 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 ```
 
 - **Isolamento:** a rede do jogo (bridge `br-mu`) só responde; não abre conexão para fora, para a tailnet nem para os outros apps. As regras estão no [ssdvdlab-vps](https://github.com/ssdvd/ssdvdlab-vps), e a rede precisa existir antes do primeiro deploy.
-- **Servidores:** Odin (ID 0) e Thor (ID 20), a 400x, os dois com PvP. O nome que o jogador vê sai do `Data/Local/ServerList.json` do cliente; o site oferece o nosso. Ao renomear, mude no painel e nesse arquivo.
+- **Servidores:** Odin (ID 0) e Thor (ID 20), a 400x, os dois com PvP. O nome que o jogador vê sai do `ServerList.json`, instalado pelo launcher. Ao renomear, mude no painel e nesse arquivo e publique uma versão.
 - **Limites:** 1,2 núcleo e 2 GB para o jogo; por IP, 3 contas em jogo, 20 conexões e 40 conexões novas por minuto.
 - **`mu-online-backup`**, ao subir e uma vez por dia: apaga as contas de fábrica do OpenMU (senha pública), refaz a chave e o usuário de banco do site e grava o dump em `/srv/mu-online/backups`.
 - **Fechar o cadastro:** `SITE_CADASTRO_ABERTO=0` no Coolify e redeploy.
@@ -26,6 +26,22 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 - **Se criar um usuário próprio no painel**, o OpenMU desativa a chave do site; reinicie o serviço `mu-online-backup` para religar.
 - **Variáveis no Coolify:** `DB_ADMIN_PW`, `OPENMU_ADMIN_USER`, `OPENMU_ADMIN_PASSWORD`, `IP_PUBLICO`, `SITE_DB_PW`, `SITE_CHAVE_API`, `SITE_SEGREDO_SESSAO`, `SITE_CADASTRO_ABERTO`.
 - **Ensaiar antes de publicar:** `bash testes/ensaio-publico.sh subir`, depois `testar` e `descer`. O CI faz o mesmo e, na `main`, publica no Coolify.
+
+### Launcher e trava de versão
+
+`Munin.exe` (fontes em `launcher/app`) instala, atualiza e abre o jogo. O pacote do cliente vem do GitHub do MuMain; do nosso site vêm só o launcher, o `ServerList.json` e o manifesto.
+
+- **Manifesto** `publico/site/app/estatico/atualizacao/versao.json`: assinado com a chave `%USERPROFILE%\.munin\assinatura.pem`, que **não está no repo**. Sem ela não dá para publicar atualização que os launchers instalados aceitem: guarde uma cópia.
+- **Trava:** cada versão tem um serial novo, que o launcher grava no `Main.exe`. O plugin `publico/jogo/trava` recusa no login quem tiver outro serial. O login original do OpenMU fica desligado: se o plugin falhar, ninguém entra.
+- É controle de versão, não antitrapaça: quem souber mexer em executáveis consegue copiar o serial da versão atual.
+
+**Publicar uma versão nova** (obriga todos a atualizar):
+
+1. Mudou o cliente? Atualize `launcher/fontes.json` (URL, sha256, tamanho) e ponha o `Main.exe` original em `cliente/Main.original.exe`.
+2. Mudou o launcher? Suba `launcher_versao` e rode `bash launcher/compilar.sh`.
+3. `python launcher/publicar.py 1.0.1 "O que mudou"`, commit e push. O deploy troca o site e o servidor juntos e derruba quem estiver jogando.
+
+Teste do launcher (Windows): `python testes/testar_launcher.py cliente/teste-launcher`.
 
 O site é próprio (sem arte da Webzen) e não distribui o cliente: aponta para o GitHub do MuMain.
 

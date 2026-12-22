@@ -3,12 +3,16 @@
 Cria uma conta descartável, então consome 1 dos 3 cadastros diários do IP.
 """
 import http.cookiejar
+import base64
 import json
+import os
 import secrets
 import socket
+import subprocess
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import testar_servidor as t
 
@@ -62,4 +66,22 @@ assert pedir("/api/entrar", {"usuario": usuario, "senha": nova})[0] == 200
 for ranking in ("nivel", "pk", "guildas"):
     assert pedir("/api/ranking/" + ranking)[0] == 200
 print(f"ok site: cadastro, login, troca de senha e rankings (conta {usuario})")
+
+
+def login(serial, usuario, senha):
+    """Resposta do servidor ao login de um cliente com esse serial: 1 entrou, 0 senha errada, 6 versão errada."""
+    r = subprocess.run(["docker", "run", "--rm", *os.environ.get("REDE_BOT", "").split(), "-e", "SERIAL=" + serial, "mu-online-carga",
+                        os.environ.get("IP_BOT", t.IP), "45902", "entrar", usuario, senha], capture_output=True, text=True, timeout=90)
+    assert r.returncode == 0, r.stderr[-500:]
+    return int(r.stdout.strip())
+
+
+manifesto = Path(__file__).parent.parent / "publico/site/app/estatico/atualizacao/versao.json"
+publicado = json.loads(base64.b64decode(json.loads(manifesto.read_text())["dados"]))
+assert publicado["serial"] != "k1Pk2jcET48mxL3b"
+assert login(publicado["serial"], usuario, "senha-errada") == 0
+assert login("k1Pk2jcET48mxL3b", usuario, nova) == 6, "o cliente comum, sem o launcher, entrou"
+assert login("A" * 16, usuario, nova) == 6, "cliente de outra versão entrou"
+assert login(publicado["serial"], usuario, nova) == 1, "o cliente da versão publicada não entrou"
+print(f"ok trava: só entra o cliente da versão {publicado['versao']}")
 print("TUDO OK")

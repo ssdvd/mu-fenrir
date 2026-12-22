@@ -23,6 +23,14 @@ select count(*) = 3 as de_fabrica from config."GameServerDefinition" where "Desc
   update config."GameConfiguration" set "ExperienceRate" = 400, "MasterExperienceRate" = 400;
 \endif
 
+-- 2c. Trava de versão do cliente. O login original fica desligado: se o plugin não carregar, ninguém entra
+--     (em vez de entrar qualquer versão). Vale na próxima subida do jogo.
+insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId", "IsActive", "ExternalAssemblyName")
+select '7c0c1e52-54d3-4c0b-9e9e-4d5552414c48', "Id", '7c0c1e52-54d3-4c0b-9e9e-4d5552414c48', true, 'Munin.Trava.dll'
+  from config."GameConfiguration" limit 1
+on conflict ("Id") do update set "IsActive" = true, "ExternalAssemblyName" = excluded."ExternalAssemblyName";
+update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = '4a816fe5-809b-4d42-af9f-1929fabd3295' and "IsActive";
+
 -- 3. Chave da API usada pelo site para criar conta e trocar senha. Só o hash fica no banco.
 insert into admin."ApiKey" ("Id", "Name", "KeyHash", "KeyPrefix", "Roles", "IsDisabled", "CreatedAt")
 values ('5b0f2c1e-6a51-4f0e-9d53-0c5a5e0a5171', 'mu-online-site', encode(sha256(convert_to(:'chave_api', 'UTF8')), 'base64'),

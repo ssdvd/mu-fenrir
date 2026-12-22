@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Munin.Trava</AssemblyName>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Compila contra as bibliotecas da própria imagem do OpenMU: se a versão mudar e algo quebrar, o build acusa. -->
+    <Reference Include="/openmu/MUnique.OpenMU.*.dll" Private="false" />
+    <Reference Include="/openmu/Nito.AsyncEx*.dll" Private="false" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>
