@@ -1,0 +1,28 @@
+# --- segredos (padrão seguranca-projetos) ---
+.env
+.env.*
+!.env.example
+!.env.exemplo
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.ppk
+credentials*.json
+service-account*.json
+secrets.*
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform/
+*.sqlite3
+*.db
+*.dump
+backups/
+
+# cliente do jogo (nunca versionar)
+cliente/
+__pycache__/

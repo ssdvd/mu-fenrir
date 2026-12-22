@@ -1,0 +1,56 @@
+# Servidor de MU Online (OpenMU, Season 6). Padrão: só este computador acessa.
+name: mu-online
+
+services:
+  mu-online:
+    image: munique/openmu:0.10.1@sha256:9df9ec309e6ae3dbeab1695f9923e6890c847db7ec8d4deb888927921599d3ab
+    restart: unless-stopped
+    depends_on:
+      mu-online-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: mu-online-db
+      DB_ADMIN_USER: postgres
+      DB_ADMIN_PW: ${DB_ADMIN_PW:?rode scripts/criar-env.sh}
+      ASPNETCORE_URLS: http://+:8080
+      OPENMU_ADMIN_USER: ${OPENMU_ADMIN_USER:-admin}
+      OPENMU_ADMIN_PASSWORD: ${OPENMU_ADMIN_PASSWORD:?rode scripts/criar-env.sh}
+      # IP que o servidor informa ao cliente depois da escolha do servidor.
+      RESOLVE_IP: ${MU_IP:-127.127.127.127}
+    ports:
+      - "127.0.0.1:8090:8080"                             # painel
+      - "${MU_IP:-127.127.127.127}:44405:44405"           # connect server, cliente original
+      - "${MU_IP:-127.127.127.127}:44406:44406"           # connect server, cliente open source
+      - "${MU_IP:-127.127.127.127}:45901-45906:45901-45906" # game servers
+      - "${MU_IP:-127.127.127.127}:45980:45980"           # chat
+    volumes:
+      - mu-online-chaves:/app/data-protection-keys
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 44406 && nc -z 127.0.0.1 45901"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+
+  mu-online-db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_ADMIN_PW:?rode scripts/criar-env.sh}
+      POSTGRES_DB: openmu
+    volumes:
+      - mu-online-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d openmu -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mu-online-db:
+    name: mu-online-db
+  mu-online-chaves:
+    name: mu-online-chaves

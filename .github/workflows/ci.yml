@@ -1,0 +1,32 @@
+# Sobe o servidor de verdade e testa pelo protocolo do jogo. Sem deploy: o projeto roda local.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Subir o servidor
+        run: |
+          bash scripts/criar-env.sh
+          docker compose up -d --wait --wait-timeout 420
+
+      - name: Testar pelo protocolo do jogo
+        run: python3 testes/testar_servidor.py
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs --tail 200
