@@ -212,6 +212,11 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
     assert dados.count(titulo) == 1
     saida.append((dados.index(titulo) + 1, 9, b"MU Fenrir"))
 
+    # O tempo de recarga na dica das habilidades não passa pela tradução: fica fixo no programa. O novo cabe no mesmo lugar.
+    antes, novo = (f"{x}\0".encode("utf-16le") for x in ("Cooldown: %.1f sec", "Recarga: %.1f s"))
+    assert dados.count(antes) == 1
+    saida.append((dados.index(antes), len(antes), novo.ljust(len(antes), b"\0")))
+
     # Cabeçalho da seção nova, logo depois das existentes.
     livre = p.tabela + 40 * p.n_secoes
     assert livre + 40 <= p.cabecalho and not any(dados[livre:livre + 40])
