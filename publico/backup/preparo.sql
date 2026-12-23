@@ -56,6 +56,10 @@ update config."PlugInConfiguration" set "IsActive" = true, "CustomConfiguration"
   "MoveHome": true, "LogOut": true}'
   where "TypeId" = '6a9d585d-79d7-4674-b6ea-7e87392fa501' and "CustomConfiguration" like '%"ResetLimit": null%';
 
+-- O Leo pergunta antes do reset (publico/jogo/trava/ResetComPergunta.cs). O NPC original, que resetava no primeiro clique, fica
+-- sempre desligado. Vale na próxima subida do jogo.
+update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = '08953be6-dabf-49cc-a500-fdb9dc2c4d80' and "IsActive";
+
 -- 2e. Português. O OpenMU guarda as traduções no próprio texto ("Texto||pt=Tradução||...") e lê a primeira parte como
 --     chave, por isso só acrescenta no fim e só onde ainda não há português: o que for mudado no painel fica.
 --     Os atributos ficam de fora: o /charinfo mostra esse texto cru. Nomes de mapas e itens

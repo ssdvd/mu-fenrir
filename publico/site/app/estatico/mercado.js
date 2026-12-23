@@ -64,6 +64,7 @@
   function detalhes(d) {
     return [
       d.pacote && `Pacote com ${d.pacote}`,
+      d.quantidade && `Pilha com ${d.quantidade}`,
       d.fenrir && `Fenrir ${d.fenrir}`,
       ...d.excelentes, ...d.asa,
       d.adicional && `Adicional ${d.adicional}`,

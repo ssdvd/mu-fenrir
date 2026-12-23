@@ -32,6 +32,8 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 - **Mercado:** em `#mercado`, os jogadores vendem itens por Joia da Bênção, Joia da Alma e Fenrir Coins. As regras, os saldos e o extrato ficam no esquema `mercado` do banco (`publico/backup/mercado.sql`). Item à venda fica em custódia: é a mesma linha do banco que troca de depósito, nunca uma cópia. Comprar e anunciar o que está guardado vale com o jogador online; mexer no baú passa por `publico/jogo/mercado`, que reserva o login da conta, então ela precisa estar fora do jogo. Contas da equipe não compram nem vendem. As imagens dos itens saem dos modelos do cliente (`docs/design/gerar-itens.py`).
 - **Buffs e debuffs:** `publico/jogo/trava/Efeitos.cs` corrige o gelo e o veneno de monstro que não acabavam na tela e manda ao jogador o tempo que falta de cada efeito dele, que o cliente mostra na dica do ícone. Ao atualizar o OpenMU, confira se ele já faz isso (MUnique/OpenMU#1476). `testes/testar_efeitos.py` confere com monstros batendo.
 - **Entregar Fenrir Coins:** no jogo, com um personagem game master: `/coins personagem quantidade motivo` (negativo corrige um engano), `/coinsmapa quantidade motivo` para todos os jogadores do seu mapa e `/coinsregistro [personagem]` para ver as 10 últimas entregas.
+- **Poções:** toda cidade com NPC tem quem venda (a lista está em `publico/backup/pocoes.sql`) e a pilha vai até 255. A combinação de poções de escudo pede uma pilha de exatamente 3.
+- **Reset no Leo:** o clique abre uma pergunta, e o reset só sai com o sim, em até um minuto e perto dele (`publico/jogo/trava/ResetComPergunta.cs`). O texto da janela fica em `launcher/textos/jogo.json`; número, custo e pontos vão no chat.
 - **Virar game master:** a conta de jogo `admin`, criada no painel, nasce GM, e os personagens dela também. Para outra conta, mude no painel o estado da conta e do personagem, com ela fora do jogo.
 - **Personagens completos da equipe:** `publico/ferramentas/personagens-admin.sql`.
 - **Se criar um usuário próprio no painel**, o OpenMU desativa a chave do site; reinicie o serviço `mu-online-backup` para religar.
@@ -62,7 +64,7 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 5. Sempre por último: `python launcher/publicar.py 1.1.1 "O que mudou"`. Ele assina o tamanho e o sha256 do pacote e do launcher. Se um dos dois for refeito depois, o launcher recusa o arquivo até você publicar de novo, com número maior.
 6. Commit e push. O deploy troca o site e o servidor juntos e derruba quem estiver jogando.
 
-O que o `preparo.sql` e o `spots.sql` mudam em servidores, limites, plugins e monstros só vale na subida seguinte do jogo. Se um deles mudou, espere o `mu-online-backup` registrar "banco preparado" e reinicie o `mu-online`.
+O que o `preparo.sql`, o `spots.sql` e o `pocoes.sql` mudam em servidores, limites, plugins e monstros só vale na subida seguinte do jogo. Se um deles mudou, espere o `mu-online-backup` registrar "banco preparado" e reinicie o `mu-online`.
 
 Teste do launcher (Windows): `python testes/testar_launcher.py cliente/teste-launcher`.
 
