@@ -199,7 +199,7 @@ def sql() -> str:
             linhas_i.append(f"  ({p['seq']}, {x['seq']}, {o['seq']}, {0 if gratis else o['preco']}, {x['item'][0]}, {x['item'][1]}, {x['nivel']}, {o['qtd']}, {o['dias']})")
     novos = {tuple(x["item"]): x["nome"] for x in produtos.values() if x["item"][0] in (13, 14)}
     novos[14, 120] = "Moeda da loja"
-    linhas_n = [f"  ({g}, {n}, {aspas(nome)}, {50 if (g, n) in ((14, 70), (14, 71), (14, 133)) else 1})" for (g, n), nome in sorted(novos.items())]
+    linhas_n = [f"  ({g}, {n}, {aspas(nome)}, {255 if (g, n) in ((14, 70), (14, 71), (14, 133)) else 1})" for (g, n), nome in sorted(novos.items())]
     modelo = (AQUI / "loja.modelo.sql").read_text(encoding="utf-8")
     zona, ano, numero = loja["versao"]
     for marca, valor in {"@ZONA@": zona, "@ANO@": ano, "@NUMERO@": numero, "@ITENS@": ",\n".join(linhas_n), "@PACOTES@": ",\n".join(linhas_p),

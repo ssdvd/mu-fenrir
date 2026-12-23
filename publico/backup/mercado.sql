@@ -86,6 +86,7 @@ create or replace function mercado.descrever(i uuid) returns jsonb language sql 
       when d."Group" = 8 then 'armadura' when d."Group" = 9 then 'calca' when d."Group" = 10 then 'luva' when d."Group" = 11 then 'bota'
       when s.lugar in ('Ring', 'Pendant') then 'anel' when s.lugar in ('Pet', 'Right Hand') then 'montaria' else 'outro' end,
     'pacote', case when exists (select from config."JewelMix" m where m."MixedJewelId" = d."Id") then 10 * (it."Level" + 1) end,
+    'quantidade', case when d."ItemSlotId" is null and d."Durability" > 1 and it."Durability" > 1 then it."Durability"::int end,
     'habilidade', it."HasSkill", 'sorte', exists (select from o where tipo like 'Luck%'),
     'adicional', (select case when valor < 1 then '+' || round(valor * 100) || '% de vida' else '+' || valor end from o where tipo = 'Option' and valor is not null limit 1),
     'excelentes', (select coalesce(jsonb_agg(case when grupo like '%Defense%'

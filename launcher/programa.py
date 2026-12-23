@@ -217,6 +217,16 @@ def somar(p: "Programa", dados: bytes, livre: int, nomes: int) -> list[tuple[int
             (casa, 13, bytes.fromhex("8b5424383bd10f83") + struct.pack("<i", aqui + 5 - (clique + 12)) + b"\x90")]
 
 
+def pilhas(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
+    """Arrastar uma pilha de poções sobre outra: o cliente só junta se as duas tiverem menos de 3 (ou 250). O servidor aceita 255."""
+    saida = []
+    for endereco, antes in ((0x1403AE854, "4080fdfa733b4080fefa"), (0x1403AE885, "4080fd03730a4080fe03"), (0x1403AE8B3, "4080fd03730a4080fe03")):
+        casa = p.posicao(endereco)
+        assert dados[casa:casa + 10].hex() == antes
+        saida += [(casa + 3, 1, b"\xff"), (casa + 9, 1, b"\xff")]
+    return saida
+
+
 def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int, bytes]]:
     p, saida, blocos, tamanho = Programa(dados), [], bytearray(), {}
     rva = -(-p.tamanho_imagem // p.alinha_mem) * p.alinha_mem
@@ -237,6 +247,7 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
     do_texto = nitidez(p, dados)
     saida += do_texto
     saida += mapa(p, dados)
+    saida += pilhas(p, dados)
     saida += somar(p, dados, do_texto[0][0] + (len(NITIDO) + 15 & ~15), p.base + rva + len(blocos))
     blocos += SOMAR_NOMES
 
