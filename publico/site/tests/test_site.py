@@ -21,7 +21,7 @@ class Resposta:
 
 @pytest.fixture
 def site(monkeypatch):
-    contas, chamadas = {"joana": "senha-boa-1"}, []
+    contas, chamadas, emails = {"joana": "senha-boa-1"}, [], {}
 
     def jogo(metodo, caminho, **kw):
         chamadas.append((metodo, caminho))
@@ -32,6 +32,7 @@ def site(monkeypatch):
             if nome in contas:
                 return Resposta(409)
             contas[nome] = kw["json"]["password"]
+            emails[nome] = kw["json"]["eMail"]
             return Resposta(201)
         contas[caminho.split("/")[3]] = kw["json"]["password"]
         return Resposta(200)
@@ -54,12 +55,12 @@ def site(monkeypatch):
                    p.negocios, p.senhas_bau):
         limite.usos.clear()
     c = TestClient(p.app, base_url="https://mu.teste", headers=ORIGEM)
-    c.contas, c.chamadas = contas, chamadas
+    c.contas, c.chamadas, c.emails = contas, chamadas, emails
     return c
 
 
 def criar(site, usuario="maria", senha="outra-boa-1", extra=None, **kw):
-    return site.post("/api/cadastro", json={"usuario": usuario, "senha": senha, **(extra or {})}, **kw)
+    return site.post("/api/cadastro", json={"usuario": usuario, "email": "Maria@Exemplo.com", "senha": senha, **(extra or {})}, **kw)
 
 
 def test_pagina_com_cabecalhos_de_seguranca(site):
@@ -89,6 +90,23 @@ def test_usuarios_recusados(site, usuario):
 @pytest.mark.parametrize("senha", ["curta", "x" * 21, "com espaço 1", "maria123"])
 def test_senhas_recusadas(site, senha):
     assert criar(site, "maria123", senha).status_code == 400
+
+
+def test_email_vai_para_o_jogo(site):
+    assert criar(site, "maria", extra={"email": " Maria.S+mu@Exemplo.com.br "}).status_code == 201
+    assert site.emails["maria"] == "maria.s+mu@exemplo.com.br"
+
+
+@pytest.mark.parametrize("email", ["", "maria", "maria@", "@exemplo.com", "maria@exemplo", "ma ria@exemplo.com", "a@b..com", "a@-b.com", "x" * 95 + "@a.com", "a@b.com\n"[:-1] + "\nc"])
+def test_emails_recusados(site, email):
+    r = criar(site, extra={"email": email})
+    assert r.status_code == 400 and "e-mail" in r.json()["detail"]
+    assert not site.chamadas
+
+
+def test_cadastro_sem_email_e_recusado(site):
+    assert site.post("/api/cadastro", json={"usuario": "maria", "senha": "outra-boa-1"}).status_code == 400
+    assert not site.chamadas
 
 
 def test_campo_isca(site):

@@ -272,6 +272,9 @@ class ErroDeCampo extends Error {
 function conferirUsuario(usuario) {
   if (!/^[a-z0-9]{4,10}$/i.test(usuario.trim())) throw new ErroDeCampo("usuario", "O usuário precisa ter de 4 a 10 letras ou números, sem acentos.");
 }
+function conferirEmail(email) {
+  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email.trim())) throw new ErroDeCampo("email", "Digite um e-mail válido, como nome@exemplo.com.");
+}
 function conferirSenha(campo, senha) {
   if (!/^[\x21-\x7e]{8,20}$/.test(senha)) throw new ErroDeCampo(campo, "A senha precisa ter de 8 a 20 caracteres, sem espaços nem acentos.");
 }
@@ -319,11 +322,12 @@ async function abrirCadastro() {
 }
 $("#outra").addEventListener("click", () => { abrirCadastro(); $("#c-usuario").focus(); });
 
-formulario("#form-cadastro", "Criando...", async ({ usuario, senha, senha2, apelido }) => {
+formulario("#form-cadastro", "Criando...", async ({ usuario, email, senha, senha2, apelido }) => {
   conferirUsuario(usuario);
+  conferirEmail(email);
   conferirSenha("senha", senha);
   if (senha !== senha2) throw new ErroDeCampo("senha2", "As duas senhas estão diferentes.");
-  const r = await api("cadastro", { usuario, senha, apelido });
+  const r = await api("cadastro", { usuario, email, senha, apelido });
   $("#conta-criada").textContent = r.usuario;
   $("#form-cadastro").hidden = $("#cadastro-aviso").hidden = true;
   $("#cadastro-pronto").hidden = false;

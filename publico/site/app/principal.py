@@ -174,6 +174,7 @@ def erro_interno(request: Request, erro: Exception):
 
 class Cadastro(BaseModel):
     usuario: str = Field(max_length=50)
+    email: str = Field("", max_length=300)  # vazio passa daqui para a recusa sair com a mensagem certa
     senha: str = Field(max_length=100)
     apelido: str = Field("", max_length=200)  # campo-isca: gente não vê, robô preenche
 
@@ -186,6 +187,13 @@ class Entrada(BaseModel):
 class TrocaSenha(BaseModel):
     atual: str = Field(max_length=100)
     nova: str = Field(max_length=100)
+
+
+def validar_email(email: str) -> str:
+    email = email.strip().lower()
+    if len(email) > 100 or not re.fullmatch(r"[a-z0-9_%+-]+(\.[a-z0-9_%+-]+)*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}", email):
+        raise HTTPException(400, "Digite um e-mail válido, como nome@exemplo.com.")
+    return email
 
 
 def validar_senha(senha: str, usuario: str) -> None:
@@ -242,10 +250,11 @@ def cadastrar(dados: Cadastro, request: Request):
         raise HTTPException(400, "O usuário precisa ter de 4 a 10 letras ou números, sem acentos.")
     if RESERVADOS.match(usuario):
         raise HTTPException(409, "Esse usuário não está disponível. Escolha outro.")
+    email = validar_email(dados.email)
     validar_senha(dados.senha, usuario)
     if not contas_por_ip.livre(ip) or not contas_total.livre("todas"):
         raise HTTPException(429, "Limite de contas novas atingido por hoje. Tente amanhã.")
-    r = chamar_jogo("POST", "/api/accounts", json={"loginName": usuario, "password": dados.senha})
+    r = chamar_jogo("POST", "/api/accounts", json={"loginName": usuario, "password": dados.senha, "eMail": email})
     if r.status_code == 409:
         raise HTTPException(409, "Esse usuário não está disponível. Escolha outro.")
     if r.status_code != 201:
