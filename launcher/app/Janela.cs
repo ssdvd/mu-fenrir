@@ -53,6 +53,169 @@ internal sealed class Barra : Control
     }
 }
 
+/// <summary>Quadro com o que mudou em cada versão, por cima da arte. Rola com a roda do mouse, com as setas e pela barra.</summary>
+internal sealed class Quadro : Control
+{
+    private static readonly Color Ouro = Color.FromArgb(0xe8, 0xcf, 0x98), Prata = Color.FromArgb(0xc3, 0xca, 0xd3), Texto = Color.FromArgb(0xd9, 0xdd, 0xe2);
+    private static readonly Color Aco = Color.FromArgb(0x6f, 0x79, 0x86), Brasa = Color.FromArgb(0xff, 0x7a, 0x2a);
+    private readonly float _escala;
+    private readonly Font _titulo, _grupo, _corpo;
+    private Novidade[] _versoes = new Novidade[0];
+    private int _rolagem, _alturaTotal, _pegou = -1;
+
+    public Quadro(float escala)
+    {
+        _escala = escala;
+        _titulo = new Font(Tema.Corpo, 13, FontStyle.Bold);
+        _grupo = new Font(Tema.Corpo, 10, FontStyle.Bold);
+        _corpo = new Font(Tema.Corpo, 10);
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor | ControlStyles.Selectable, true);
+        BackColor = Color.Transparent;
+        TabStop = true;
+        AccessibleName = "Novidades";
+        AccessibleRole = AccessibleRole.Text;
+    }
+
+    private int Visivel => Height - E(20);
+
+    private int Maximo => Math.Max(0, _alturaTotal - Visivel);
+
+    public void Mostrar(Novidade[] versoes)
+    {
+        _versoes = versoes;
+        AccessibleDescription = string.Join("\n", versoes.Select(v => $"Versão {v.Versao}, {v.Data:dd/MM/yyyy}. " + string.Join(" ", v.Grupos.Select(g => g.Nome + ": " + string.Join(" ", g.Itens)))));
+        using (var g = CreateGraphics())
+        {
+            _alturaTotal = Desenhar(g, 0, false);
+        }
+
+        Rolar(0);
+        Visible = versoes.Length > 0;
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        using (var fundo = new SolidBrush(Color.FromArgb(225, 0x0b, 0x0d, 0x11)))
+        {
+            g.FillRectangle(fundo, ClientRectangle);
+        }
+
+        using (var borda = new Pen(Focused ? Ouro : Aco, E(1)))
+        {
+            g.DrawRectangle(borda, 0, 0, Width - 1, Height - 1);
+        }
+
+        g.SetClip(new Rectangle(0, E(10), Width, Visivel));
+        Desenhar(g, E(10) - _rolagem, true);
+        g.ResetClip();
+        if (Maximo > 0)
+        {
+            using var cor = new SolidBrush(Aco);
+            g.FillRectangle(cor, Polegar());
+        }
+    }
+
+    protected override void OnMouseWheel(MouseEventArgs e) => Rolar(_rolagem - Math.Sign(e.Delta) * E(48));
+
+    protected override void OnMouseEnter(EventArgs e) => Focus(); // sem foco a roda do mouse não chega aqui
+
+    protected override void OnMouseDown(MouseEventArgs e) => _pegou = e.X >= Width - E(18) && Maximo > 0 ? e.Y - Polegar().Y : -1;
+
+    protected override void OnMouseUp(MouseEventArgs e) => _pegou = -1;
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        if (_pegou >= 0)
+        {
+            Rolar((e.Y - _pegou - E(10)) * Maximo / Math.Max(1, Visivel - Polegar().Height));
+        }
+    }
+
+    protected override void OnGotFocus(EventArgs e) => Invalidate();
+
+    protected override void OnLostFocus(EventArgs e) => Invalidate();
+
+    protected override bool IsInputKey(Keys k) => k is Keys.Up or Keys.Down || base.IsInputKey(k);
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        var passo = e.KeyCode switch { Keys.Up => -E(24), Keys.Down => E(24), Keys.PageUp => -Visivel, Keys.PageDown => Visivel, Keys.Home => -_alturaTotal, Keys.End => _alturaTotal, _ => 0 };
+        if (passo != 0)
+        {
+            Rolar(_rolagem + passo);
+            e.Handled = true;
+        }
+    }
+
+    private int E(int v) => (int)Math.Round(v * _escala);
+
+    private void Rolar(int para)
+    {
+        _rolagem = Math.Max(0, Math.Min(Maximo, para));
+        Invalidate();
+    }
+
+    private Rectangle Polegar()
+    {
+        var altura = Math.Max(E(24), Visivel * Visivel / Math.Max(1, _alturaTotal));
+        return new Rectangle(Width - E(10), E(10) + (Visivel - altura) * _rolagem / Math.Max(1, Maximo), E(4), altura);
+    }
+
+    /// <summary>Escreve tudo a partir de y e devolve onde terminou. Sem pintar, serve para medir.</summary>
+    private int Desenhar(Graphics g, int y, bool pintar)
+    {
+        const TextFormatFlags Quebra = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsClipping;
+        var largura = Width - E(36);
+        int Linha(string texto, Font fonte, Color cor, int x)
+        {
+            var tamanho = TextRenderer.MeasureText(g, texto, fonte, new Size(largura - x, int.MaxValue), Quebra);
+            if (pintar)
+            {
+                TextRenderer.DrawText(g, texto, fonte, new Rectangle(E(14) + x, y, largura - x, tamanho.Height), cor, Quebra);
+            }
+
+            return tamanho.Height;
+        }
+
+        for (var i = 0; i < _versoes.Length; i++)
+        {
+            var v = _versoes[i];
+            if (i > 0)
+            {
+                y += E(12);
+                if (pintar)
+                {
+                    using var risco = new Pen(Color.FromArgb(0x2b, 0x30, 0x39), E(1));
+                    g.DrawLine(risco, E(14), y, E(14) + largura, y);
+                }
+
+                y += E(10);
+            }
+
+            y += Linha($"Versão {v.Versao}, {v.Data:dd/MM/yyyy}", _titulo, Ouro, 0);
+            foreach (var (nome, itens) in v.Grupos)
+            {
+                y += E(6);
+                y += Linha(nome, _grupo, Prata, 0);
+                foreach (var item in itens)
+                {
+                    if (pintar)
+                    {
+                        using var cor = new SolidBrush(nome == "Novo" ? Brasa : nome == "Melhorias" ? Ouro : Aco);
+                        int meio = y + E(10), r = E(4), x = E(19);
+                        g.FillPolygon(cor, new[] { new Point(x, meio - r), new Point(x + r, meio), new Point(x, meio + r), new Point(x - r, meio) });
+                    }
+
+                    y += Linha(item, _corpo, Texto, E(16)) + E(2);
+                }
+            }
+        }
+
+        return y;
+    }
+}
+
 internal sealed class Janela : Form
 {
     private const int LarguraBase = 900, AlturaArte = 472, AlturaBase = 622;
@@ -61,6 +224,7 @@ internal sealed class Janela : Form
     private readonly Image? _fundo;
     private readonly Label _texto, _servidor;
     private readonly Barra _barra;
+    private readonly Quadro _novidades;
     private readonly Button _principal, _reparar, _pasta;
     private readonly CheckBox _atalho;
     private readonly System.Windows.Forms.Timer _relogio = new() { Interval = 40 };
@@ -106,7 +270,8 @@ internal sealed class Janela : Form
         {
             Text = "Criar atalho na área de trabalho", Checked = true, Bounds = R(420, 560, 380, 46), BackColor = Color.Transparent, ForeColor = Tema.Texto,
         };
-        Controls.AddRange(new Control[] { _servidor, _texto, _barra, _principal, _reparar, _pasta, _atalho });
+        _novidades = new Quadro(_escala) { Bounds = R(24, 254, 440, 206), Visible = false };
+        Controls.AddRange(new Control[] { _servidor, _texto, _barra, _principal, _reparar, _pasta, _atalho, _novidades });
         AcceptButton = _principal;
         _principal.Click += (_, _) => _acao!();
         _reparar.Click += (_, _) => Trabalhar(() => _nucleo!.Atualizar(_parar.Token, reparar: true));
@@ -124,6 +289,7 @@ internal sealed class Janela : Form
         Shown += (_, _) =>
         {
             MostrarServidor();
+            MostrarNovidades();
             if (pasta is not null)
             {
                 Abrir(pasta);
@@ -268,7 +434,7 @@ internal sealed class Janela : Form
 
             _principal.Text = "Jogar";
             _acao = Jogar;
-            Dizer($"Versão {_nucleo!.VersaoInstalada}, em dia." + (_nucleo.AvisoDoSom.Length > 0 ? "\n" + _nucleo.AvisoDoSom : _nucleo.Notas.Length > 0 ? "\n" + _nucleo.Notas : ""));
+            Dizer($"Versão {_nucleo!.VersaoInstalada}, em dia." + (_nucleo.AvisoDoSom.Length > 0 ? "\n" + _nucleo.AvisoDoSom : !_novidades.Visible && _nucleo.Notas.Length > 0 ? "\n" + _nucleo.Notas : ""));
             _barra.Visible = false;
         }
         catch (OperationCanceledException)
@@ -301,5 +467,11 @@ internal sealed class Janela : Form
     {
         var nucleo = new Nucleo(_destino, _origem);
         _servidor.Text = await Task.Run(nucleo.Estado) ?? "";
+    }
+
+    private async void MostrarNovidades()
+    {
+        var nucleo = new Nucleo(_destino, _origem);
+        _novidades.Mostrar(await Task.Run(nucleo.Novidades));
     }
 }

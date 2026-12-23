@@ -1,4 +1,6 @@
 """Testes do site sem banco nem jogo: as duas dependências são trocadas por dublês."""
+import base64
+import json
 import os
 
 os.environ.update(SITE_ORIGEM="https://mu.teste", SITE_HOST_ANTIGO="antigo.teste", SITE_CHAVE_API="chave", SITE_SEGREDO_SESSAO="segredo", SITE_DB_PW="x")
@@ -169,6 +171,19 @@ def test_endereco_antigo_leva_ao_novo_e_mantem_as_atualizacoes(site):
     assert antigo.get("/atualizacao/versao.json").status_code == 200
     assert antigo.post("/api/entrar", json={}, headers={"origin": "https://antigo.teste"}).status_code == 403
     assert site.get("/").status_code == 200
+
+
+def test_novidades_contam_cada_versao_lancada(site):
+    versoes = site.get("/novidades.json").json()
+    lancadas = [v for v in versoes if "data" in v]
+    manifesto = json.loads(base64.b64decode(site.get("/atualizacao/versao.json").json()["dados"]))
+    assert (lancadas[0]["versao"], lancadas[0]["data"], lancadas[0]["resumo"]) == (manifesto["versao"], manifesto["data"], manifesto["notas"])
+    numeros = [[*map(int, v["versao"].split("."))] for v in lancadas]
+    assert numeros == sorted(numeros, reverse=True) and versoes[-len(lancadas):] == lancadas and len(versoes) - len(lancadas) <= 1
+    for v in versoes:
+        assert set(v) <= {"versao", "data", "resumo", "novo", "melhorou", "corrigido"} and v["resumo"]
+        itens = [i for g in ("novo", "melhorou", "corrigido") for i in v.get(g, [])]
+        assert itens and all(isinstance(i, str) and i for i in itens)
 
 
 # ---------- mercado ----------

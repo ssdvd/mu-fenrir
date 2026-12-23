@@ -11,8 +11,8 @@
 <meta property="og:description" content="Dois servidores, Odin e Thor, a 400x e com PvP.">
 <meta property="og:image" content="https://mu-fenrir.ssdvdlab.tech/capa.jpg?v=6">
 <link rel="icon" href="/favicon.png?v=6" type="image/png">
-<link rel="stylesheet" href="/estilo.css?v=6">
-<script src="/site.js?v=6" defer></script>
+<link rel="stylesheet" href="/estilo.css?v=7">
+<script src="/site.js?v=7" defer></script>
 <script src="/mercado.js?v=7" defer></script>
 </head>
 <body>
@@ -36,6 +36,7 @@
     <a href="#baixar">Baixar</a>
     <a href="#mercado">Mercado</a>
     <a href="#rankings">Rankings</a>
+    <a href="#novidades">Novidades</a>
     <a href="#conta">Minha conta</a>
     <a href="#informacoes">Informações</a>
   </nav>
@@ -64,6 +65,8 @@
         <div><dt>Servidores</dt><dd id="f-servidores">...</dd></div>
         <div><dt>Contas criadas</dt><dd id="f-contas">...</dd></div>
       </dl>
+
+      <a class="ultima" id="ultima" href="#novidades" hidden><b></b><span></span><i>Ver as novidades</i></a>
 
       <div class="bloco">
         <h2>Do cadastro ao jogo em três passos</h2>
@@ -181,6 +184,14 @@
         <div class="recado-grande" id="ranking-recado" role="status"></div>
       </div>
       <p class="nota">Os números mudam quando o jogo salva o personagem, o que acontece de tempos em tempos e ao sair.</p>
+    </div>
+  </section>
+
+  <section data-pagina="novidades" hidden>
+    <header class="faixa"><div><h1>Novidades</h1><p>O que mudou em cada atualização do jogo.</p></div></header>
+    <div class="miolo">
+      <div class="versoes" id="versoes"></div>
+      <div class="recado-grande" id="versoes-recado" role="status"></div>
     </div>
   </section>
 
@@ -343,6 +354,7 @@
 <footer>
   <div>
     <p>MU Fenrir, servidor de MU Season 6.</p>
+    <p><a href="#novidades">Novidades</a></p>
     <p><a href="#informacoes">Regras, dados e informações</a></p>
   </div>
 </footer>

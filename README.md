@@ -52,6 +52,8 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 - **Trava:** cada versão tem um serial novo, que o launcher grava no `Main.exe`. O plugin `Fenrir.Trava.dll` (fontes em `publico/jogo/trava`) recusa no login quem tiver outro serial. O login original do OpenMU fica desligado: se o plugin falhar, ninguém entra.
 - É controle de versão, não antitrapaça: quem souber mexer em executáveis consegue copiar o serial da versão atual.
 
+**Novidades** (`publico/site/app/estatico/novidades.json`): fonte única da página Novidades, da faixa na página inicial e do quadro do launcher. Quem termina uma mudança que o jogador percebe escreve uma linha na primeira entrada, em `novo`, `melhorou` ou `corrigido`, com texto para jogador e sem falar de código. Enquanto não tem `versao` e `data`, a entrada é da próxima versão e não aparece em lugar nenhum. Se a primeira já tem data, crie outra acima dela. O `publicar.py` recusa versão sem novidades, e o teste do site confere que a última lançada é a do manifesto. Corrigir o texto de uma versão antiga não exige publicar outra: basta o deploy do site. O `resumo` da última é exceção: também está no manifesto assinado e precisa ficar igual.
+
 **Publicar uma versão nova** (obriga todos a atualizar):
 
 1. Mudou o cliente? Atualize `launcher/fontes.json` (URL, sha256, tamanho) e ponha o `Main.exe` original em `cliente/Main.original.exe`.
@@ -61,8 +63,9 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
    **Descrição das habilidades:** os textos ficam em `launcher/textos/descricoes.json` e aparecem embaixo da dica, na barra e na árvore de mestre. O gerador para se faltar habilidade, se o texto passar de 300 letras ou se a unidade não bater com o servidor. Mudou habilidade no servidor? `python launcher/extrair-habilidades.py <container do Postgres>` relê o banco. Teste sem abrir o jogo: `python testes/testar_descricoes.py`.
    Mudou a lista de áudios que o jogo pede? `python launcher/gerar-audio.py <pasta de um cliente> <pasta com os áudios já baixados>` refaz o `audio.json`.
 4. Mudou o launcher, inclusive o fundo ou o ícone que o passo 2 gera? Suba `launcher_versao` em `launcher/fontes.json` e rode `bash launcher/compilar.sh`.
-5. Sempre por último: `python launcher/publicar.py 1.1.1 "O que mudou"`. Ele assina o tamanho e o sha256 do pacote e do launcher. Se um dos dois for refeito depois, o launcher recusa o arquivo até você publicar de novo, com número maior.
-6. Commit e push. O deploy troca o site e o servidor juntos e derruba quem estiver jogando.
+5. Confira o que mudou para o jogador na primeira entrada de `publico/site/app/estatico/novidades.json` (veja abaixo).
+6. Sempre por último: `python launcher/publicar.py 1.1.1`. Ele põe a versão e a data nessa entrada e assina o tamanho e o sha256 do pacote e do launcher. Se um dos dois for refeito depois, o launcher recusa o arquivo até você publicar de novo, com número maior.
+7. Commit e push. O deploy troca o site e o servidor juntos e derruba quem estiver jogando.
 
 O que o `preparo.sql`, o `spots.sql` e o `pocoes.sql` mudam em servidores, limites, plugins e monstros só vale na subida seguinte do jogo. Se um deles mudou, espere o `mu-online-backup` registrar "banco preparado" e reinicie o `mu-online`.
 
