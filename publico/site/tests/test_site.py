@@ -1,7 +1,7 @@
 """Testes do site sem banco nem jogo: as duas dependências são trocadas por dublês."""
 import os
 
-os.environ.update(SITE_ORIGEM="https://mu.teste", SITE_CHAVE_API="chave", SITE_SEGREDO_SESSAO="segredo", SITE_DB_PW="x")
+os.environ.update(SITE_ORIGEM="https://mu.teste", SITE_HOST_ANTIGO="antigo.teste", SITE_CHAVE_API="chave", SITE_SEGREDO_SESSAO="segredo", SITE_DB_PW="x")
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -158,3 +158,13 @@ def test_erros_do_fastapi_em_portugues(site):
     r = site.post("/api/entrar", json={"usuario": "x" * 51})
     assert (r.status_code, r.json()) == (422, {"detail": "Confira os campos e tente de novo."})
     assert site.get("/api/ranking/contas").json() == {"detail": "Ranking não encontrado."}
+
+
+def test_endereco_antigo_leva_ao_novo_e_mantem_as_atualizacoes(site):
+    antigo = TestClient(p.app, base_url="https://antigo.teste", follow_redirects=False)
+    r = antigo.get("/api/estado?x=1")
+    assert (r.status_code, r.headers["location"]) == (308, "https://mu.teste/api/estado")
+    assert antigo.get("/").headers["location"] == "https://mu.teste/"
+    assert antigo.get("/atualizacao/versao.json").status_code == 200
+    assert antigo.post("/api/entrar", json={}, headers={"origin": "https://antigo.teste"}).status_code == 403
+    assert site.get("/").status_code == 200

@@ -7,9 +7,9 @@ Tem duas versões: a do PC (`docker-compose.yml`), em que só este computador ac
 
 | O quê | Endereço |
 |---|---|
-| Site: cadastro, rankings, conta | https://mu-online.ssdvdlab.tech |
+| Site: cadastro, rankings, conta | https://mu-fenrir.ssdvdlab.tech |
 | Jogo | pelo launcher **MU Fenrir**, baixado do site. Sem ele o servidor recusa o login |
-| Painel de administração 🔒 tailnet | https://mu-online.priv.ssdvdlab.tech, usuário `admin`, senha em `OPENMU_ADMIN_PASSWORD` no Coolify |
+| Painel de administração 🔒 tailnet | https://mu-fenrir.priv.ssdvdlab.tech, usuário `admin`, senha em `OPENMU_ADMIN_PASSWORD` no Coolify |
 
 ```
 internet ─► Traefik ─► mu-online-site ──► API do jogo e esquema "site" do banco

@@ -94,7 +94,8 @@ services:
       SITE_DB_PW: ${SITE_DB_PW:?defina SITE_DB_PW}
       SITE_CHAVE_API: ${SITE_CHAVE_API:?defina SITE_CHAVE_API}
       SITE_SEGREDO_SESSAO: ${SITE_SEGREDO_SESSAO:?defina SITE_SEGREDO_SESSAO}
-      SITE_ORIGEM: ${SITE_ORIGEM:-https://mu-online.ssdvdlab.tech}
+      SITE_ORIGEM: ${SITE_ORIGEM:-https://mu-fenrir.ssdvdlab.tech}
+      SITE_HOST_ANTIGO: mu-online.ssdvdlab.tech
       # 0 fecha o cadastro sem tirar o site do ar.
       SITE_CADASTRO_ABERTO: ${SITE_CADASTRO_ABERTO:-1}
       JOGO_URL: http://mu-online:8080
@@ -123,7 +124,7 @@ services:
     labels:
       - traefik.docker.network=coolify
       # Só a tailnet entra. Sem certresolver: o router do Coolify já pede o certificado.
-      - traefik.http.routers.mu-online-priv.rule=Host(`mu-online.priv.ssdvdlab.tech`)
+      - traefik.http.routers.mu-online-priv.rule=Host(`mu-fenrir.priv.ssdvdlab.tech`) || Host(`mu-online.priv.ssdvdlab.tech`)
       - traefik.http.routers.mu-online-priv.entryPoints=https
       - traefik.http.routers.mu-online-priv.priority=2000
       - traefik.http.routers.mu-online-priv.tls=true

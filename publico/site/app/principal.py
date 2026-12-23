@@ -11,7 +11,7 @@ import httpx
 import psycopg
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from psycopg.rows import dict_row
@@ -19,6 +19,9 @@ from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as ErroHttp
 
 ORIGEM = os.environ["SITE_ORIGEM"].rstrip("/")
+# Endereço que o site já teve. As páginas mudam para o novo; /atualizacao/ segue respondendo, porque os launchers já
+# instalados buscam a versão ali.
+HOST_ANTIGO = os.environ.get("SITE_HOST_ANTIGO", "")
 JOGO = os.environ.get("JOGO_URL", "http://mu-online:8080")
 CHAVE = os.environ["SITE_CHAVE_API"]
 ABERTO = os.environ.get("SITE_CADASTRO_ABERTO", "1") == "1"
@@ -125,6 +128,9 @@ def ip_de(request: Request) -> str:
 
 @app.middleware("http")
 async def proteger(request: Request, seguir):
+    if HOST_ANTIGO and request.url.hostname == HOST_ANTIGO and request.method in ("GET", "HEAD") \
+            and not request.url.path.startswith("/atualizacao/"):
+        return RedirectResponse(ORIGEM + request.url.path, 308)
     # Só o próprio site pode mandar formulários (CSRF).
     if request.method not in ("GET", "HEAD") and request.headers.get("origin") != ORIGEM:
         return JSONResponse({"detail": "Origem não permitida."}, 403)

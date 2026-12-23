@@ -30,6 +30,10 @@ VERTICAL = "left: -11.5dp; top: 11.5dp; width: 39dp; line-height: 16dp; font-siz
 TROCAS = {
     **{f"{n}.rml": [(">Quest<", ">Missões<")] for n in ("my_quest_info", "quest_progress", "quest_progress_etc")},
     "hud_status.rml": [("Macro Time", "Tempo de macro")],
+    "themes/legacy/char_info_balloon.rcss": [("font-family: Cousine;", "font-family: Palatino Linotype;")],
+    # Criação de personagem: "Vitalidade" é mais comprido que o inglês e encostava no número.
+    "themes/legacy/char_make.rcss": [("\tleft: 22px;\n}\n.stat-label", "\tleft: 12px;\n}\n.stat-label"),
+        ("\tleft: 54px;\n\tcolor: #ffb400;", "\tleft: 68px;\n\tcolor: #ffb400;")],
     # O logo original estica com a janela; o nosso mantém a proporção de 2 para 1.
     "themes/legacy/login_scene.rcss": [("left: 34%; top: 5.2083%; width: 32%; height: 21.3333%;", "left: 50%; margin-left: -26vh; top: 4%; width: 52vh; height: 26vh;"),
         # O crédito sai da tela de login; continua na tela de créditos do jogo e na página Informações do site.
