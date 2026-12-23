@@ -7,6 +7,7 @@
 // limpa a tela e avisa que fechou; só esse aviso faz o servidor trocar. Até lá não há baú aberto, e nada pode ser movido para o baú errado.
 namespace Fenrir.Trava;
 
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -21,8 +22,11 @@ using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.PlayerActions;
 using MUnique.OpenMU.GameLogic.PlayerActions.Items;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
+using MUnique.OpenMU.GameLogic.Views;
+using MUnique.OpenMU.GameLogic.Views.CashShop;
 using MUnique.OpenMU.GameLogic.Views.NPC;
 using MUnique.OpenMU.GameLogic.Views.Vault;
 using MUnique.OpenMU.GameServer;
@@ -30,6 +34,7 @@ using MUnique.OpenMU.GameServer.MessageHandler;
 using MUnique.OpenMU.GameServer.RemoteView;
 using MUnique.OpenMU.GameServer.RemoteView.Inventory;
 using MUnique.OpenMU.GameServer.RemoteView.Vault;
+using MUnique.OpenMU.Network;
 using MUnique.OpenMU.Network.Packets.ClientToServer;
 using MUnique.OpenMU.Network.Packets.ServerToClient;
 using MUnique.OpenMU.Network.PlugIns;
@@ -42,8 +47,11 @@ using VaultClosed = MUnique.OpenMU.Network.Packets.ClientToServer.VaultClosed;
 
 internal static class Baus
 {
-    /// <summary>Quantos baús cada conta tem, contando o original. Diminuir só esconde os últimos; os itens continuam guardados.</summary>
-    public const int Quantidade = 5;
+    /// <summary>O máximo por conta, contando o original. Toda conta começa com 2 e libera os outros com o Baú Extra da loja (baus.sql).</summary>
+    public const int Maximo = 10;
+
+    /// <summary>Valor do pacote 0x82 que manda o cliente abrir a janela de saldo. De 1 a 10 é o número do baú aberto.</summary>
+    public const byte AbrirSaldo = 16;
 
     private static readonly ConditionalWeakTable<Player, Estado> Estados = new();
 
@@ -74,10 +82,7 @@ internal static class Baus
         }
         else if (!De(player).Carregados.TryGetValue(numero, out deposito!))
         {
-            await using var comando = Banco.Value.CreateCommand("select baus.abrir($1, $2)");
-            comando.Parameters.Add(new NpgsqlParameter { Value = conta.GetId() });
-            comando.Parameters.Add(new NpgsqlParameter { Value = numero });
-            var id = (Guid)(await comando.ExecuteScalarAsync().ConfigureAwait(false))!;
+            var id = (Guid)(await PerguntarAsync("select baus.abrir($1, $2)", conta.GetId(), numero).ConfigureAwait(false))!;
             deposito = await LerAsync(player, id).ConfigureAwait(false);
             player.PersistenceContext.Attach(deposito);
             De(player).Carregados[numero] = deposito;
@@ -100,9 +105,7 @@ internal static class Baus
         var deposito = await ((Task<ItemStorage?>)typeof(Baus).GetMethod(nameof(LerComoAsync), BindingFlags.Static | BindingFlags.NonPublic)!
             .MakeGenericMethod(tipo).Invoke(null, [new AccountJsonObjectLoader(configuracao), id, conexao])!).ConfigureAwait(false);
 
-        await using var comando = Banco.Value.CreateCommand("select count(*)::int from data.\"Item\" where \"ItemStorageId\" = $1");
-        comando.Parameters.Add(new NpgsqlParameter { Value = id });
-        var esperados = (int)(await comando.ExecuteScalarAsync().ConfigureAwait(false))!;
+        var esperados = (int)(await PerguntarAsync("select count(*)::int from data.\"Item\" where \"ItemStorageId\" = $1", id).ConfigureAwait(false))!;
         return deposito is not null && deposito.Items.Count == esperados && deposito.Items.All(i => i.Definition is not null)
             ? deposito
             : throw new InvalidOperationException($"depósito {id}: vieram {deposito?.Items.Count} de {esperados} itens");
@@ -117,10 +120,9 @@ internal static class Baus
     {
         await using var comando = Banco.Value.CreateCommand("""
             select d."Group"::int, d."Number"::int, i."Level"::int, count(*)::int from baus.baus b join data."Item" i on i."ItemStorageId" = b.deposito
-            join config."ItemDefinition" d on d."Id" = i."DefinitionId" where b.conta = $1 and b.numero <= $2 and b.numero <> all($3) group by 1, 2, 3
+            join config."ItemDefinition" d on d."Id" = i."DefinitionId" where b.conta = $1 and b.numero <> all($2) group by 1, 2, 3
             """);
         comando.Parameters.Add(new NpgsqlParameter { Value = player.Account!.GetId() });
-        comando.Parameters.Add(new NpgsqlParameter { Value = Quantidade });
         comando.Parameters.Add(new NpgsqlParameter { Value = De(player).Carregados.Keys.ToArray() });
         var itens = new List<(int, int, int, int)>();
         await using var linhas = await comando.ExecuteReaderAsync().ConfigureAwait(false);
@@ -135,8 +137,59 @@ internal static class Baus
     public static ValueTask PedirReaberturaAsync(Player player)
         => player.InvokeViewPlugInAsync<IOpenNpcWindowPlugIn>(p => p.OpenNpcWindowAsync(NpcWindow.VaultStorage));
 
-    public static ValueTask AvisarAsync(Player player, int numero)
-        => player.ShowBlueMessageAsync($"Baú {numero} de {Quantidade}. Para trocar, digite /bau e o número.");
+    public static async ValueTask<int> LiberadosAsync(Player player)
+        => (int)(await PerguntarAsync("select baus.liberados($1)", player.Account!.GetId()).ConfigureAwait(false))!;
+
+    /// <summary>Diz ao jogador e à janela dele qual baú está aberto e quantos estão liberados.</summary>
+    public static async ValueTask AvisarAsync(Player player, int numero)
+    {
+        var liberados = numero;
+        try
+        {
+            liberados = await LiberadosAsync(player).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            // Só a tela sai com menos abas; o baú aberto vale igual.
+            player.Logger.LogError(e, "Não deu para contar os baús liberados.");
+        }
+
+        await MandarATelaAsync(player, (byte)numero, (byte)liberados).ConfigureAwait(false);
+        await player.ShowBlueMessageAsync($"Baú {numero} de {liberados}. Para trocar, digite /bau e o número.").ConfigureAwait(false);
+    }
+
+    public static ValueTask TrancadoAsync(Player player, int numero)
+        => player.ShowBlueMessageAsync($"O baú {numero} está trancado. O Baú Extra, na loja do jogo (tecla X), libera o próximo.");
+
+    /// <summary>O pacote 0x82 do jogo com bytes a mais. O cliente original ignora; o nosso lê (aviso_do_bau em launcher/programa.py).</summary>
+    public static async ValueTask MandarATelaAsync(Player player, params byte[] corpo)
+    {
+        if (player is not RemotePlayer remoto || Pontos.Conexao(remoto) is not { Connected: true } conexao)
+        {
+            return;
+        }
+
+        int Escrever()
+        {
+            var pacote = conexao.Output.GetSpan(3 + corpo.Length)[..(3 + corpo.Length)];
+            (pacote[0], pacote[1], pacote[2]) = (0xC1, (byte)pacote.Length, 0x82);
+            corpo.CopyTo(pacote[3..]);
+            return pacote.Length;
+        }
+
+        await conexao.SendAsync(Escrever).ConfigureAwait(false);
+    }
+
+    private static async Task<object?> PerguntarAsync(string sql, params object[] valores)
+    {
+        await using var comando = Banco.Value.CreateCommand(sql);
+        foreach (var valor in valores)
+        {
+            comando.Parameters.Add(new NpgsqlParameter { Value = valor });
+        }
+
+        return await comando.ExecuteScalarAsync().ConfigureAwait(false);
+    }
 
     internal sealed class Estado
     {
@@ -169,9 +222,24 @@ public partial class BauPlugIn : IChatCommandPlugIn
     public async ValueTask HandleCommandAsync(Player player, string command)
     {
         var estado = Baus.De(player);
-        if (Numero().Match(command) is not { Success: true } pedido || !int.TryParse(pedido.Groups[1].Value, out var numero) || numero is < 1 or > Baus.Quantidade)
+        if (Numero().Match(command) is not { Success: true } pedido || !int.TryParse(pedido.Groups[1].Value, out var numero) || numero is < 1 or > Baus.Maximo)
         {
-            await player.ShowBlueMessageAsync($"Use /bau e um número de 1 a {Baus.Quantidade}. Agora: baú {estado.Atual}.").ConfigureAwait(false);
+            await player.ShowBlueMessageAsync($"Use /bau e um número de 1 a {Baus.Maximo}. Agora: baú {estado.Atual}.").ConfigureAwait(false);
+            return;
+        }
+
+        try
+        {
+            if (numero > await Baus.LiberadosAsync(player).ConfigureAwait(false))
+            {
+                await Baus.TrancadoAsync(player, numero).ConfigureAwait(false);
+                return;
+            }
+        }
+        catch (Exception e)
+        {
+            player.Logger.LogError(e, "Não deu para contar os baús liberados.");
+            await player.ShowBlueMessageAsync($"Não deu para abrir o baú {numero} agora. Tente de novo.").ConfigureAwait(false);
             return;
         }
 
@@ -319,6 +387,72 @@ public class ZenDoBau(RemotePlayer player) : IUpdateVaultMoneyPlugIn
     }
 }
 
+/// <summary>
+/// O Baú Extra da loja do jogo: cada um libera o próximo baú da conta, para sempre. Quem libera de verdade é o gatilho de baus.sql, na mesma
+/// gravação em que o OpenMU apaga o item usado. Aqui só se recusa o que não pode.
+/// </summary>
+[PlugIn]
+[Display(Name = "Loja: Baú Extra, uso", Description = "Libera o próximo baú da conta, até 10.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB6")]
+public class UsoDoBauExtra : ICashShopProductDeliveryPlugIn
+{
+    /// <summary>Item 14, 144. Em baus.sql o gatilho usa o mesmo.</summary>
+    public static readonly ItemIdentifier BauExtra = new(144, 14);
+
+    public ItemIdentifier Key => BauExtra;
+
+    public bool CanDeliver(CashShopProduct product) => product.Duration == TimeSpan.Zero;
+
+    public async ValueTask<CashShopUseResult> DeliverAsync(Player player, CashShopProduct product)
+        => player.Account is not null && await Baus.LiberadosAsync(player).ConfigureAwait(false) < Baus.Maximo ? CashShopUseResult.Success : CashShopUseResult.CannotUse;
+
+    public async ValueTask DeliveredAsync(Player player, CashShopProduct product)
+    {
+        var liberados = await Baus.LiberadosAsync(player).ConfigureAwait(false);
+        await player.ShowBlueMessageAsync($"Baú {liberados} liberado! Fale com o guardião e digite /bau {liberados}.").ConfigureAwait(false);
+    }
+}
+
+[PlugIn]
+[Display(Name = "Loja: Baú Extra, compra", Description = "Recusa, sem cobrar, a compra que passaria de 10 baús e o presente.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB7")]
+public class CompraDoBauExtra : ICashShopPackageBuyingPlugIn
+{
+    public async ValueTask PackageBuyingAsync(Player player, CashShopPackage package, IReadOnlyCollection<CashShopProduct> products, string? giftRecipientName, CancelEventArgs eventArgs)
+    {
+        var novos = products.Count(EhBauExtra);
+        if (novos == 0 || eventArgs.Cancel)
+        {
+            return;
+        }
+
+        if (giftRecipientName is not null)
+        {
+            // Quem recebe pode já ter os 10, ou estar comprando no mesmo instante: não há como garantir que o presente sirva.
+            eventArgs.Cancel = true;
+            await player.ShowBlueMessageAsync("O Baú Extra não pode ser dado de presente.").ConfigureAwait(false);
+            return;
+        }
+
+        // Contam também os comprados e ainda não usados: senão alguém pagaria por um que nunca poderia usar.
+        var guardados = await player.PersistenceContext.GetCashShopStorageItemsAsync(player.Account!.GetId()).ConfigureAwait(false);
+        var daLoja = player.GameContext.Configuration.CashShopConfiguration!.Packages.SelectMany(p => p.Products).Where(EhBauExtra)
+            .Select(p => (p.PriceSequence, p.ProductSequence)).ToHashSet();
+        var semUsar = guardados.Count(g => daLoja.Contains((g.PriceSequence, g.ProductSequence)));
+        var liberados = await Baus.LiberadosAsync(player).ConfigureAwait(false);
+        if (liberados + semUsar + novos > Baus.Maximo)
+        {
+            eventArgs.Cancel = true;
+            await player.ShowBlueMessageAsync(semUsar > 0
+                ? $"Você tem {liberados} baús e {semUsar} Baú Extra para usar. O máximo é {Baus.Maximo}."
+                : $"Você já tem os {Baus.Maximo} baús.").ConfigureAwait(false);
+        }
+    }
+
+    private static bool EhBauExtra(CashShopProduct produto)
+        => produto.ItemDefinition is { } item && new ItemIdentifier(item.Number, item.Group) == UsoDoBauExtra.BauExtra;
+}
+
 public class SaldoArgs : ArgumentsBase;
 
 [PlugIn]
@@ -328,6 +462,12 @@ public class SaldoArgs : ArgumentsBase;
 public class SaldoPlugIn : IChatCommandPlugIn
 {
     private const int LarguraDaLinha = 90;
+
+    // Até a janela de saldo ser vista funcionando no jogo aberto, o texto sai também no chat.
+    private const bool NoChat = true;
+
+    /// <summary>Linha da lista de comandos que leva o saldo ao cliente. O tema a esconde na lista e a mostra como janela.</summary>
+    private const string LinhaDoSaldo = "/#saldo";
 
     private static readonly (int Grupo, int Numero, string Nome)[] Joias =
     [
@@ -387,9 +527,23 @@ public class SaldoPlugIn : IChatCommandPlugIn
                 : (Tipo: (i.Grupo, i.Numero), Quantas: i.Quantos))
             .GroupBy(i => i.Tipo).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantas));
 
-        await MostrarAsync(player, "Joias", Joias.Select(j => (j.Nome, joias.GetValueOrDefault((j.Grupo, j.Numero))))).ConfigureAwait(false);
-        await MostrarAsync(player, "Caixas", CaixasPorNivel.Select((nome, nivel) => (nome, itens.Where(i => (i.Grupo, i.Numero, i.Nivel) == (14, 11, nivel)).Sum(i => i.Quantos)))
-            .Concat(Caixas.Select(c => (c.Nome, itens.Where(i => (i.Grupo, i.Numero) == (c.Grupo, c.Numero)).Sum(i => i.Quantos))))).ConfigureAwait(false);
+        var deJoias = Joias.Select(j => (j.Nome, Quantas: joias.GetValueOrDefault((j.Grupo, j.Numero)))).ToList();
+        var deCaixas = CaixasPorNivel.Select((nome, nivel) => (Nome: nome, Quantas: itens.Where(i => (i.Grupo, i.Numero, i.Nivel) == (14, 11, nivel)).Sum(i => i.Quantos)))
+            .Concat(Caixas.Select(c => (c.Nome, Quantas: itens.Where(i => (i.Grupo, i.Numero) == (c.Grupo, c.Numero)).Sum(i => i.Quantos)))).Where(c => c.Quantas > 0).ToList();
+
+        // A janela lê a lista de comandos: a última linha dela leva um campo por joia ou caixa, com a quantidade no lugar do valor. Um campo
+        // com "-" é título. Sem ShortName, o cliente nunca o manda de volta; e a linha não é um comando de verdade.
+        static ChatCommandParameterInfo Campo(string nome, string valor) => new(nome, null, nameof(String), false, [valor]);
+        var campos = new[] { Campo("Joias", "-") }.Concat(deJoias.Select(j => Campo(j.Nome, $"{j.Quantas}")))
+            .Append(Campo("Caixas", "-")).Concat(deCaixas.Select(c => Campo(c.Nome, $"{c.Quantas}"))).ToList();
+        var comandos = player.GetAvailableChatCommandInfos().Append(new ChatCommandInfo(LinhaDoSaldo, LinhaDoSaldo, string.Empty, CharacterStatus.Normal, string.Empty, campos)).ToList();
+        await player.InvokeViewPlugInAsync<IChatCommandListViewPlugIn>(p => p.ShowChatCommandListAsync(comandos)).ConfigureAwait(false);
+        await Baus.MandarATelaAsync(player, Baus.AbrirSaldo).ConfigureAwait(false);
+        if (NoChat)
+        {
+            await MostrarAsync(player, "Joias", deJoias).ConfigureAwait(false);
+            await MostrarAsync(player, "Caixas", deCaixas).ConfigureAwait(false);
+        }
     }
 
     private static async ValueTask MostrarAsync(Player player, string titulo, IEnumerable<(string Nome, int Quantas)> saldo)

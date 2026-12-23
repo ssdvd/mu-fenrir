@@ -288,7 +288,8 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
     private ushort _guardiao;
     private bool _janela;
     private uint _zenBau, _zen;
-    private int _erros;
+    private int _erros, _aberto, _liberados; // os dois últimos chegam no pacote 0x82, para as abas
+    private Dictionary<string, string>? _saldo, _saldoNaLista;
 
     public async Task OrdemAsync(string[] o)
     {
@@ -321,13 +322,25 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
             case "fechar":
                 await FecharAsync();
                 break;
+            case "loja":
+                await _conexao!.SendCashShopOpenStateAsync(false);
+                break;
+            case "comprar": // pacote, opção e moeda; sem esperar resposta, como todo o resto
+                await _conexao!.SendCashShopItemBuyRequestAsync(uint.Parse(o[1]), 0, uint.Parse(o[2]), 0, uint.Parse(o[3]), 0);
+                break;
+            case "presente":
+                await _conexao!.SendCashShopItemGiftRequestAsync(uint.Parse(o[1]), 0, uint.Parse(o[2]), 0, uint.Parse(o[3]), 0, o[4], "oi");
+                break;
+            case "usar": // posição no baú da loja e opção
+                await _conexao!.SendCashShopStorageItemConsumeRequestAsync(uint.Parse(o[1]), uint.Parse(o[2]), 0, (byte)'P');
+                break;
             case "esperar":
                 await Task.Delay(int.Parse(o[1]));
                 break;
             case "ver":
                 lock (_bau)
                 {
-                    Console.WriteLine(JsonSerializer.Serialize(new { janela = _janela, itens = _bau, zenBau = _zenBau, zen = _zen, erros = _erros, parados = _movimentos.Count, guardiao = _guardiao, x = _x, y = _y }));
+                    Console.WriteLine(JsonSerializer.Serialize(new { janela = _janela, itens = _bau, zenBau = _zenBau, zen = _zen, aberto = _aberto, liberados = _liberados, saldo = _saldo, erros = _erros, parados = _movimentos.Count, guardiao = _guardiao, x = _x, y = _y }));
                 }
 
                 break;
@@ -398,6 +411,12 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
                     }
                 }
 
+                break;
+            case 0x82 when p[1] == 5:
+                (_aberto, _liberados) = (p[3], p[4]);
+                break;
+            case 0x82 when p[1] == 4 && p[3] == 16: // o cliente abre a janela na última linha da lista de comandos
+                _saldo = _saldoNaLista ?? throw new InvalidOperationException("mandou abrir o saldo sem a lista");
                 break;
             case 0x81 when p[3] != 0:
                 _zenBau = BitConverter.ToUInt32(p, 4);
@@ -565,6 +584,8 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
                 }, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
                 if (p[5] + 1 == p[6])
                 {
+                    // Campo do saldo: o nome e, no lugar dos valores aceitos, a quantidade.
+                    _saldoNaLista = Texto(9, 32) == "/#saldo" ? Enumerable.Range(0, p[8]).ToDictionary(i => Texto(345 + (i * 152) + 2, 32), i => Texto(345 + (i * 152) + 54, 48)) : null;
                     _comandos.TrySetResult();
                 }
 
@@ -572,7 +593,7 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
             case 0x0D when personagem is not null: // aviso do servidor
                 Console.WriteLine("aviso: " + Encoding.UTF8.GetString(p, longo ? 5 : 4, p.Length - (longo ? 5 : 4)).Trim('\0'));
                 break;
-            case 0x24 or 0x30 or 0x31 or 0x81 when personagem is not null:
+            case 0x24 or 0x30 or 0x31 or 0x81 or 0x82 when personagem is not null:
                 await BauAsync(p, codigo);
                 break;
             case 0x19 when personagem is not null && p.Length >= 9 && (((p[7] & 0x7F) << 8) | p[8]) == _id: // magia contra este personagem
