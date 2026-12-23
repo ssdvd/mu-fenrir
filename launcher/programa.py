@@ -246,9 +246,62 @@ def contador(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[
     return bytes(codigo), [(casa + 1, 4, struct.pack("<i", aqui - (chamada + 5)))], CONTADOR_PILHA
 
 
+def ligar(p: "Programa", dados: bytes, codigo: bytes, aqui: int, alvos: list[tuple[str, int, str]]) -> bytes:
+    """Preenche os endereços que o código deixou zerados, na ordem. Cada alvo é (instrução, endereço, começo da função ou "")."""
+    codigo, onde = bytearray(codigo), 0
+    for instrucao, alvo, comeco in alvos:
+        assert dados[p.posicao(alvo):][:len(comeco) // 2].hex() == comeco if comeco else p.base < alvo < p.base + p.tamanho_imagem, hex(alvo)
+        onde = codigo.index(bytes.fromhex(instrucao) + bytes(4), onde) + len(instrucao) // 2
+        struct.pack_into("<i", codigo, onde, alvo - (aqui + onde + 4))
+        onde += 4
+    return bytes(codigo)
+
+
+# Abas do baú e botão do saldo: o clique do botão de baú expandido passa a olhar o argumento que a tela manda. Fonte: codigo/abas.s.
+ABAS = bytes.fromhex(
+    "4883ec38498b09498b41084829c84883f828754a488d542420832200e8000000008b442420ffc883f806732d6bc00e4c8d053c0000004901c048"
+    "8b0d000000004885c97414488b4910488b15000000004883c25ee8000000004883c438c34883c4384883ec28488b0500000000e9000000002f00"
+    "6200610075002000310000002f006200610075002000320000002f006200610075002000330000002f006200610075002000340000002f006200"
+    "610075002000350000002f00730061006c0064006f000000"
+)
+ABAS_PILHA = bytes.fromhex("0104010004620000")  # reserva 0x38 bytes
+# Número do baú aberto e janela de saldo: o pacote 0x82, que o jogo só anotava no log, passa a valer. Fonte: codigo/aviso_do_bau.s.
+AVISO = bytes.fromhex(
+    "5356574883ec40807901040f82e80000000fb65903e8000000004889c783fb1074788d43ff83f8050f83cb000000488b8fa00000004885c90f84"
+    "bb0000004883c15831d2e8000000004885c00f84a70000004889c76a015e48b86261752d0000000048894424208d4630884424246a0558488944"
+    "24306a0f5848894424384889f9488d54242039de410f94c0e800000000ffc683fe0672c0eb5f4889f96a6e5ae800000000488bbf680100004885"
+    "ff7448488b7740482b773848c1fe02ffce78384889f989f2e8000000004885c0742948b92f00230073006100483908751a48b96c0064006f0000"
+    "0048394808750a4889f989f2e8000000004883c4405f5e5bc3"
+)
+AVISO_PILHA = bytes.fromhex("010704000772037002600130")  # três registradores guardados e 0x40 bytes reservados
+
+
+def abas(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+    clique = 0x1403576D0
+    codigo = ligar(p, dados, ABAS, aqui, [
+        ("e8", 0x14019C290, "4883ec28488b014883c0d64883f84b77"), ("488b0d", 0x14ABF0130, ""), ("488b15", 0x14AE30828, ""),
+        ("e8", 0x140A72980, "48895c24084889742410574883ec2049"), ("488b05", 0x14AE30810, ""), ("e9", clique + 11, "8078190076")])
+    casa = p.posicao(clique)
+    assert dados[casa:casa + 11].hex() == "4883ec28488b053591ad0a"
+    return codigo, [(casa, 11, b"\xe9" + struct.pack("<i", aqui - (clique + 5)) + b"\x90" * 6)], ABAS_PILHA
+
+
+def aviso_do_bau(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+    # Existe uma ReceiveStorageExit solta em 0x1408447E0, mas ninguém a chama: o compilador a copiou para dentro de ProcessPacket, aqui.
+    caso = 0x14081BBB2
+    codigo = ligar(p, dados, AVISO, aqui, [
+        ("e8", 0x140544F10, "4883ec288b0d56541c0b65488b042558"), ("e8", 0x140265080, "48895c2408574883ec204c8bca488bf9"),
+        ("e8", 0x14158C780, "40534883ec20488bd9488b8980010000"), ("e8", 0x1405488D0, "48896c2418564883ec208bea488bf1e8"),
+        ("e8", 0x14052BB10, "48895c2408574883ec20488bd985d278"), ("e8", 0x14052C860, "48895c241048896c2418565741544156")])
+    casa = p.posicao(caso)
+    assert dados[casa:casa + 25].hex() == "e8b94f5f004c8d054ae03c01ba02000000488bc8e8655e5f00"
+    # mov rcx, r14 (o pacote); call aviso; e nada no lugar do resto do log.
+    return codigo, [(casa, 25, bytes.fromhex("498bcee8") + struct.pack("<i", aqui - (caso + 8)) + b"\x90" * 17)], AVISO_PILHA
+
+
 # Funções novas que não cabem na sobra do .text. Todas ficam na seção .fcodigo, que o jogo pode ler e executar, nunca escrever.
 # Cada função daqui recebe (programa, dados, endereço) e devolve (código, trocas no programa, informação da pilha ou b"").
-CODIGO_NOVO = [contador]
+CODIGO_NOVO = [contador, abas, aviso_do_bau]
 
 
 def secao_de_codigo(p: "Programa", dados: bytes, rva: int) -> tuple[bytes, list[tuple[int, int, bytes]]]:
