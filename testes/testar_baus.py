@@ -47,7 +47,8 @@ class Jogador:
             if linha == "pronto":
                 return visto or True
             if linha.startswith("aviso: "):
-                self.avisos.append(linha[7:])
+                if not linha.endswith(("entrou no jogo.", "entered the game.")):  # anúncio de outro jogador
+                    self.avisos.append(linha[7:])
             elif linha.startswith("{"):
                 visto = json.loads(linha)
             elif linha.startswith("falhou"):
@@ -134,9 +135,9 @@ create or replace view baus_teste.depositos as
   select a."LoginName" conta, 0 numero, c."InventoryId" id from data."Account" a join data."Character" c on c."AccountId" = a."Id"
   union all select "LoginName", 1, "VaultId" from data."Account" where "VaultId" is not null
   union all select a."LoginName", b.numero, b.deposito from baus.baus b join data."Account" a on a."Id" = b.conta""")
-contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "morte")}
+contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "raro", "morte")}
 sql("\n".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
-  values (gen_random_uuid(), '{c}', public.crypt('{SENHA}', public.gen_salt('bf', 6)), '', '', now(), 0, 0, '{"1234" if n == "pin" else ""}', false);""" for n, c in contas.items()))
+  values (gen_random_uuid(), '{c}', public.crypt('{SENHA}', public.gen_salt('bf', 6)), '', '', now(), 0, 0, '{"1234" if n == "pin" else ""}', {str(n == "raro").lower()});""" for n, c in contas.items()))
 with ThreadPoolExecutor(2) as p:
     assert all(p.map(lambda c: (j := Jogador(c)).entrou and (j.sair() or True), contas.values()))
 # Ao lado do guardião de Lorencia. Baú 1 com uma espada excelente com sorte e adicional, uma armadura, joias soltas, pacotes e caixas.
@@ -156,9 +157,26 @@ insert into data."ItemOptionLink" ("Id", "ItemOptionId", "ItemId", "Level", "Ind
   join config."ItemDefinition" d on d."Id" = i."DefinitionId" and d."Group" = 0 join config."ItemDefinitionItemOptionDefinition" l on l."ItemDefinitionId" = d."Id"
   join config."IncreasableItemOption" o on o."ItemOptionDefinitionId" = l."ItemOptionDefinitionId" join config."ItemOptionType" t on t."Id" = o."OptionTypeId"
   where a."LoginName" like '%{sufixo}' and (t."Name" like 'Luck%' or t."Name" like 'Option|%' or t."Name" like 'Excellent%' and o."Number" in (4, 6));""")
+# Conta "raro": baú expandido e, na parte de baixo dele, conjunto antigo com bônus, três soquetes com bônus, harmonia e opção de guardião.
+sql(f"""create temp table novos as select gen_random_uuid() id, a."VaultId" bau, d."Id" def, x.* from data."Account" a, (values (0, 2, 0, 120, 'antigo'), (0, 26, 3, 121, 'soquete'), (0, 5, 0, 122, 'harmonia'),
+  (0, 22, 0, 123, 'guardiao')) x(g, n, soquetes, casa, tipo) join config."ItemDefinition" d on d."Group" = x.g and d."Number" = x.n where a."LoginName" = '{contas["raro"]}';
+insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
+  select id, bau, def, casa, 40, 11, false, soquetes, 0 from novos;
+insert into data."ItemItemOfItemSet" ("ItemId", "ItemOfItemSetId") select n.id, s."Id" from novos n join config."ItemOfItemSet" s on s."ItemDefinitionId" = n.def and s."AncientSetDiscriminator" = 1 where tipo = 'antigo';
+insert into data."ItemOptionLink" ("Id", "ItemOptionId", "ItemId", "Level", "Index")
+  select gen_random_uuid(), s."BonusOptionId", n.id, 1, 0 from novos n join config."ItemOfItemSet" s on s."ItemDefinitionId" = n.def and s."AncientSetDiscriminator" = 1 where tipo = 'antigo'
+  union all select gen_random_uuid(), o.id, n.id, o.nivel, o.i from novos n cross join lateral (
+    select op."Id" id, split_part(ot."Name", '||', 1) nome, case when ot."Name" like 'Jewel of Harmony%' then 3 when ot."Name" like 'Socket Option%' then 1 else 0 end nivel,
+      (row_number() over (partition by ot."Id" order by op."Number", op."Id") - 1)::int i from config."ItemDefinitionItemOptionDefinition" l
+    join config."IncreasableItemOption" op on op."ItemOptionDefinitionId" = l."ItemOptionDefinitionId" join config."ItemOptionType" ot on ot."Id" = op."OptionTypeId" where l."ItemDefinitionId" = n.def) o
+  where n.tipo = 'soquete' and (o.nome = 'Socket Option' and o.i < 3 or o.nome = 'Socket Bonus Option' and o.i = 0) or n.tipo = 'harmonia' and o.nome = 'Jewel of Harmony Option' and o.i = 0
+    or n.tipo = 'guardiao' and o.nome = 'Guardian Option';""")
+tipos = sql(f"""select string_agg(x, ' ') from (select i."ItemSlot" || ':' || count(l.*) || '/' || (select count(*) from data."ItemItemOfItemSet" j where j."ItemId" = i."Id") x
+  from data."Item" i join data."Account" a on a."VaultId" = i."ItemStorageId" left join data."ItemOptionLink" l on l."ItemId" = i."Id" where a."LoginName" = '{contas["raro"]}' and i."ItemSlot" >= 120 group by i."Id" order by 1) y""")
+assert tipos == "120:1/1 121:4/0 122:1/0 123:2/0", tipos
 antes = {c: retrato(c) for c in contas.values()}
 assert len(antes[contas["troca"]][0]) >= 12 and any("," in i for i in antes[contas["troca"]][0]), antes[contas["troca"]]
-print("ok preparo: 6 contas com 12 itens no baú de sempre")
+print("ok preparo: 7 contas com 12 itens no baú de sempre")
 
 
 def conferir(conta, texto):
@@ -185,6 +203,8 @@ def troca():
     assert v["itens"] == v1["itens"], "o baú 1 voltou diferente"
     print("ok troca com a janela aberta: baú 2 vazio, baú 1 volta igual")
     # Do baú 1 para o 2 passando pelo inventário, com a espada cheia de opções, um pacote de joias e Zen.
+    j.mandar("mover 2 3 2 130")
+    assert "130" not in j.ver()["itens"], "usou a parte de baixo sem ter o baú expandido"
     j.mandar("mover 2 0 0 36", "mover 2 5 0 75", "zen tirar 2000000")
     assert len(j.ver()["itens"]) == 10
     j.trocar(2)
@@ -284,6 +304,29 @@ def pin():
     conferir(c, "uma senha só protege todos os baús")
 
 
+def especiais():
+    c = contas["raro"]
+    j = Jogador(c)
+    v = j.abrir()
+    raros = {n: v["itens"][str(120 + n)] for n in range(4)}
+    # Bits do pacote: 0x10 conjunto antigo, 0x80 soquete, 0x20 harmonia, 0x40 guardião.
+    assert [bool(int(raros[n][8:10], 16) & bit) for n, bit in enumerate((0x10, 0x80, 0x20, 0x40))] == [True] * 4, raros
+    j.mandar(*[f"mover 2 {120 + n} 0 {36 + n}" for n in raros])
+    assert not {str(120 + n) for n in raros} & set(j.ver()["itens"])
+    j.trocar(3)
+    j.mandar("mover 0 36 2 0", "mover 0 37 2 1", "mover 0 38 2 200", "mover 0 39 2 215")  # nas duas metades do baú 3
+    esperado = {"0": raros[0], "1": raros[1], "200": raros[2], "215": raros[3]}
+    assert j.ver()["itens"] == esperado, (j.ver(), esperado)
+    j.trocar(1)
+    assert j.trocar(3)["itens"] == esperado
+    j.sair()
+    j = Jogador(c)
+    v = j.abrir(3)
+    assert v["itens"] == esperado, (v, esperado)
+    j.cair()
+    conferir(c, "conjunto antigo, soquetes, harmonia, guardião e baú expandido no baú 3, iguais depois de sair")
+
+
 def caos():
     """Pedidos sorteados e colados, sem esperar, com quedas. Vale qualquer resultado, menos item perdido, repetido ou alterado."""
     c, dado = contas["caos"], random.Random(int(os.environ.get("SEMENTE", "7")))
@@ -308,7 +351,7 @@ def caos():
 
 # O jogo aceita 3 contas por IP. Em cópia com esse limite desligado, JUNTOS=5 roda tudo ao mesmo tempo.
 with ThreadPoolExecutor(int(os.environ.get("JUNTOS", "2"))) as p:
-    falhas = [e for e in (f.exception() for f in [p.submit(t) for t in (troca, clique, queda, pin, caos)]) if e]
+    falhas = [e for e in (f.exception() for f in [p.submit(t) for t in (troca, clique, queda, pin, especiais, caos)]) if e]
 for e in falhas:
     traceback.print_exception(e, limit=-2)
 if falhas:

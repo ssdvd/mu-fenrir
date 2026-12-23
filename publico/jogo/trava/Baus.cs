@@ -158,7 +158,7 @@ public class BauArgs : ArgumentsBase
 
 [PlugIn]
 [Display(Name = "Comando /bau", Description = "Troca o baú aberto. Fora do baú, escolhe qual abre na próxima vez.")]
-[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C70")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB0")]
 [ChatCommandHelp("/bau", typeof(BauArgs), CharacterStatus.Normal)]
 public partial class BauPlugIn : IChatCommandPlugIn
 {
@@ -216,7 +216,7 @@ public partial class BauPlugIn : IChatCommandPlugIn
 
 [PlugIn]
 [Display(Name = "Fechamento do baú", Description = "Quando há uma troca de baú pedida, o aviso de fechamento do cliente a completa.")]
-[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C71")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB1")]
 [MinimumClient(106, 3, ClientLanguage.English)]
 public class FechamentoDoBau : IPacketHandlerPlugIn
 {
@@ -249,7 +249,7 @@ public class FechamentoDoBau : IPacketHandlerPlugIn
 
 [PlugIn]
 [Display(Name = "Itens durante a troca de baú", Description = "Repete o pedido de reabertura quando o cliente estava movendo um item e não pôde fechar o baú.")]
-[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C72")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB2")]
 [MinimumClient(106, 3, ClientLanguage.English)]
 public class MovimentoNaTroca : IPacketHandlerPlugIn
 {
@@ -276,7 +276,7 @@ public class MovimentoNaTroca : IPacketHandlerPlugIn
 
 [PlugIn]
 [Display(Name = "Abertura do baú", Description = "Abre o último baú que o jogador escolheu com /bau.")]
-[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C73")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB3")]
 [MinimumClient(106, 3, ClientLanguage.English)]
 public class AberturaDoBau(RemotePlayer player) : IShowVaultPlugIn
 {
@@ -307,7 +307,7 @@ public class AberturaDoBau(RemotePlayer player) : IShowVaultPlugIn
 
 [PlugIn]
 [Display(Name = "Zen do baú", Description = "Mostra o Zen do baú aberto. O original mostra sempre o do baú 1.")]
-[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C74")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB4")]
 [MinimumClient(106, 3, ClientLanguage.English)]
 public class ZenDoBau(RemotePlayer player) : IUpdateVaultMoneyPlugIn
 {
@@ -323,7 +323,7 @@ public class SaldoArgs : ArgumentsBase;
 
 [PlugIn]
 [Display(Name = "Comando /saldo", Description = "Soma as joias e caixas do seu inventário e de todos os baús da conta.")]
-[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C75")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB5")]
 [ChatCommandHelp("/saldo", typeof(SaldoArgs), CharacterStatus.Normal)]
 public class SaldoPlugIn : IChatCommandPlugIn
 {
