@@ -44,7 +44,9 @@ declare d config."ItemDefinition"; novo uuid := gen_random_uuid(); begin
     join config."IncreasableItemOption" o on o."ItemOptionDefinitionId" = od."Id"
     join config."ItemOptionType" t on t."Id" = o."OptionTypeId"
     where x."ItemDefinitionId" = d."Id" and nivel > 0) o
-  where t in ('Excellent Option', 'Wing Option', 'Guardian Option', 'Gold Fenrir Option', 'Dark Horse Option')
+  where t in ('Excellent Option', 'Wing Option', 'Guardian Option', 'Dark Horse Option')
+    -- Fenrir: o nível pedido é a cor (1 preto, 2 azul, 3 vermelho, que não tem opção, 4 dourado).
+    or t like '%Fenrir Option' and "Number" = nivel
     or t like 'Luck%' or t = 'Option' and ordem = 1
     -- Harmonia: ataque com habilidade nas armas e redução de dano nas defesas.
     or t = 'Jewel of Harmony Option' and "Number" = case when def like '%Wizardry%' then 4 else 7 end;
@@ -129,7 +131,8 @@ begin
     perform pg_temp.dar(dep, g - 5, g, (conjuntos ->> classe::text)::int, 15) from generate_series(7, 11) g
       where not (classe = 13 and g = 7); -- o Gladiador não usa elmo
     perform pg_temp.dar(dep, 7, 12, (asas ->> classe::text)::int, 15);
-    perform pg_temp.dar(dep, 8, 13, case when classe = 17 then 4 else 37 end, 50);
+    perform pg_temp.dar(dep, 8, 13, case when classe = 17 then 4 else 37 end,
+      case classe when 7 then 1 when 3 then 2 when 13 then 3 when 11 then 4 else 50 end); -- quatro cores de Fenrir e o Cavalo Negro
     perform pg_temp.dar(dep, 9, 13, case when classe = 3 then 12 else 13 end, 15);
     perform pg_temp.dar(dep, 10, 13, 21, 15);
     perform pg_temp.dar(dep, 11, 13, 23, 15);
