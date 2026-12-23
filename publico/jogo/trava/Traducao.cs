@@ -64,6 +64,7 @@ internal static class Frases
             ("O máximo de {n} Base Agility foi atingido.", "Sua agilidade já está no máximo, que é {n}."),
             ("O máximo de {n} Base Vitality foi atingido.", "Sua vitalidade já está no máximo, que é {n}."),
             ("O máximo de {n} Base Energy foi atingido.", "Sua energia já está no máximo, que é {n}."),
+            ("O máximo de {n} Base Leadership foi atingido.", "Seu comando já está no máximo, que é {n}."),
             ("Castle Siege starts in {n} minute(s).", "O Cerco ao Castelo começa em {n} min."),
             ("Castle Siege guild registration is open.", "As inscrições de guildas no Cerco ao Castelo estão abertas."),
             ("Castle Siege mark registration is open.", "O registro de marcas do Cerco ao Castelo está aberto."),

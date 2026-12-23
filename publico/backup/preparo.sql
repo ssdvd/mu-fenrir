@@ -31,11 +31,30 @@ select '7c0c1e52-54d3-4c0b-9e9e-4d5552414c48', "Id", '7c0c1e52-54d3-4c0b-9e9e-4d
 on conflict ("Id") do update set "IsActive" = true, "ExternalAssemblyName" = excluded."ExternalAssemblyName";
 update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = '4a816fe5-809b-4d42-af9f-1929fabd3295' and "IsActive";
 
--- 2d. Resets, com os valores de fábrica: /reset no nível 400 volta ao 10, zera os atributos e dá 1500 pontos vezes o número
---     de resets; /resetstats devolve os pontos por 1.000.000 de Zen. Para mudar valores, use o painel; para desligar, tire
---     daqui, senão a rotina diária liga de novo. Vale na próxima subida do jogo.
+-- 2d. Resets: nível 400, volta ao 10, até 500 resets, 1.000.000 de Zen vezes o número do reset. Os pontos crescem por faixa
+--     e o total de todos os resets volta de uma vez, para distribuir de novo. A soma foi feita para dar para levar todos os
+--     atributos ao máximo clássico, 32.767 (4 atributos por volta do reset 430, Lorde das Trevas no 498).
+--     Só mexe no que está de fábrica: o que for mudado ou desligado no painel fica. Vale na próxima subida do jogo.
+update config."AttributeDefinition" set "MaximumValue" = 32767
+  where "MaximumValue" is null and "Id" in ('123282fe-fead-448e-ad2c-baece939b4b1', '1ae9c014-e3cd-4703-bd05-1b65f5f94ceb',
+    '6ca5c3a6-b109-45a5-87a7-fdcb107b4982', '01b0ef28-f7a0-46b5-97ba-2b624a54cd75', '6af2c9df-3ae4-4721-8462-9a8ec7f56fe4');
+-- /resetstats, que devolve os pontos dos atributos por 1.000.000 de Zen, liga junto com o reset, uma vez só.
 update config."PlugInConfiguration" set "IsActive" = true
-  where "TypeId" in ('6a9d585d-79d7-4674-b6ea-7e87392fa501', '0f1e2d3c-4b5a-6978-8c7d-6e5f4a3b2c1d') and not "IsActive";
+  where "TypeId" = '0f1e2d3c-4b5a-6978-8c7d-6e5f4a3b2c1d' and exists (select from config."PlugInConfiguration"
+    where "TypeId" = '6a9d585d-79d7-4674-b6ea-7e87392fa501' and "CustomConfiguration" like '%"ResetLimit": null%');
+update config."PlugInConfiguration" set "IsActive" = true, "CustomConfiguration" = '{
+  "$id": "", "ResetLimit": 500, "RequiredLevel": 400, "LevelAfterReset": 10,
+  "RequiredMoney": 1000000, "MultiplyRequiredMoneyByResetCount": true, "RequiredResetItem": null,
+  "ItemCostTiers": {"$id": "", "$values": []},
+  "ResetStats": true, "PointsPerReset": 200, "MultiplyPointsByResetCount": false, "ReplacePointsPerReset": true,
+  "PointsTiers": {"$id": "", "$values": [
+    {"$id": "", "MinimumResetCount": 1, "PointsGranted": 200},
+    {"$id": "", "MinimumResetCount": 101, "PointsGranted": 250},
+    {"$id": "", "MinimumResetCount": 201, "PointsGranted": 300},
+    {"$id": "", "MinimumResetCount": 301, "PointsGranted": 400},
+    {"$id": "", "MinimumResetCount": 401, "PointsGranted": 470}]},
+  "MoveHome": true, "LogOut": true}'
+  where "TypeId" = '6a9d585d-79d7-4674-b6ea-7e87392fa501' and "CustomConfiguration" like '%"ResetLimit": null%';
 
 -- 2e. Português. O OpenMU guarda as traduções no próprio texto ("Texto||pt=Tradução||...") e lê a primeira parte como
 --     chave, por isso só acrescenta no fim e só onde ainda não há português: o que for mudado no painel fica.
@@ -290,3 +309,20 @@ revoke all on function site.conta_em_portugues() from public;
 create or replace trigger conta_em_portugues before insert on data."Account"
   for each row when (new."LanguageIsoCode" = 'en') execute function site.conta_em_portugues();
 update data."Account" set "LanguageIsoCode" = 'pt' where "LanguageIsoCode" = 'en';
+
+-- 6. A conta "admin" é da equipe: nasce como GM, e os personagens dela também. O cadastro do site não aceita esse nome, então
+--    ela só pode ser criada no painel, por quem tem a senha dele. Assim nenhuma senha passa por aqui.
+create or replace function site.conta_da_equipe() returns trigger language plpgsql set search_path = pg_catalog as
+$$ begin new."State" := 2; return new; end $$;
+create or replace function site.personagem_da_equipe() returns trigger language plpgsql set search_path = pg_catalog as
+$$ begin
+  if exists (select from data."Account" where "Id" = new."AccountId" and "LoginName" = 'admin' and "State" in (2, 3)) then
+    new."CharacterStatus" := 32;
+  end if;
+  return new;
+end $$;
+revoke all on function site.conta_da_equipe(), site.personagem_da_equipe() from public;
+create or replace trigger conta_da_equipe before insert on data."Account"
+  for each row when (new."LoginName" = 'admin') execute function site.conta_da_equipe();
+create or replace trigger personagem_da_equipe before insert on data."Character"
+  for each row execute function site.personagem_da_equipe();
