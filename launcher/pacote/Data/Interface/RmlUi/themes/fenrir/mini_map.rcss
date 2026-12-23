@@ -1,0 +1,58 @@
+/* Mapa do TAB e minimapa. --u é um centésimo da altura da janela: os dois quadros são quadrados em qualquer proporção de tela. */
+
+@spritesheet mm-corner-sheet { src: "../../../mini_map_ui_corner.tga"; mm-corner: 0px 0px 41.7px 41.7px; }
+@spritesheet mm-hero-sheet { src: "../../../mini_map_ui_cha.tga"; mm-hero: 0px 0px 17.5px 17.5px; }
+@spritesheet mm-npc-sheet { src: "../../../mini_map_ui_npc.tga"; mm-npc: 0px 0px 17.5px 17.5px; }
+@spritesheet mm-portal-sheet { src: "../../../mini_map_ui_portal.tga"; mm-portal: 0px 0px 17.5px 17.5px; }
+@spritesheet mm-close-sheet { src: "../../../mini_map_ui_cancel.tga"; mm-close: 0px 0px 36px 29px; }
+
+body { pointer-events: none; }
+.aberto #mini { display: none; }
+#grande, .hint { display: none; }
+.aberto #grande, .aberto .hint { display: block; }
+
+.quadro { position: absolute; }
+.vidro, .borda { position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-sizing: border-box; }
+/* clip: always porque o mapa e os pontos são transformados e não contam como sobra para o corte. */
+.vidro { overflow: hidden; clip: always; background-color: #0a0908e6; }
+.borda { border: 2px #6e5530; box-shadow: 0px 0px 6px 2px #000000c0, 0px 0px 14px 2px #000000d0 inset; }
+
+#mini {
+	left: calc(var(--world-right) - 101px * var(--overlay-scale-y));
+	top: calc(6px * var(--overlay-scale-y));
+	width: calc(95px * var(--overlay-scale-y));
+	height: calc(95px * var(--overlay-scale-y));
+}
+/* O centro tem que ser o da janela (320, 240): é com ele que o jogo compara o mouse para mostrar o nome dos pontos. */
+#grande {
+	left: calc(320px * var(--overlay-scale-x) - 185px * var(--overlay-scale-y));
+	top: calc(55px * var(--overlay-scale-y));
+	width: calc(370px * var(--overlay-scale-y));
+	height: calc(370px * var(--overlay-scale-y));
+}
+
+/* A lente leva o centro da janela, onde fica o personagem, para o centro do quadro. */
+.lente { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-origin: 0 0; }
+#mini .lente { transform: scale(0.65) translate(calc(-320px * var(--overlay-scale-x)), calc(-240px * var(--overlay-scale-y))); }
+#grande .lente { transform: translate(calc(-320px * var(--overlay-scale-x)), calc(-240px * var(--overlay-scale-y))); }
+
+.map { position: absolute; left: 0; top: 0; width: 800px; height: 800px; transform-origin: left top; }
+.marker { position: absolute; left: 0; top: 0; transform-origin: left top; decorator: image(mm-npc); }
+.marker.portal { decorator: image(mm-portal); }
+.hero { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin-left: -9px; margin-top: -9px; decorator: image(mm-hero); }
+
+.canto { position: absolute; width: calc(26px * var(--overlay-scale-y)); height: calc(26px * var(--overlay-scale-y)); }
+#mini .canto { width: calc(13px * var(--overlay-scale-y)); height: calc(13px * var(--overlay-scale-y)); }
+.se { left: -2px; top: -2px; decorator: image(mm-corner); }
+.sd { right: -2px; top: -2px; decorator: image(mm-corner flip-horizontal); }
+.ie { left: -2px; bottom: -2px; decorator: image(mm-corner flip-vertical); }
+.id { right: -2px; bottom: -2px; decorator: image(mm-corner rotate-180); }
+
+.hit { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: auto; }
+.close {
+	position: absolute; right: calc(2px * var(--overlay-scale-y)); top: calc(2px * var(--overlay-scale-y));
+	width: calc(24px * var(--overlay-scale-y)); height: calc(20px * var(--overlay-scale-y));
+	decorator: image(mm-close); pointer-events: auto; cursor: pointer;
+}
+.hint { position: absolute; padding: 1px 6px; background-color: #000000d0; border: 1px #6e5530; }
+.hint-text { font-family: "token(font-body)"; color: #f0e2c0; white-space: nowrap; }

@@ -46,6 +46,7 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 
 1. Mudou o cliente? Atualize `launcher/fontes.json` (URL, sha256, tamanho) e ponha o `Main.exe` original em `cliente/Main.original.exe`.
 2. Mudou a arte? Rode, nesta ordem: `gerar-telas.py` (logo, ícone e faixa do site, precisa do Chrome), `ampliar-telas.py <realesrgan> <parte> <partes>` (todas as telas, em etapas) e `adaptar-arte.py <realesrgan>` (abertura e barra que o David fez no Gemini, em `docs/design/origem`). Ficam em `docs/design` e usam o [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) ncnn-vulkan.
+   Mapas do TAB e do minimapa: `gerar-mapas.py <pasta Data do cliente> docs/design/mapas` desenha os que o cliente não tem (precisa de numpy e Pillow). NPCs e portais deles ficam em `launcher/textos/pontos-dos-mapas.json`.
 3. Mudou arte, texto ou tema? `python launcher/gerar-pacote.py <pasta do MuMain v1.51.0>` refaz o `fenrir.tar.gz`. A pasta é o código-fonte do MuMain nessa versão, e o pacote de dados precisa estar em `cliente/downloads`.
 4. Mudou o launcher, inclusive o fundo ou o ícone que o passo 2 gera? Suba `launcher_versao` em `launcher/fontes.json` e rode `bash launcher/compilar.sh`.
 5. Sempre por último: `python launcher/publicar.py 1.1.1 "O que mudou"`. Ele assina o tamanho e o sha256 do pacote e do launcher. Se um dos dois for refeito depois, o launcher recusa o arquivo até você publicar de novo, com número maior.

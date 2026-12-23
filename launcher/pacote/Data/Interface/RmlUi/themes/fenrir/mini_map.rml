@@ -1,0 +1,43 @@
+<rml>
+	<!-- Mapa do TAB (#grande) e minimapa (#mini). O programa liga a classe "aberto" no body enquanto o TAB está aberto
+	     (ver MAPA_ABERTO em launcher/programa.py) e manda, em pixels da janela, a posição do mapa e dos pontos com o
+	     personagem no centro. -->
+<head>
+	<title>Mini Map</title>
+	<link type="text/rcss" href="base.rcss"/>
+	<link type="text/rcss" href="mini_map.rcss"/>
+</head>
+<body data-model="mini_map">
+	<div id="mini" class="quadro" data-if="map_source != ''">
+		<div class="vidro">
+			<div class="lente">
+				<img class="map" data-attr-src="map_source" data-style-transform="map_transform"/>
+				<div class="marker" data-for="marker : markers" data-class-portal="marker.portal"
+				     data-style-width="marker.size + 'px'" data-style-height="marker.size + 'px'"
+				     data-style-transform="marker.transform"></div>
+			</div>
+			<div class="hero"></div>
+		</div>
+		<div class="borda"></div>
+		<div class="canto se"></div><div class="canto sd"></div><div class="canto ie"></div><div class="canto id"></div>
+	</div>
+	<div id="grande" class="quadro">
+		<div class="hit"></div>
+		<div class="vidro">
+			<div class="lente">
+				<img class="map" data-attr-src="map_source" data-style-transform="map_transform"/>
+				<div class="marker" data-for="marker : markers" data-class-portal="marker.portal"
+				     data-style-width="marker.size + 'px'" data-style-height="marker.size + 'px'"
+				     data-style-transform="marker.transform"></div>
+			</div>
+			<div class="hero"></div>
+		</div>
+		<div class="borda"></div>
+		<div class="canto se"></div><div class="canto sd"></div><div class="canto ie"></div><div class="canto id"></div>
+		<div class="close" data-event-click="minimap_close" data-attr-data-hint="close_hint"></div>
+	</div>
+	<div class="hint" data-if="hint_visible" data-style-left="hint_left + 'px'" data-style-top="hint_top + 'px'">
+		<span class="hint-text" data-style-font-size="text_px + 'px'">{{hint_text}}</span>
+	</div>
+</body>
+</rml>
