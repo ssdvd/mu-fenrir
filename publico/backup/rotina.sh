@@ -1,5 +1,5 @@
 #!/bin/bash
-# 1) Prepara o banco para ficar público (preparo.sql e mercado.sql) e põe os spots (spots.sql). 2) Um pg_dump por dia, com retenção.
+# 1) Prepara o banco para ficar público (preparo.sql, mercado.sql e loja.sql) e põe os spots (spots.sql). 2) Um pg_dump por dia, com retenção.
 # UMA_VEZ=1 faz os dois uma vez e sai.
 set -u
 umask 077
@@ -17,7 +17,7 @@ preparar() {
   # Na primeira subida o jogo ainda está criando o banco: tenta até as tabelas existirem.
   tentativas=0
   until psql -q -X -v ON_ERROR_STOP=1 --single-transaction -f /usr/local/share/preparo.sql -f /usr/local/share/mercado.sql \
-      -f /usr/local/share/spots.sql 2>/tmp/erro; do
+      -f /usr/local/share/loja.sql -f /usr/local/share/spots.sql 2>/tmp/erro; do
     tentativas=$((tentativas + 1))
     [ $((tentativas % 12)) -eq 0 ] && { echo "preparo ainda não passou:"; tail -2 /tmp/erro; }
     tocar_api

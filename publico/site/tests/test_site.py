@@ -42,6 +42,11 @@ def site(monkeypatch):
             return [{"m": "marca-" + v[1] if contas.get(v[0]) == v[1] else None}]
         if "marca" in sql:
             return [{"m": "marca-" + contas[v[0]] if v[0] in contas else None}]
+        if "doacao_taxa" in sql:
+            return [{"t": 1}]
+        if "doacao_avisar" in sql:
+            chamadas.append(("doacao", v))
+            return [{"numero": 7}]
         if "taxas" in sql:
             return [{"experiencia": 1.0, "nivel_maximo": 400, "servidores": 3, "contas": len(contas)}]
         if "pk > 0" in sql or "personagens" in sql:
@@ -107,6 +112,19 @@ def test_emails_recusados(site, email):
 def test_cadastro_sem_email_e_recusado(site):
     assert site.post("/api/cadastro", json={"usuario": "maria", "senha": "outra-boa-1"}).status_code == 400
     assert not site.chamadas
+
+
+def test_doacao(site, monkeypatch):
+    assert site.get("/api/doacao").json() == {"chave": "", "nome": "", "coins_por_real": 1}
+    assert site.post("/api/doacao", json={"reais": 10}).status_code == 403  # sem chave Pix não abre
+    monkeypatch.setattr(p, "PIX_CHAVE", "chave@exemplo.com")
+    assert site.post("/api/doacao", json={"reais": 10}).status_code == 401
+    assert site.get("/api/doacao/minhas").status_code == 401
+    site.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
+    for ruim in (0, -5, 10_001, 1.5, "x"):
+        assert site.post("/api/doacao", json={"reais": ruim}).status_code == 422
+    assert site.post("/api/doacao", json={"reais": 25}).json() == {"numero": 7}
+    assert site.chamadas[-1] == ("doacao", ("joana", 2500))
 
 
 def test_campo_isca(site):

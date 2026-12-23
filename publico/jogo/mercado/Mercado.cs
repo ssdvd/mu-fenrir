@@ -157,6 +157,16 @@ public class CoinsRegistroArgs : ArgumentsBase
     public string? Personagem { get; set; }
 }
 
+public class DoacaoArgs : ArgumentsBase
+{
+    [Argument("num")]
+    public int Numero { get; set; }
+
+    [Argument("aceita")]
+    [ValidValues("sim", "nao")]
+    public string? Aceita { get; set; }
+}
+
 /// <summary>Base dos comandos de Fenrir Coins: separa os campos (o motivo pode ter espaços) e mostra as recusas a quem digitou.</summary>
 public abstract partial class ComandoDeCoins : IChatCommandPlugIn
 {
@@ -203,7 +213,7 @@ public abstract partial class ComandoDeCoins : IChatCommandPlugIn
     protected static ValueTask AvisarAsync(Player jogador, int quantidade)
         => quantidade > 0 ? jogador.ShowBlueMessageAsync($"Você ganhou {quantidade} Fenrir Coins! Use no mercado do site.") : ValueTask.CompletedTask;
 
-    [GeneratedRegex(@" (pers|qtd|motivo)=")]
+    [GeneratedRegex(@" (pers|qtd|motivo|num|aceita)=")]
     private static partial Regex Nomes();
 }
 
@@ -283,6 +293,54 @@ public class CoinsRegistroPlugIn : ComandoDeCoins
         foreach (var linha in linhas.Split('\n'))
         {
             await player.ShowBlueMessageAsync(linha).ConfigureAwait(false);
+        }
+    }
+}
+
+[PlugIn]
+[Display(Name = "Comando /doacoes", Description = "Mostra as doações avisadas no site que esperam a equipe conferir.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410011")]
+[ChatCommandHelp("/doacoes", CharacterStatus.GameMaster)]
+public class DoacoesPlugIn : ComandoDeCoins
+{
+    public override string Key => "/doacoes";
+
+    protected override async ValueTask ExecutarAsync(Player player, string[] campos)
+    {
+        foreach (var linha in (await Banco.PedirAsync("select loja.doacoes_abertas()").ConfigureAwait(false)).Split('\n'))
+        {
+            await player.ShowBlueMessageAsync(linha).ConfigureAwait(false);
+        }
+    }
+}
+
+[PlugIn]
+[Display(Name = "Comando /doacao", Description = "Confirma (sim) uma doação recebida, e as Fenrir Coins entram na hora, ou recusa (nao).")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410012")]
+[ChatCommandHelp("/doacao", typeof(DoacaoArgs), CharacterStatus.GameMaster)]
+public class DoacaoPlugIn : ComandoDeCoins
+{
+    public override string Key => "/doacao";
+
+    protected override async ValueTask ExecutarAsync(Player player, string[] campos)
+    {
+        var resposta = campos.ElementAtOrDefault(1)?.ToLowerInvariant();
+        if (!long.TryParse(campos.FirstOrDefault(), out var numero) || resposta is not ("sim" or "nao" or "não"))
+        {
+            throw new Recusa("Use: /doacao numero sim, ou /doacao numero nao");
+        }
+
+        var partes = (await Banco.PedirAsync(
+            "select loja.doacao_fechar($1, $2, $3)",
+            new NpgsqlParameter { Value = numero },
+            new NpgsqlParameter { Value = resposta == "sim" },
+            new NpgsqlParameter { Value = player.Name }).ConfigureAwait(false)).Split('|');
+        var coins = int.Parse(partes[1]);
+        player.Logger.LogInformation("Doação {Numero}: {Equipe} respondeu {Resposta}, {Coins} Fenrir Coins para {Personagem}", numero, player.Name, resposta, coins, partes[0]);
+        await player.ShowBlueMessageAsync(resposta == "sim" ? $"{partes[0]}: +{coins} Fenrir Coins." : $"Doação nº {numero} recusada.").ConfigureAwait(false);
+        if (coins > 0 && player.GameContext.GetPlayerByCharacterName(partes[0]) is { } doador)
+        {
+            await doador.ShowBlueMessageAsync($"Obrigado pela doação! Você recebeu {coins} Fenrir Coins.").ConfigureAwait(false);
         }
     }
 }

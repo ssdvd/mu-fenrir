@@ -98,6 +98,9 @@ services:
       SITE_HOST_ANTIGO: mu-online.ssdvdlab.tech
       # 0 fecha o cadastro sem tirar o site do ar.
       SITE_CADASTRO_ABERTO: ${SITE_CADASTRO_ABERTO:-1}
+      # Chave Pix e nome de quem recebe, mostrados na página de doação. Sem a chave, a página diz que ainda não abriu.
+      SITE_PIX_CHAVE: ${SITE_PIX_CHAVE:-}
+      SITE_PIX_NOME: ${SITE_PIX_NOME:-}
       JOGO_URL: http://mu-online:8080
     expose:
       - "8000"

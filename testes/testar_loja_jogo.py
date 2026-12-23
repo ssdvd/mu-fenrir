@@ -1,0 +1,153 @@
+"""Testa a loja do jogo com jogadores robôs: todos os itens, envio de W Coin, conversão de Fenrir Coins e doação.
+
+Uso: testar_loja_jogo.py <container do banco> <url do site>. Só rodar em cópia de teste, com SITE_PIX_CHAVE preenchida. Precisa da imagem do bot.
+"""
+import base64
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from http.cookiejar import CookieJar
+from pathlib import Path
+
+RAIZ = Path(__file__).parent.parent
+sys.path.insert(0, str(RAIZ / "launcher"))
+import loja  # noqa: E402
+
+BANCO, SITE = sys.argv[1], sys.argv[2].rstrip("/")
+IP, REDE, BOT = os.environ["IP_BOT"], os.environ.get("REDE_BOT", "").split(), os.environ.get("IMAGEM_BOT", "mu-online-carga")
+SERIAL = json.loads(base64.b64decode(json.loads((RAIZ / "publico/site/app/estatico/atualizacao/versao.json").read_text())["dados"]))["serial"]
+sufixo, SENHA = secrets.token_hex(2), secrets.token_hex(8)
+LIA, RUI, GM = "lia" + sufixo, "rui" + sufixo, "gmt" + sufixo
+CONFIG, PACOTES, PRODUTOS = loja.montar()
+MOEDA = {"C": 508, "P": 509, "G": 0}
+
+
+def sql(texto):
+    r = subprocess.run(["docker", "exec", "-i", BANCO, "psql", "-qXAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "openmu"],
+                       input=texto, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip()
+
+
+def bot(conta, *acoes):
+    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, BOT, IP, "45902", "loja", conta, SENHA, conta, *acoes],
+                       capture_output=True, text=True, encoding="utf-8", timeout=110)
+    assert r.returncode == 0, r.stderr[-600:]
+    return r.stdout
+
+
+def saldos(saida):
+    return [tuple(int(float(x)) for x in s.split()) for s in re.findall(r"saldo: (.+)", saida)]
+
+
+def pacote(chave, aba):
+    a = next(i for i, x in enumerate(CONFIG["abas"]) if x["nome"] == aba)
+    p = next(p for p in PACOTES if p["chave"] == chave and p["aba"] == a)
+    return p["seq"], MOEDA[CONFIG["abas"][a]["moeda"]]
+
+
+def comprar(chave, aba="W Coin (C)", opcao=0):
+    seq, moeda = pacote(chave, aba)
+    opcoes = PRODUTOS[chave]["opcoes"]
+    return f"comprar:{seq}:{opcoes[opcao]['seq'] if len(opcoes) > 1 else 0}:{moeda}"
+
+
+def usar(chave, opcao=0):
+    return f"usar:{PRODUTOS[chave]['opcoes'][opcao]['seq']}"
+
+
+class Navegador:
+    def __init__(self, conta):
+        self.abrir = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar())).open
+        assert self.pedir("entrar", {"usuario": conta, "senha": SENHA})[0] == 200
+
+    def pedir(self, caminho, dados=None):
+        req = urllib.request.Request(f"{SITE}/api/{caminho}", None if dados is None else json.dumps(dados).encode(), {"Content-Type": "application/json", "Origin": SITE})
+        try:
+            with self.abrir(req, timeout=30) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as e:
+            return e.code, json.load(e)
+
+
+sql("\n".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
+  values (gen_random_uuid(), '{c}', public.crypt('{SENHA}', public.gen_salt('bf', 8)), '', '', now(), {estado}, 0, '', false);""" for c, estado in ((LIA, 0), (RUI, 0), (GM, 2))))
+with ThreadPoolExecutor(3) as p:  # a primeira entrada cria o personagem, com o nome da conta
+    inicio = list(p.map(lambda c: bot(c, "saldo"), (LIA, RUI, GM)))
+versao = "{}.{}.{}".format(*CONFIG["versao"])
+assert f"catalogo: {versao}" in inicio[0] and "abriu: 1" in inicio[0] and saldos(inicio[0]) == [(0, 0, 0)], inicio[0]
+print("ok a loja abre com o catálogo", versao)
+
+# Inventário grande e vazio, para caber tudo. Força alta, para a fruta ter o que devolver.
+sql(f"""update data."Character" set "CharacterStatus" = 32 where "Name" = '{GM}';
+update data."Account" set "WCoinC" = 100000, "WCoinP" = 100000, "GoblinPoints" = 100000 where "LoginName" in ('{LIA}', '{RUI}');
+delete from data."Item" where "ItemStorageId" in (select "InventoryId" from data."Character" where "Name" in ('{LIA}', '{RUI}'));
+update data."Character" set "InventoryExtensions" = 3 where "Name" = '{LIA}';
+update data."StatAttribute" s set "Value" = "Value" + 500 from data."Character" p, config."AttributeDefinition" d
+  where s."CharacterId" = p."Id" and d."Id" = s."DefinitionId" and p."Name" = '{LIA}' and d."Designation" ilike 'Base Strength%';
+update data."StatAttribute" s set "Value" = 50 from data."Character" p, config."AttributeDefinition" d
+  where s."CharacterId" = p."Id" and d."Id" = s."DefinitionId" and p."Name" = '{LIA}' and d."Designation" ilike 'Level%';""")
+
+# Os que não somam com um já ligado, ou que não servem para esta classe, ficam para depois.
+fora = {"selo-ascensao", "selo-divindade", "mestre-ascensao", "aura-ag", "fruta-comando", "fruta-agilidade", "fruta-vitalidade", "fruta-energia"}
+todos = [c for lista in CONFIG["categorias"]["normal"].values() for c in lista if c not in fora]
+erros = []
+for i in range(0, len(todos), 9):
+    grupo = todos[i:i + 9]
+    saida = bot(LIA, *[a for c in grupo for a in (comprar(c), usar(c))])
+    blocos = re.split(r"^> ", saida, flags=re.M)[1:]
+    for c, compra, uso in zip(grupo, blocos[::2], blocos[1::2]):
+        if "compra: 0" not in compra or "uso: 0" not in uso:
+            erros.append((c, compra, uso))
+assert not erros, erros
+print(f"ok {len(todos)} itens comprados com W Coin (C) e usados")
+
+efeitos = sql(f"""select string_agg(efeito::text, ',' order by efeito) from loja.efeitos e join data."Character" p on p."Id" = e.personagem where p."Name" = '{LIA}'""")
+de_novo = bot(LIA, comprar("selo-riqueza"), usar("selo-riqueza"), comprar("selo-ascensao"), usar("selo-ascensao"), comprar("fruta-comando"), usar("fruta-comando"))
+ligados = set(re.findall(r"^efeito (\d+): 1", de_novo.split("> ")[0], re.M))
+assert ligados == set(efeitos.split(",")), (ligados, efeitos)
+assert sql(f"""select round(extract(epoch from ate - now()) / 86400) from loja.efeitos e join data."Character" p on p."Id" = e.personagem where p."Name" = '{LIA}' and efeito = 41""") == "2"
+assert "outro efeito que não soma" in de_novo and "Sua classe não usa" in de_novo, de_novo
+print(f"ok {len(ligados)} efeitos voltam ao entrar de novo, o mesmo selo soma o prazo e os rivais são recusados")
+
+goblin = [c for lista in CONFIG["categorias"]["goblin"].values() for c in lista]
+saida = bot(LIA, *[a for c in goblin[:8] for a in (comprar(c, "Pontos Goblin"), usar(c))], comprar("perg-ira", "W Coin (P)"), "saldo")
+assert saida.count("compra: 0") == 9 and saida.count("uso: 0") == 8, saida
+assert saldos(saida)[-1][1] == 100000 - 150, saldos(saida)
+print("ok joias e caixas com Pontos Goblin, e compra com W Coin (P)")
+
+seq, moeda = pacote("enviar-500", "Enviar")
+antes = saldos(bot(RUI, "saldo"))[0]
+envio = bot(LIA, "saldo", f"presente:{seq}:{moeda}:{RUI}", "saldo", f"comprar:{seq}:0:{moeda}", f"presente:{seq}:{moeda}:ninguem", "saldo")
+s = saldos(envio)
+assert "presente: 0" in envio and "clique em Presente" in envio and s[1][0] == s[0][0] - 500 and s[2] == s[1], envio
+recebeu = bot(RUI, "bau", usar("enviar-500"), "saldo", usar("enviar-500"), "saldo")
+assert "ganhou:" in recebeu and saldos(recebeu) == [(antes[0] + 500, *antes[1:])] * 2, recebeu
+print("ok enviar W Coin: sai de um, entra no outro, uma vez só")
+pseq, pmoeda = pacote("perg-ira", "W Coin (P)")
+assert "presente: 0" not in bot(LIA, f"presente:{pseq}:{pmoeda}:{RUI}"), "W Coin (P) virou presente"
+print("ok W Coin (P) não vira presente")
+
+rui = Navegador(RUI)
+codigo, corpo = rui.pedir("doacao", {"reais": 60})
+assert codigo == 201, corpo
+numero = corpo["numero"]
+assert "0" == sql(f"""select coalesce(sum(coins), 0) from mercado.contas c join data."Account" a on a."Id" = c.conta where a."LoginName" = '{RUI}'""")
+assert "Nº" not in bot(RUI, "/doacoes", f"/doacao {numero} sim"), "jogador comum viu as doações"
+equipe = bot(GM, "/doacoes", f"/doacao {numero} sim", f"/doacao {numero} sim", "/doacao 999999 sim")
+assert f"Nº {numero}: R$ 60,00 de {RUI}" in equipe and f"{RUI}: +60 Fenrir Coins" in equipe and "já foi confirmada" in equipe and "Não existe" in equipe, equipe
+assert rui.pedir("doacao/minhas")[1][0]["situacao"] == "confirmada" and rui.pedir("mercado/conta")[1]["carteira"]["coins"] == 60
+print("ok doação: só vira Fenrir Coins quando a equipe confirma, e uma vez só")
+
+antes = saldos(bot(RUI, "saldo"))[0]
+troca = bot(RUI, *[a for m in "cpg" for a in (comprar(f"troca-{m}-10", "Converter"), usar(f"troca-{m}-10"))], comprar("troca-c-50", "Converter"), "saldo")
+assert saldos(troca)[-1] == tuple(x + 1000 for x in antes) and "você tem 30" in troca, troca
+assert rui.pedir("mercado/conta")[1]["carteira"]["coins"] == 30
+print("ok 10 Fenrir Coins viram 1.000 em cada uma das três moedas, e sem saldo não troca")
+print("TUDO OK")

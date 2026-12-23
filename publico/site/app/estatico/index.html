@@ -36,6 +36,7 @@
     <a href="#baixar">Baixar</a>
     <a href="#mercado">Mercado</a>
     <a href="#rankings">Rankings</a>
+    <a href="#doar">Doar</a>
     <a href="#conta">Minha conta</a>
     <a href="#informacoes">Informações</a>
   </nav>
@@ -314,6 +315,42 @@
     </div>
   </section>
 
+  <section data-pagina="doar" hidden>
+    <header class="faixa"><div><h1>Doar e receber Fenrir Coins</h1><p>A doação ajuda a manter o servidor, e você ganha Fenrir Coins em troca.</p></div></header>
+    <div class="miolo dupla">
+      <div>
+        <p class="placa" id="doar-aviso" hidden></p>
+        <div id="doar-aberto" hidden>
+          <section class="laje caixa">
+            <h2>1. Faça o Pix</h2>
+            <p>Chave: <b id="pix-chave"></b></p>
+            <p id="pix-nome"></p>
+            <p class="acoes"><button class="botao" type="button" id="pix-copiar">Copiar a chave</button> <span id="pix-copiada" role="status"></span></p>
+          </section>
+          <form class="laje caixa" id="form-doar" novalidate>
+            <h2>2. Avise a equipe</h2>
+            <label for="d-reais">Quanto você doou, em reais</label>
+            <input id="d-reais" name="reais" type="number" inputmode="numeric" min="1" max="10000" step="1" required aria-describedby="d-ganho">
+            <small id="d-ganho">Só reais inteiros.</small>
+            <button class="botao grande" type="submit">Avisar que doei</button>
+            <p class="aviso" role="alert"></p>
+          </form>
+          <p id="doar-entrar">Para avisar, <a href="#conta">entre na sua conta</a>. É nela que as Fenrir Coins entram.</p>
+        </div>
+        <section id="doar-minhas" hidden><h2>Seus avisos</h2><ul class="linhas laje" id="doacoes"></ul></section>
+      </div>
+      <aside class="lembretes">
+        <h2>Como funciona</h2>
+        <ul>
+          <li><b id="doar-taxa"></b></li>
+          <li><b>A equipe confere o Pix antes.</b> As Fenrir Coins entram quando ela confirma, então pode levar algumas horas.</li>
+          <li><b>Você escolhe como usar.</b> No mercado do site, ou na loja do jogo (tecla X), aba Converter: cada Fenrir Coin vira 100 W Coin (C), 100 W Coin (P) ou 100 Pontos Goblin.</li>
+          <li><b>É uma doação.</b> O servidor está em testes, e o progresso pode ser zerado se for preciso.</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
   <section data-pagina="informacoes" hidden>
     <header class="faixa"><div><h1>Informações</h1><p>O que é o projeto, as regras e o que guardamos sobre você.</p></div></header>
     <div class="miolo informes">
@@ -333,7 +370,7 @@
       </div>
       <div>
         <h2>Seus dados</h2>
-        <p>Guardamos o usuário, a senha de forma cifrada, os personagens e registros técnicos com o endereço IP para evitar abuso. O site usa um único cookie, que mantém você conectado por 2 horas.</p>
+        <p>Guardamos o usuário, o e-mail, a senha de forma cifrada, os avisos de doação, os personagens e registros técnicos com o endereço IP para evitar abuso. O site usa um único cookie, que mantém você conectado por 2 horas.</p>
       </div>
       <div>
         <h2>Marcas e créditos</h2>

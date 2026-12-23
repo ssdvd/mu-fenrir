@@ -15,6 +15,7 @@ import tarfile
 from pathlib import Path
 
 import derivar
+import loja
 import programa
 
 AQUI = Path(__file__).parent
@@ -315,7 +316,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
         lista.append(r)
         prontos[destino] = depois
 
-    for nome, mudancas in {**TROCAS, "character_info.rml": somar_pontos()}.items():
+    for nome, mudancas in {**TROCAS, **loja.telas(), "character_info.rml": somar_pontos()}.items():
         antes = depois = (ORIGINAIS / TELAS / nome).read_bytes()
         for a, b in mudancas:
             assert depois.count(a.encode()) == 1, (nome, a)
@@ -384,6 +385,7 @@ def main() -> None:
         arquivos[f"Data/Local/Por/Minimap/Minimap_World{mundo}_por.bmd"] = pontos_do_mapa(pontos)
     painel = "Data/Interface/RmlUi/themes/fenrir/chat_command.rml"
     arquivos[painel] = painel_de_comandos(arquivos[painel])
+    arquivos |= loja.arquivos()
     arquivos["fenrir/receitas.json"] = json.dumps(lista, separators=(",", ":")).encode()
 
     # Datas fixas: o mesmo conteúdo gera sempre o mesmo pacote.

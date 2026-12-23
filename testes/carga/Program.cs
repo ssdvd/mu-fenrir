@@ -44,6 +44,17 @@ if (args[2] == "comandos")
     return;
 }
 
+if (args[2] == "loja")
+{
+    // Usa a loja do jogo. Ações: saldo, comprar:pacote:opção:moeda, presente:pacote:moeda:personagem, usar:opção, bau, /comando.
+    var unico = new Bot(0, args[3], args[4], args[5]);
+    using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(80));
+    await unico.EntrarAsync(ip, porta, prazo.Token);
+    await unico.LojaAsync(args[6..]);
+    await unico.SairAsync();
+    return;
+}
+
 var degraus = args[2].Split(',').Select(int.Parse).ToArray();
 var duracao = int.Parse(args[3]);
 var ritmo = args.Length > 4 ? double.Parse(args[4]) : 5;
@@ -117,6 +128,7 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
     private readonly TaskCompletionSource _mundo = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _comandos = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly List<string> _recebidos = [];
+    private readonly List<(uint Indice, uint Sequencia, uint Opcao)> _guardados = [];
     private Connection? _conexao;
     private ushort _id;
     private int _personagens;
@@ -214,6 +226,54 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
         {
             await _conexao!.SendPublicChatMessageAsync(personagem!, comando);
             await Task.Delay(1000);
+        }
+    }
+
+    public async Task LojaAsync(string[] acoes)
+    {
+        if (!NoJogo)
+        {
+            throw new InvalidOperationException(Falha);
+        }
+
+        await Task.Delay(3000); // os efeitos da loja voltam 2 segundos depois da entrada
+        await _conexao!.SendCashShopOpenStateAsync(false);
+        await Task.Delay(300);
+        foreach (var acao in acoes)
+        {
+            var c = acao.Split(':');
+            Console.WriteLine("> " + acao);
+            switch (c[0])
+            {
+                case "saldo":
+                    await _conexao!.SendCashShopPointInfoRequestAsync();
+                    break;
+                case "comprar":
+                    await _conexao!.SendCashShopItemBuyRequestAsync(uint.Parse(c[1]), 0, uint.Parse(c[2]), 0, uint.Parse(c[3]), 0);
+                    break;
+                case "presente":
+                    await _conexao!.SendCashShopItemGiftRequestAsync(uint.Parse(c[1]), 0, 0, 0, uint.Parse(c[2]), 0, c[3], "teste");
+                    break;
+                case "bau" or "usar":
+                    _guardados.Clear();
+                    foreach (var caixa in "SG")
+                    {
+                        await _conexao!.SendCashShopStorageListRequestAsync(1, (byte)caixa);
+                        await Task.Delay(300);
+                    }
+
+                    if (c[0] == "usar" && _guardados.FirstOrDefault(g => g.Opcao == uint.Parse(c[1])) is { Opcao: > 0 } g)
+                    {
+                        await _conexao!.SendCashShopStorageItemConsumeRequestAsync(g.Indice, g.Sequencia, 0, (byte)'P');
+                    }
+
+                    break;
+                default:
+                    await _conexao!.SendPublicChatMessageAsync(personagem!, acao);
+                    break;
+            }
+
+            await Task.Delay(700);
         }
     }
 
@@ -392,6 +452,28 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
                 break;
             case 0x0D when personagem is not null: // aviso do servidor
                 Console.WriteLine("aviso: " + Encoding.UTF8.GetString(p, longo ? 5 : 4, p.Length - (longo ? 5 : 4)).Trim('\0'));
+                break;
+            case 0xD2 when personagem is not null:
+                switch (sub)
+                {
+                    case 0x01:
+                        Console.WriteLine($"saldo: {BitConverter.ToDouble(p, 13)} {BitConverter.ToDouble(p, 21)} {BitConverter.ToDouble(p, 37)}");
+                        break;
+                    case 0x02 or 0x03 or 0x04 or 0x0B:
+                        Console.WriteLine($"{sub switch { 2 => "abriu", 3 => "compra", 4 => "presente", _ => "uso" }}: {p[4]}");
+                        break;
+                    case 0x0C or 0x15:
+                        Console.WriteLine($"{(sub == 0x0C ? "catalogo" : "banner")}: {BitConverter.ToUInt16(p, 4)}.{BitConverter.ToUInt16(p, 6)}.{BitConverter.ToUInt16(p, 8)}");
+                        break;
+                    case 0x0D or 0x0E:
+                        _guardados.Add((BitConverter.ToUInt32(p, 4), BitConverter.ToUInt32(p, 8), BitConverter.ToUInt32(p, 20)));
+                        Console.WriteLine($"{(sub == 0x0D ? "guardado" : "ganhou")}: {BitConverter.ToUInt32(p, 20)}");
+                        break;
+                }
+
+                break;
+            case 0x07 when personagem is not null && !longo && (((p[4] & 0x7F) << 8) | p[5]) == _id: // efeito ligado ou desligado
+                Console.WriteLine($"efeito {p[6]}: {p[3]}");
                 break;
             case 0x11:
                 Interlocked.Increment(ref Metricas.GolpesVistos);

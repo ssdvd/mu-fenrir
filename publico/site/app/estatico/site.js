@@ -29,7 +29,7 @@ async function api(caminho, dados) {
 
 /* ---------- páginas ---------- */
 const paginas = [...document.querySelectorAll("[data-pagina]")];
-const aoAbrir = { inicio: abrirInicio, cadastro: abrirCadastro, rankings: () => abrirRanking("nivel"), conta: abrirConta };
+const aoAbrir = { inicio: abrirInicio, cadastro: abrirCadastro, rankings: () => abrirRanking("nivel"), conta: abrirConta, doar: abrirDoar };
 const TITULO = document.title;
 let atual = "";
 
@@ -284,7 +284,7 @@ function formulario(id, enviando, enviar) {
   const limpar = () => form.querySelectorAll("[aria-invalid]").forEach((c) => c.removeAttribute("aria-invalid"));
   const mostrar = form.querySelector("[data-mostrar]");
   const senhas = [...form.querySelectorAll("[type=password]")];
-  mostrar.addEventListener("change", () => senhas.forEach((s) => { s.type = mostrar.checked ? "text" : "password"; }));
+  mostrar?.addEventListener("change", () => senhas.forEach((s) => { s.type = mostrar.checked ? "text" : "password"; }));
   form.addEventListener("reset", () => senhas.forEach((s) => { s.type = "password"; }));
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -332,6 +332,49 @@ formulario("#form-cadastro", "Criando...", async ({ usuario, email, senha, senha
   $("#form-cadastro").hidden = $("#cadastro-aviso").hidden = true;
   $("#cadastro-pronto").hidden = false;
   $("#cadastro-pronto").focus();
+});
+
+/* ---------- doação ---------- */
+let coinsPorReal = 1;
+const SITUACAO = { aguardando: "esperando a equipe", confirmada: "confirmada", recusada: "não encontrada pela equipe" };
+async function abrirDoar() {
+  const aviso = $("#doar-aviso");
+  aviso.hidden = true;
+  try {
+    const d = await api("doacao");
+    coinsPorReal = d.coins_por_real;
+    $("#doar-taxa").textContent = `Cada real vira ${plural(coinsPorReal, "Fenrir Coin", "Fenrir Coins")}.`;
+    $("#pix-chave").textContent = d.chave;
+    $("#pix-nome").textContent = d.nome ? `Em nome de ${d.nome}. Confira antes de pagar.` : "";
+    $("#doar-aberto").hidden = !d.chave;
+    if (!d.chave) { aviso.textContent = "A doação ainda não abriu. Volte em breve."; aviso.hidden = false; }
+    await listarDoacoes();
+  } catch (erro) {
+    aviso.textContent = erro.message;
+    aviso.hidden = false;
+  }
+}
+async function listarDoacoes() {
+  let minhas = [], dentro = true;
+  try { minhas = await api("doacao/minhas"); } catch (erro) { if (erro.status !== 401) throw erro; dentro = false; }
+  $("#form-doar").hidden = !dentro;
+  $("#doar-entrar").hidden = dentro;
+  $("#doar-minhas").hidden = !minhas.length;
+  $("#doacoes").replaceChildren(...minhas.map((m) => el("li", `Nº ${m.id}: R$ ${numero(m.centavos / 100)}, ${SITUACAO[m.situacao]}${m.coins ? `, +${plural(m.coins, "Fenrir Coin", "Fenrir Coins")}` : ""}`)));
+}
+$("#d-reais").addEventListener("input", (ev) => {
+  const reais = Math.floor(Number(ev.target.value));
+  $("#d-ganho").textContent = reais >= 1 ? `Você recebe ${plural(reais * coinsPorReal, "Fenrir Coin", "Fenrir Coins")}.` : "Só reais inteiros.";
+});
+$("#pix-copiar").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("#pix-chave").textContent); $("#pix-copiada").textContent = "Copiada."; }
+  catch { $("#pix-copiada").textContent = "Não deu para copiar. Selecione a chave e copie."; }
+});
+formulario("#form-doar", "Avisando...", async ({ reais }) => {
+  if (!/^\d+$/.test(reais) || reais < 1 || reais > 10000) throw new ErroDeCampo("reais", "Digite um valor inteiro de 1 a 10.000 reais.");
+  const r = await api("doacao", { reais: Number(reais) });
+  await listarDoacoes();
+  return `Aviso nº ${r.numero} enviado. As Fenrir Coins entram quando a equipe confirmar.`;
 });
 
 formulario("#form-entrar", "Entrando...", async ({ usuario, senha }) => {
