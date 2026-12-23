@@ -46,6 +46,9 @@ public class Nucleo
     /// <summary>Recebe a etapa e o progresso de 0 a 1, ou -1 quando não dá para medir.</summary>
     public Action<string, double> Progresso { get; set; } = (_, _) => { };
 
+    /// <summary>Preenchido quando o som não pôde ser baixado. Não impede de jogar; a próxima abertura tenta de novo.</summary>
+    public string AvisoDoSom { get; private set; } = "";
+
     public static bool EhInstalacao(string pasta) => File.Exists(Path.Combine(pasta, ArquivoEstado));
 
     /// <summary>Deixa a pasta igual à versão publicada. Devolve true se o launcher foi trocado e precisa reabrir.</summary>
@@ -124,6 +127,8 @@ public class Nucleo
         AplicarAjustes((Json)m["ajustes"]);
         estado["versao"] = m["versao"];
         GravarEstado(estado);
+        // Por último, com o jogo já pronto: se o som falhar, dá para jogar assim mesmo.
+        BaixarAudio(m, estado, reparar, parar);
         _manifesto = m;
         _conferidoEm = DateTime.UtcNow;
         Progresso("Tudo pronto", 1);
@@ -390,6 +395,199 @@ public class Nucleo
         if (feito != tamanho)
         {
             throw new IOException("o download terminou antes da hora");
+        }
+    }
+
+    /// <summary>Busca sons e músicas dentro do zip do cliente oficial da Webzen, só os trechos que faltam.</summary>
+    private void BaixarAudio(Json m, Json estado, bool reparar, CancellationToken parar)
+    {
+        AvisoDoSom = "";
+        if (!m.TryGetValue("audio", out var a) || (!reparar && estado.TryGetValue("audio", out var feito) && (string)feito == (string)((Json)a)["sha256"]))
+        {
+            return;
+        }
+
+        // Enquanto baixa, o som não conta como instalado: se falhar, a próxima abertura confere de novo.
+        var audio = (Json)a;
+        estado.Remove("audio");
+        GravarEstado(estado);
+        try
+        {
+            var lista = Path.Combine(Pasta, "baixados", "audio.json");
+            Baixar(new Uri(new Uri(_origem), (string)audio["origem"]).AbsoluteUri, lista, (string)audio["sha256"], Convert.ToInt64(audio["tamanho"]), "Atualizando lista de sons", parar);
+            var fonte = _json.Deserialize<Json>(File.ReadAllText(lista));
+            Progresso("Conferindo sons e músicas", -1);
+            var faltam = ((System.Collections.IEnumerable)fonte["arquivos"]).Cast<System.Collections.IEnumerable>().Select(x => new Trecho(x.Cast<object>().ToArray(), Dentro))
+                .Where(t => !File.Exists(t.Destino) || new FileInfo(t.Destino).Length != t.Tamanho || Sha(t.Destino) != t.Sha256).OrderBy(t => t.Inicio).ToList();
+            if (new DriveInfo(Path.GetPathRoot(Pasta)!).AvailableFreeSpace < faltam.Sum(t => t.Tamanho) + 50_000_000)
+            {
+                throw new IOException("falta espaço em disco para os sons");
+            }
+
+            long total = faltam.Sum(t => t.Fim - t.Inicio), antes = total;
+            for (var falhas = 0; faltam.Count > 0;)
+            {
+                try
+                {
+                    BaixarTrechos((string)fonte["url"], Convert.ToInt64(fonte["tamanho"]), faltam, total, parar);
+                }
+                catch (Exception e) when (e is WebException or IOException && !parar.IsCancellationRequested)
+                {
+                    // Cada arquivo pronto sai da lista, então a nova tentativa continua de onde parou.
+                    var resta = faltam.Sum(t => t.Fim - t.Inicio);
+                    falhas = resta < antes ? 1 : falhas + 1;
+                    antes = resta;
+                    if (falhas == 3)
+                    {
+                        throw;
+                    }
+
+                    parar.WaitHandle.WaitOne(TimeSpan.FromSeconds(2 * falhas));
+                    parar.ThrowIfCancellationRequested();
+                }
+            }
+
+            estado["audio"] = audio["sha256"];
+            GravarEstado(estado);
+        }
+        catch (Exception e) when (e is Aviso or WebException or IOException or InvalidDataException or UnauthorizedAccessException && !parar.IsCancellationRequested)
+        {
+            AvisoDoSom = "Parte dos sons não baixou agora. Dá para jogar assim; tento de novo na próxima vez.";
+            Progresso(AvisoDoSom, -1);
+        }
+    }
+
+    /// <summary>Baixa em um pedido os arquivos vizinhos do começo da lista e tira dela cada um que ficou pronto.</summary>
+    private void BaixarTrechos(string url, long tamanhoDoZip, List<Trecho> faltam, long total, CancellationToken parar)
+    {
+        var juntos = 1;
+        while (juntos < faltam.Count && faltam[juntos].Inicio - faltam[juntos - 1].Fim <= 256 * 1024)
+        {
+            juntos++;
+        }
+
+        var pedido = (HttpWebRequest)WebRequest.Create(url);
+        pedido.UserAgent = "MU-Fenrir";
+        pedido.ReadWriteTimeout = pedido.Timeout = 20_000;
+        pedido.AddRange(faltam[0].Inicio, faltam[juntos - 1].Fim - 1);
+        using var resposta = (HttpWebResponse)pedido.GetResponse();
+        if (resposta.StatusCode != HttpStatusCode.PartialContent || !(resposta.Headers["Content-Range"] ?? "").EndsWith("/" + tamanhoDoZip))
+        {
+            pedido.Abort();
+            throw new IOException("o arquivo da Webzen mudou");
+        }
+
+        var concluido = false;
+        try
+        {
+            using var rede = new BufferedStream(resposta.GetResponseStream(), 1 << 16);
+            var posicao = faltam[0].Inicio;
+            var relogio = Stopwatch.StartNew();
+            for (; juntos > 0; juntos--)
+            {
+                var t = faltam[0];
+                Pular(rede, t.Inicio - posicao, parar);
+                var bruto = new byte[t.Fim - t.Inicio];
+                for (int feito = 0, n; feito < bruto.Length; feito += n)
+                {
+                    parar.ThrowIfCancellationRequested();
+                    if ((n = rede.Read(bruto, feito, Math.Min(bruto.Length - feito, 1 << 16))) == 0)
+                    {
+                        throw new IOException("a conexão terminou antes da hora");
+                    }
+
+                    if (relogio.ElapsedMilliseconds > 150)
+                    {
+                        relogio.Restart();
+                        var baixado = total - faltam.Sum(f => f.Fim - f.Inicio) + feito;
+                        Progresso($"Baixando sons e músicas: {baixado / 1e6:0} de {total / 1e6:0} MB", (double)baixado / total);
+                    }
+                }
+
+                posicao = t.Fim;
+                t.Gravar(bruto);
+                faltam.RemoveAt(0);
+            }
+
+            concluido = true;
+        }
+        finally
+        {
+            if (!concluido)
+            {
+                pedido.Abort(); // sem isso o .NET leria o resto da resposta antes de fechar
+            }
+        }
+    }
+
+    private static void Pular(Stream s, long quanto, CancellationToken parar)
+    {
+        var bloco = new byte[1 << 16];
+        for (int n; quanto > 0; quanto -= n)
+        {
+            parar.ThrowIfCancellationRequested();
+            if ((n = s.Read(bloco, 0, (int)Math.Min(bloco.Length, quanto))) == 0)
+            {
+                throw new IOException("a conexão terminou antes da hora");
+            }
+        }
+    }
+
+    /// <summary>Um áudio dentro do zip, do cabeçalho dele até o do próximo arquivo.</summary>
+    private sealed class Trecho
+    {
+        private readonly int _compactado;
+
+        public Trecho(object[] campos, Func<string, string> dentro)
+        {
+            var nome = (string)campos[0];
+            Destino = dentro(nome);
+            var permitido = new[] { "Data/Sound/", "Data/Music/" }.Any(p => Destino.StartsWith(dentro(p), StringComparison.OrdinalIgnoreCase))
+                && new[] { ".wav", ".mp3", ".ogg" }.Contains(Path.GetExtension(Destino).ToLowerInvariant());
+            Inicio = Convert.ToInt64(campos[1]);
+            Fim = Convert.ToInt64(campos[2]);
+            _compactado = Convert.ToInt32(campos[3]);
+            Tamanho = Convert.ToInt32(campos[4]);
+            Sha256 = (string)campos[5];
+            if (!permitido || Fim - Inicio is < 30 or > 50_000_000 || Tamanho is < 0 or > 50_000_000)
+            {
+                throw new InvalidDataException("a lista de sons tem um arquivo inesperado: " + nome);
+            }
+        }
+
+        public string Destino { get; }
+
+        public long Inicio { get; }
+
+        public long Fim { get; }
+
+        public int Tamanho { get; }
+
+        public string Sha256 { get; }
+
+        /// <summary>Descompacta, confere e só então põe no lugar.</summary>
+        public void Gravar(byte[] bruto)
+        {
+            // Cabeçalho do zip: 30 bytes, com o tamanho do nome e do campo extra nos quatro últimos.
+            var dados = 30 + BitConverter.ToUInt16(bruto, 26) + BitConverter.ToUInt16(bruto, 28);
+            var pronto = new byte[Tamanho];
+            if (BitConverter.ToUInt32(bruto, 0) != 0x04034B50 || dados + _compactado > bruto.Length)
+            {
+                throw new InvalidDataException("o arquivo da Webzen não confere com a lista");
+            }
+
+            using (var solto = new DeflateStream(new MemoryStream(bruto, dados, _compactado), CompressionMode.Decompress))
+            {
+                if (!LerTudo(solto, pronto, Tamanho) || solto.ReadByte() != -1 || Hex(new MemoryStream(pronto)) != Sha256)
+                {
+                    throw new InvalidDataException("um som chegou diferente do esperado");
+                }
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(Destino)!);
+            File.WriteAllBytes(Destino + ".novo", pronto);
+            File.Delete(Destino);
+            File.Move(Destino + ".novo", Destino);
         }
     }
 

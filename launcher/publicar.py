@@ -65,6 +65,7 @@ def main() -> None:
         "pacotes": pacotes,
         "exe": {"arquivo": "Main.exe", "posicao": posicao, "sha256_original": sha(exe), "sha256": sha(novo)},
         "arquivos": [{"destino": d, "origem": o, **arquivo(PUBLICO.parent / o)} for d, o in FONTES["arquivos"].items()],
+        "audio": {"origem": "atualizacao/audio.json", **arquivo(PUBLICO / "audio.json")},
         "ajustes": FONTES["ajustes"],
         "launcher": {"origem": "atualizacao/MU-Fenrir.exe", "versao": FONTES["launcher_versao"], **arquivo(PUBLICO / "MU-Fenrir.exe")},
     }, ensure_ascii=False, separators=(",", ":")).encode()
