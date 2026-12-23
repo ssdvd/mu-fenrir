@@ -22,7 +22,7 @@ Em um spot da Arena, com 3.000 mortes por hora (suposição: 5 monstros a cada 6
 
 **Guardião:** 0,1% por morte, só em Land of Trials, de monstro do nível 75 para cima. Não mudou.
 
-**Harmonia:** vem do refino da Gemstone, que cai só nos mapas de Kanturu (0,2%). O Moonstone Pendant, que abre o evento onde fica a Elphis, cai em Kanturu Ruins e Relics (0,1%).
+**Harmonia:** vem do refino da Gemstone, que cai só nos mapas de Kanturu (0,2%). Quem refina é a Elphis, no mapa do evento de Kanturu. Lutar no evento exige o Moonstone Pendant, que cai em Kanturu Ruins e Relics (0,1%). Depois que alguém vence, a torre fica 23 horas aberta do nível 350 em diante, sem pendente.
 
 ## Por que quase não caía
 

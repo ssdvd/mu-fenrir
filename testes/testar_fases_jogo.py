@@ -36,8 +36,12 @@ def docker(*args):
 
 def bot(modo, conta, *passos):
     ip = docker("inspect", "-f", '{{(index .NetworkSettings.Networks "' + REDE[1] + '").IPAddress}}', JOGO)
-    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, BOT, ip, "45902", modo, conta, SENHA, conta, *passos],
-                       capture_output=True, text=True, encoding="utf-8", timeout=180)
+    for _ in range(15):
+        r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, BOT, ip, "45902", modo, conta, SENHA, conta, *passos],
+                           capture_output=True, text=True, encoding="utf-8", timeout=180)
+        if "login recusado (3)" not in r.stderr:  # 3: a saída anterior ainda não acabou de salvar
+            break
+        time.sleep(2)
     assert r.returncode == 0, r.stderr[-600:]
     time.sleep(1)  # o jogo salva o personagem ao sair
     return r.stdout.strip()
@@ -128,11 +132,15 @@ bot("comandos", ZE)
 guardados = sql(DO_ZE)
 assert int(guardados.split()[0]) >= 8, guardados  # os 8 daqui e os que o personagem ganha ao nascer
 
-# 2. Drops, caixas e máquina na fase 1. Só aqui a chance dos itens de Kanturu e das joias sobe, para aparecerem em poucas mortes,
-#    e a torre de Kanturu fica aberta, como depois de vencerem o evento.
-sql("""update config."DropItemGroup" set "Chance" = 0.5 where "Id"::text like 'fa5e0001-%' or "Id"::text like 'fa5e0002-%';
-update config."PlugInConfiguration" set "CustomConfiguration" = regexp_replace("CustomConfiguration", '"TowerOpenUntilUtc": *(null|"[^"]*")',
-  '"TowerOpenUntilUtc": "' || to_char(now() at time zone 'utc' + interval '2 hours', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') || '"') where "TypeId" = 'a8f3c2d1-9e74-4ecb-8963-08a3697278c4'""")
+def torre_de_kanturu(ate):
+    """Vencer o evento abre a torre por 23 horas. Aqui se grava direto até quando ela fica aberta; vale na próxima subida do jogo."""
+    sql(f"""update config."PlugInConfiguration" set "CustomConfiguration" = regexp_replace("CustomConfiguration", '"TowerOpenUntilUtc": *(null|"[^"]*")',
+      '"TowerOpenUntilUtc": ' || {ate}) where "TypeId" = 'a8f3c2d1-9e74-4ecb-8963-08a3697278c4'""")
+
+
+# 2. Drops, caixas e máquina na fase 1. Só aqui a chance dos itens de Kanturu e das joias sobe, para aparecerem em poucas mortes.
+sql("""update config."DropItemGroup" set "Chance" = 0.5 where "Id"::text like 'fa5e0001-%' or "Id"::text like 'fa5e0002-%'""")
+torre_de_kanturu("'null'")
 reiniciar(JOGO)
 matar = [p for _ in range(5) for p in (*["dizer:/createmonster 361"] * 3, "dizer:/createmonster 354", "dizer:/killall", "esperar:4000")]
 lugar(GM, 0, 134, 78)  # fora da cidade: na zona segura monstro não nasce
@@ -186,23 +194,17 @@ saida = bot("itens", GM, "falar:238:3", "por:12:0", "por:32:1", "por:52:2", "mis
 assert sorted(no_inventario(GM)) == materiais, (no_inventario(GM), saida)
 print("ok máquina, Fenrir: recusada na fase 1, sem perder os materiais")
 
-# Da Gemstone à Joia da Harmonia: sem o pendente a torre não abre; com ele, a Elphis refina.
+# O evento de Kanturu só deixa entrar com o Moonstone Pendant.
 sql(f"""update data."StatAttribute" s set "Value" = 380 from config."AttributeDefinition" a, data."Character" c where a."Id" = s."DefinitionId" and c."Id" = s."CharacterId"
   and c."Name" = '{GM}' and a."Designation" = 'Level'""")
 lugar(GM, 38, 141, 189)
 encher(GM, (12, 14, 41, 0, 1))
-assert "mapa: 39" not in bot("itens", GM, "falar:367:0", "kanturu", "esperar:2000"), "entrou na torre sem o pendente"
-harmonia = []
-for _ in range(6):  # o refino dá certo em 80% das vezes
-    lugar(GM, 38, 141, 189)
-    encher(GM, (9, 13, 38, 0, 200), (12, 14, 41, 0, 1))
-    saida = bot("itens", GM, "falar:367:0", "kanturu", "esperar:3000", "dizer:/teleport 77 175", "esperar:1500", "falar:368:6", "por:12:0", "misturar:33", "esperar:700")
-    assert "mapa: 39" in saida and "mistura: " in saida, saida
-    harmonia = [i for i in no_inventario(GM) if i[0] == "14-42"]
-    if harmonia:
-        break
-assert harmonia, saida
-print("ok Kanturu: a torre só abre com o Moonstone Pendant, e a Elphis transforma a Gemstone em Joia da Harmonia")
+sem = bot("itens", GM, "dizer:/startkanturu", "esperar:4000", "falar:367:0", "kanturu", "esperar:2000")
+lugar(GM, 38, 141, 189)
+encher(GM, (9, 13, 38, 0, 200), (12, 14, 41, 0, 1))
+com = bot("itens", GM, "falar:367:0", "kanturu", "esperar:3000")
+assert "mapa: 39" not in sem and "mapa: 39" in com, (sem, com)
+print("ok evento de Kanturu: recusa sem o Moonstone Pendant e deixa entrar com ele")
 
 # 3. /fase.
 assert "Fase atual: 1 " in bot("comandos", GM, "/fase")
@@ -227,5 +229,21 @@ assert sql(ESTADO) == antes, "a fase 1 não voltou igual ao que era"
 print("ok /fase 1: volta igual ao que era; valor inválido e jogador comum não mudam nada")
 bot("comandos", ZE)
 assert sql(DO_ZE) == guardados, "itens guardados mudaram"
+
+# 4. Da Gemstone à Joia da Harmonia, na fase 1: com o evento vencido, a torre abre (sem pedir o pendente) e a Elphis refina.
+torre_de_kanturu("""'"' || to_char(now() at time zone 'utc' + interval '2 hours', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') || '"'""")
+reiniciar(JOGO)
+harmonia = []
+for _ in range(6):  # o refino dá certo em 80% das vezes
+    lugar(GM, 38, 141, 189)
+    encher(GM, (12, 14, 41, 0, 1))
+    saida = bot("itens", GM, "falar:367:0", "kanturu", "esperar:3000", "dizer:/teleport 77 175", "esperar:1500", "falar:368:6", "por:12:0", "misturar:33", "esperar:700")
+    assert "mapa: 39" in saida and "mistura: " in saida, saida
+    harmonia = [i for i in no_inventario(GM) if i[0] == "14-42"]
+    if harmonia:
+        break
+torre_de_kanturu("'null'")
+assert harmonia, saida
+print("ok Elphis: transforma a Gemstone em Joia da Harmonia")
 print("ok os itens guardados no inventário e no baú, até os bloqueados, continuam iguais")
 print("TUDO OK")
