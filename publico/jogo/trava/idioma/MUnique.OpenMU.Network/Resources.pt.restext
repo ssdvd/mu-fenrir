@@ -1,0 +1,8 @@
+IpResolverType_Auto_Name=Automático
+IpResolverType_Auto_Description=O IP é detectado automaticamente considerando o ambiente. Nenhum parâmetro necessário.
+IpResolverType_Public_Name=Público
+IpResolverType_Public_Description=O IP é detectado consultando um serviço externo (https://www.ipify.org/) sobre o próprio IP. Nenhum parâmetro necessário. Use quando o OpenMU estiver rodando em um servidor e precisar ser acessível pela internet. É necessário abrir no firewall as portas dos servidores de jogo, de conexão e de chat.
+IpResolverType_Local_Description=O IP é detectado consultando o DNS sobre o IP do próprio nome de host. O primeiro IP é usado. Nenhum parâmetro necessário. Use se quiser usar o servidor dentro de uma rede local, por exemplo, em casa.
+IpResolverType_Loopback_Description=O IP é resolvido como '127.127.127.127'. Nenhum parâmetro necessário. Use se quiser usar o servidor e o cliente apenas no seu próprio computador, por exemplo, durante o desenvolvimento.
+IpResolverType_Custom_Name=Personalizado
+IpResolverType_Custom_Description=O IP ou um nome de host pode ser definido manualmente. Use se as outras opções não funcionarem para você.

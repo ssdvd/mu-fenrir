@@ -1,0 +1,10 @@
+<!-- Compila o idioma.csproj uma vez para cada pasta de biblioteca, em um processo só. -->
+<Project DefaultTargets="Build">
+  <Target Name="Build">
+    <ItemGroup>
+      <Pasta Include="$([System.IO.Directory]::GetDirectories('$(MSBuildProjectDirectory)', 'MUnique.OpenMU.*'))" />
+    </ItemGroup>
+    <MSBuild Projects="idioma.csproj" Targets="Restore" Properties="Biblioteca=restauro" />
+    <MSBuild Projects="idioma.csproj" Properties="Configuration=Release;OutDir=/saida-idioma/;Biblioteca=%(Pasta.Filename)%(Pasta.Extension)" />
+  </Target>
+</Project>

@@ -24,6 +24,7 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 - **Fechar o cadastro:** `SITE_CADASTRO_ABERTO=0` no Coolify e redeploy.
 - **Virar game master:** crie a conta no site, entre no jogo, crie o personagem, saia e mude o estado da conta e do personagem no painel.
 - **Se criar um usuário próprio no painel**, o OpenMU desativa a chave do site; reinicie o serviço `mu-online-backup` para religar.
+- **Idioma do painel:** português quando o navegador está em português; dá para trocar no seletor do menu. Os textos ficam em `publico/jogo/trava/idioma`, uma pasta por biblioteca do OpenMU, um arquivo `chave=texto` por grupo; o que faltar sai em inglês. A versão do PC (`docker-compose.yml`) usa a imagem original, sem essa tradução.
 - **Variáveis no Coolify:** `DB_ADMIN_PW`, `OPENMU_ADMIN_USER`, `OPENMU_ADMIN_PASSWORD`, `IP_PUBLICO`, `SITE_DB_PW`, `SITE_CHAVE_API`, `SITE_SEGREDO_SESSAO`, `SITE_CADASTRO_ABERTO`.
 - **Ensaiar antes de publicar:** `bash testes/ensaio-publico.sh subir`, depois `testar` e `descer`. O CI faz o mesmo e, na `main`, publica no Coolify.
 

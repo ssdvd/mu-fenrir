@@ -1,13 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Só o satélite "pt" interessa: ele troca o português que vem na imagem do OpenMU. O nome e a versão têm de ser os do original. -->
+  <!-- Um satélite "pt" por biblioteca do OpenMU: cada pasta tem o nome da biblioteca que ela traduz. O nome e a versão têm de ser os do original.
+       Compilar uma pasta: dotnet build -p:Biblioteca=MUnique.OpenMU.GameLogic -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <AssemblyName>MUnique.OpenMU.GameLogic</AssemblyName>
+    <AssemblyName>$(Biblioteca)</AssemblyName>
     <AssemblyVersion>0.10.1.0</AssemblyVersion>
+    <IntermediateOutputPath>obj/$(Biblioteca)/</IntermediateOutputPath>
     <EnableDefaultItems>false</EnableDefaultItems>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="*.pt.restext" Culture="pt" WithCulture="true" Type="Resx"
-                      LogicalName="MUnique.OpenMU.GameLogic.Properties.%(Filename).resources" />
+    <EmbeddedResource Include="$(Biblioteca)/*.pt.restext" Culture="pt" WithCulture="true" Type="Resx"
+                      LogicalName="$(Biblioteca).Properties.%(Filename).resources" />
   </ItemGroup>
 </Project>
