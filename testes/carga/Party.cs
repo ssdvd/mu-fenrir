@@ -3,6 +3,7 @@
 // Mostra um JSON com o tamanho da party, o Zen que caiu, o que foi pego do chão e em quantas vezes.
 using System.Collections.Concurrent;
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using MUnique.OpenMU.Network.Packets.ClientToServer;
 
@@ -10,6 +11,7 @@ sealed partial class Bot
 {
     private readonly ConcurrentDictionary<ushort, (byte X, byte Y)> _lugares = new();
     private readonly ConcurrentDictionary<ushort, (byte X, byte Y, uint Zen)> _zenNoChao = new();
+    private readonly ConcurrentDictionary<string, ushort> _vistos = new(); // o número de cada personagem na tela deste
     private bool _party;
     private int _membros, _vezes;
     private long _caiu, _pego;
@@ -28,7 +30,7 @@ sealed partial class Bot
         var (forte, pega) = (bots[0], bots[^1]);
         foreach (var outro in solo ? [] : bots[1..])
         {
-            await forte._conexao!.SendPartyInviteRequestAsync(outro._id);
+            await forte._conexao!.SendPartyInviteRequestAsync(forte._vistos[outro._nome]);
             await Task.Delay(1000);
         }
 
@@ -66,6 +68,9 @@ sealed partial class Bot
     {
         switch (codigo)
         {
+            case 0x12 when longo && p.Length >= 26:
+                _vistos[Encoding.ASCII.GetString(p, 16, 10).TrimEnd('\0')] = (ushort)(BitConverter.ToUInt16(p, 4) & 0x7FFF);
+                break;
             case 0x13 when longo:
                 for (int i = 0, pos = 5; i < p[4] && pos + 10 <= p.Length; i++, pos += 10 + p[pos + 9])
                 {
@@ -82,10 +87,10 @@ sealed partial class Bot
                 _zenNoChao[BitConverter.ToUInt16(p, 4)] = (p[6], p[7], zen);
                 Interlocked.Add(ref _caiu, zen);
                 break;
-            case 0x21 when longo: // saiu do chão
+            case 0x21 when longo: // saiu do chão: o que estava longe venceu, o que estava perto foi pego
                 for (int i = 0, pos = 5; i < p[4] && pos + 2 <= p.Length; i++, pos += 2)
                 {
-                    if (_zenNoChao.TryRemove((ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1]), out var z))
+                    if (_zenNoChao.TryRemove((ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1]), out var z) && Perto(z.X, z.Y))
                     {
                         Interlocked.Add(ref _pego, z.Zen);
                         Interlocked.Increment(ref _vezes);
