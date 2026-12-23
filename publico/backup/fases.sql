@@ -228,8 +228,37 @@ begin
   end loop;
 end $$;
 
+-- Itens que caem de qualquer monstro, mas só em alguns mapas. O grupo fica no mapa e não no monstro, então o mesmo monstro em outro mapa não dá o item.
+create or replace function fases.drops_por_mapa() returns void language plpgsql as $$
+declare v jsonb; v_item uuid; v_grupo uuid; v_grupos uuid[] := '{}'; v_mapas int[];
+begin
+  for v in select jsonb_array_elements(dados->'drops-por-mapa') from fases.lista loop
+    select "Id" into strict v_item from config."ItemDefinition" where "Group" || '-' || "Number" = split_part(v->>'item', ' ', 1);
+    select array_agg(split_part(m, ' ', 1)::int) into v_mapas from jsonb_array_elements_text(v->'mapas') m;
+    if exists (select from unnest(v_mapas) n where not exists (select from config."GameMapDefinition" where "Number" = n)) then
+      raise exception 'fases.json: mapa que não existe em %', v;
+    end if;
+    v_grupo := ('fa5e0001' || substr(md5(v->>'item'), 9))::uuid;
+    v_grupos := v_grupos || v_grupo;
+    insert into config."DropItemGroup" ("Id", "GameConfigurationId", "Description", "Chance", "ItemLevel", "ItemType")
+      select v_grupo, "Id", split_part(v->>'item', ' ', 2) || ' (só em alguns mapas, ver fases.json)', (v->>'chance')::float8, 0, 0 from config."GameConfiguration"
+      on conflict ("Id") do update set "Chance" = excluded."Chance", "Description" = excluded."Description";
+    insert into config."DropItemGroupItemDefinition" ("DropItemGroupId", "ItemDefinitionId") values (v_grupo, v_item) on conflict do nothing;
+    delete from config."GameMapDefinitionDropItemGroup" x using config."GameMapDefinition" m
+      where m."Id" = x."GameMapDefinitionId" and x."DropItemGroupId" = v_grupo and m."Number" <> all (v_mapas);
+    insert into config."GameMapDefinitionDropItemGroup" ("GameMapDefinitionId", "DropItemGroupId")
+      select "Id", v_grupo from config."GameMapDefinition" where "Number" = any (v_mapas) on conflict do nothing;
+    -- O OpenMU não dá item de nível maior que o do monstro, e a Gemstone é de nível 150. Zero é "sem nível": o preço dela é fixo e não muda.
+    update config."ItemDefinition" set "DropLevel" = 0 where "Id" = v_item and "DropLevel" <> 0 and not "DropsFromMonsters";
+  end loop;
+  delete from config."GameMapDefinitionDropItemGroup" where "DropItemGroupId"::text like 'fa5e0001-%' and "DropItemGroupId" <> all (v_grupos);
+  delete from config."DropItemGroupItemDefinition" where "DropItemGroupId"::text like 'fa5e0001-%' and "DropItemGroupId" <> all (v_grupos);
+  delete from config."DropItemGroup" where "Id"::text like 'fa5e0001-%' and "Id" <> all (v_grupos);
+end $$;
+
 \set lista `cat /usr/local/share/fases.json`
 select fases.ler(:'lista'::jsonb) \g /dev/null
 select fases.limitar_excelentes() \g /dev/null
+select fases.drops_por_mapa() \g /dev/null
 select fases.aplicar() as fase \gset
 \echo :fase

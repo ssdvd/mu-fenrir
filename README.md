@@ -32,12 +32,13 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 - **Entregar Fenrir Coins:** no jogo, com um personagem game master: `/coins personagem quantidade motivo` (negativo corrige um engano), `/coinsmapa quantidade motivo` para todos os jogadores do seu mapa e `/coinsregistro [personagem]` para ver as 10 últimas entregas.
 - **Fases de itens:** o jogo só gera os itens da fase atual e das anteriores, em drops, chefes, eventos, caixas, Chaos Machine, lojas de NPC e missões. A loja de cash não segue as fases. As listas ficam em `publico/backup/fases.json`: mudar um item de fase é mover a linha dele, e vale depois de publicar e reiniciar o jogo. Para mudar a fase, use `/fase 2` no jogo (só a equipe) e reinicie o `mu-online` no Coolify; `/fase` sozinho mostra a atual, que fica em `fases.estado`, no banco. Voltar é igual a avançar. Caixa ou chefe que daria item bloqueado dá o liberado mais parecido. Quem já tem um item bloqueado continua com ele. O `/item` não olha a fase. As regras estão em `publico/backup/fases.sql`.
 - **Limite de opções excelentes:** 2 por item e 3 em anéis e pendentes, também no `fases.json`. Vale para o que o jogo gera; o `/item` e o `personagens-admin.sql` não obedecem.
+- **Gemstone:** cai de qualquer monstro dos mapas de Kanturu (37, 38 e 39) e de nenhum outro, com 0,2% por item sorteado, cerca de uma a cada 500 mortes. A chance e os mapas ficam em `drops-por-mapa`, no `fases.json`. Quem refina a pedra é a Elphis, que fica no mapa do evento de Kanturu.
 - **Virar game master:** a conta de jogo `admin`, criada no painel, nasce GM, e os personagens dela também. Para outra conta, mude no painel o estado da conta e do personagem, com ela fora do jogo.
 - **Personagens completos da equipe:** `publico/ferramentas/personagens-admin.sql`.
 - **Se criar um usuário próprio no painel**, o OpenMU desativa a chave do site; reinicie o serviço `mu-online-backup` para religar.
 - **Idioma do painel:** português quando o navegador está em português; dá para trocar no seletor do menu. Os textos ficam em `publico/jogo/trava/idioma`, uma pasta por biblioteca do OpenMU, um arquivo `chave=texto` por grupo; o que faltar sai em inglês. A versão do PC (`docker-compose.yml`) usa a imagem original, sem essa tradução.
 - **Variáveis no Coolify:** `DB_ADMIN_PW`, `OPENMU_ADMIN_USER`, `OPENMU_ADMIN_PASSWORD`, `IP_PUBLICO`, `SITE_DB_PW`, `SITE_CHAVE_API`, `SITE_SEGREDO_SESSAO`, `SITE_CADASTRO_ABERTO`.
-- **Ensaiar antes de publicar:** `bash testes/ensaio-publico.sh subir`, depois `testar` e `descer`. O CI faz o mesmo e, na `main`, publica no Coolify.
+- **Ensaiar antes de publicar:** `bash testes/ensaio-publico.sh subir`, depois `testar` e `descer`. Com outro ensaio no ar, defina `PROJETO_ENSAIO`, `IP_ENSAIO`, `PORTA_ENSAIO` e `PORTA_ENSAIO_PAINEL`. O CI faz o mesmo e, na `main`, publica no Coolify.
 
 ### Launcher e trava de versão
 

@@ -177,6 +177,32 @@ async Task TestarFase(int fase)
         Confere(deuEquipamento || especial || semDropNaUltima.Contains(monstro.Number), $"fase {fase}: {nome} parou de dar equipamento");
     }
 
+    // O que cai só em alguns mapas: o mesmo monstro, levado a todos os mapas, só dá o item nos da lista.
+    foreach (var regra in lista.GetProperty("drops-por-mapa").EnumerateArray())
+    {
+        var item = regra.GetProperty("item").GetString()!;
+        var mapas = regra.GetProperty("mapas").EnumerateArray().Select(m => short.Parse(m.GetString()!.Split(' ')[0])).ToHashSet();
+        bool EhOItem(Item? i) => i is not null && $"{i.Definition!.Group}-{i.Definition.Number}" == item.Split(' ')[0];
+        foreach (var mapa in config.Maps)
+        {
+            foreach (var monstro in monstros.Where(m => m.ObjectKind == NpcObjectKind.Monster && (m.Number is 2 or 350 or 361 || mapasDoMonstro[m.Number].Contains(mapa))))
+            {
+                var caiu = gerador.GruposDe(monstro, mapa).Except(monstro.DropItemGroups).Any(g => Enumerable.Range(0, 20).Any(_ => EhOItem(gerador.Sortear(monstro, g))));
+                Confere(caiu == (mapas.Contains(mapa.Number) && faseDoItem[item.Split(' ')[0]] <= fase),
+                    $"fase {fase}: {item} {(caiu ? "cai" : "não cai")} de {monstro.Designation.ValueInNeutralLanguage} no mapa {mapa.Number} {mapa.Name.ValueInNeutralLanguage}");
+            }
+        }
+
+        if (fase == 1)
+        {
+            const int Mortes = 200_000;
+            var (caca, onde) = (monstros.Single(m => m.Number == 354), config.Maps.First(m => mapas.Contains(m.Number)));
+            var total = Enumerable.Range(0, Mortes).Sum(_ => gerador.Matar(caca, onde).Count(EhOItem));
+            Confere(total > 0, $"{item} não caiu em {Mortes} mortes");
+            Console.WriteLine($"   {item} em {onde.Name.ValueInNeutralLanguage}: {total} em {Mortes} mortes, uma a cada {Mortes / Math.Max(total, 1)}");
+        }
+    }
+
     // Caixas, com os grupos de cada nível juntos (como ao abrir) e cada um por si.
     var caixas = 0;
     foreach (var caixa in config.Items.Where(i => i.DropItems.Count > 0))
