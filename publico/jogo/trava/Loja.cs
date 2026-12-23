@@ -3,9 +3,11 @@
 // efeito mudar aqui, mude o texto lá.
 namespace Fenrir.Trava;
 
+using System.Buffers.Binary;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel;
@@ -16,12 +18,17 @@ using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.CashShop;
 using MUnique.OpenMU.GameLogic.NPC;
+using MUnique.OpenMU.GameLogic.PlayerActions.CashShop;
 using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views.CashShop;
 using MUnique.OpenMU.GameLogic.Views.Character;
 using MUnique.OpenMU.GameLogic.Views.Inventory;
+using MUnique.OpenMU.GameServer;
+using MUnique.OpenMU.GameServer.MessageHandler;
 using MUnique.OpenMU.GameServer.RemoteView;
+using MUnique.OpenMU.Network;
+using MUnique.OpenMU.Network.PlugIns;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 using Npgsql;
@@ -410,6 +417,48 @@ public class EntregaDoGrupo13() : EntregaDaLoja(13);
 [Display(Name = "Loja: entrega do grupo 14", Description = "Pergaminhos, poções, caixas e W Coin da loja.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410004")]
 public class EntregaDoGrupo14() : EntregaDaLoja(14);
+
+/// <summary>
+/// O cliente (MuMain 1.51) usa o protocolo 0.11 do OpenMU, em que o pedido de presente tem um número a mais antes do item. O servidor
+/// 0.10.1 lia o nome fora do lugar e respondia que o jogador não existe. Ao atualizar o OpenMU, confira se ainda é necessário.
+/// </summary>
+[PlugIn]
+[Display(Name = "Loja: presente do cliente novo", Description = "Lê o pedido de presente no formato que o cliente manda.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410009")]
+[BelongsToGroup(0xD2)]
+[MinimumClient(106, 3, ClientLanguage.English)]
+public class PresenteDoClienteNovo : ISubPacketHandlerPlugIn
+{
+    private const int TamanhoNovo = 238;
+
+    private readonly CashShopActions _acoes = new();
+
+    public bool IsEncryptionExpected => false;
+
+    public byte Key => 0x04;
+
+    public async ValueTask HandlePacketAsync(Player player, Memory<byte> packet)
+    {
+        var aMais = packet.Length >= TamanhoNovo ? 4 : 0;
+        if (packet.Length < TamanhoNovo - 4)
+        {
+            return;
+        }
+
+        CashShopCoinType? moeda = Numero(18 + aMais) switch
+        {
+            508 => CashShopCoinType.WCoinC,
+            509 => CashShopCoinType.WCoinP,
+            0 => CashShopCoinType.GoblinPoints,
+            _ => null,
+        };
+        await this._acoes.GiftAsync(player, Numero(4), Numero(12), moeda, Texto(23 + aMais, 11), Texto(34 + aMais, 200)).ConfigureAwait(false);
+
+        int Numero(int onde) => BinaryPrimitives.ReadInt32LittleEndian(packet.Span[onde..]);
+
+        string Texto(int onde, int tamanho) => packet.Slice(onde, tamanho).ToArray().ExtractString(0, tamanho, Encoding.UTF8);
+    }
+}
 
 /// <summary>Regras de compra das abas Enviar (série 6000) e Converter (série 7000) do loja.json.</summary>
 [PlugIn]

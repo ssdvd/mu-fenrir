@@ -141,6 +141,7 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
     private readonly TaskCompletionSource _comandos = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly List<string> _recebidos = [];
     private readonly List<(uint Indice, uint Sequencia, uint Opcao)> _guardados = [];
+    private (byte Tipo, TaskCompletionSource Chegou) _resposta = (0, new());
     private Connection? _conexao;
     private ushort _id;
     private int _personagens;
@@ -249,8 +250,7 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
         }
 
         await Task.Delay(3000); // os efeitos da loja voltam 2 segundos depois da entrada
-        await _conexao!.SendCashShopOpenStateAsync(false);
-        await Task.Delay(300);
+        await RespostaDaLojaAsync(0x02, () => _conexao!.SendCashShopOpenStateAsync(false));
         foreach (var acao in acoes)
         {
             var c = acao.Split(':');
@@ -258,34 +258,41 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
             switch (c[0])
             {
                 case "saldo":
-                    await _conexao!.SendCashShopPointInfoRequestAsync();
+                    await RespostaDaLojaAsync(0x01, () => _conexao!.SendCashShopPointInfoRequestAsync());
                     break;
                 case "comprar":
-                    await _conexao!.SendCashShopItemBuyRequestAsync(uint.Parse(c[1]), 0, uint.Parse(c[2]), 0, uint.Parse(c[3]), 0);
+                    await RespostaDaLojaAsync(0x03, () => _conexao!.SendCashShopItemBuyRequestAsync(uint.Parse(c[1]), 0, uint.Parse(c[2]), 0, uint.Parse(c[3]), 0));
                     break;
                 case "presente":
-                    await _conexao!.SendCashShopItemGiftRequestAsync(uint.Parse(c[1]), 0, 0, 0, uint.Parse(c[2]), 0, c[3], "teste");
+                    // No formato do cliente, que tem 4 bytes a mais que o do OpenMU 0.10.1 (publico/jogo/trava/Loja.cs).
+                    var presente = new byte[238];
+                    (presente[0], presente[1], presente[2], presente[3]) = (0xC1, 238, 0xD2, 0x04);
+                    BitConverter.TryWriteBytes(presente.AsSpan(4), uint.Parse(c[1]));
+                    BitConverter.TryWriteBytes(presente.AsSpan(22), uint.Parse(c[2]));
+                    Encoding.UTF8.GetBytes(c[3]).CopyTo(presente, 27);
+                    await RespostaDaLojaAsync(0x04, async () => await _conexao!.Output.WriteAsync(presente));
                     break;
                 case "bau" or "usar":
                     _guardados.Clear();
                     foreach (var caixa in "SG")
                     {
-                        await _conexao!.SendCashShopStorageListRequestAsync(1, (byte)caixa);
-                        await Task.Delay(300);
+                        await RespostaDaLojaAsync(0x06, () => _conexao!.SendCashShopStorageListRequestAsync(1, (byte)caixa));
+                        await Task.Delay(200); // os itens vêm em pacotes logo depois do cabeçalho
                     }
 
                     if (c[0] == "usar" && _guardados.FirstOrDefault(g => g.Opcao == uint.Parse(c[1])) is { Opcao: > 0 } g)
                     {
-                        await _conexao!.SendCashShopStorageItemConsumeRequestAsync(g.Indice, g.Sequencia, 0, (byte)'P');
+                        await RespostaDaLojaAsync(0x0B, () => _conexao!.SendCashShopStorageItemConsumeRequestAsync(g.Indice, g.Sequencia, 0, (byte)'P'));
                     }
 
                     break;
                 default:
                     await _conexao!.SendPublicChatMessageAsync(personagem!, acao);
+                    await Task.Delay(1000);
                     break;
             }
 
-            await Task.Delay(700);
+            await Task.Delay(300);
         }
     }
 
@@ -307,6 +314,13 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
         {
             throw new InvalidOperationException(Falha ?? "o personagem morreu durante o teste");
         }
+    }
+
+    private async Task RespostaDaLojaAsync(byte tipo, Func<ValueTask> pedir)
+    {
+        _resposta = (tipo, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+        await pedir();
+        await _resposta.Chegou.Task.WaitAsync(TimeSpan.FromSeconds(15));
     }
 
     public async Task SairAsync()
@@ -501,6 +515,11 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
                         _guardados.Add((BitConverter.ToUInt32(p, 4), BitConverter.ToUInt32(p, 8), BitConverter.ToUInt32(p, 20)));
                         Console.WriteLine($"{(sub == 0x0D ? "guardado" : "ganhou")}: {BitConverter.ToUInt32(p, 20)}");
                         break;
+                }
+
+                if (sub == _resposta.Tipo)
+                {
+                    _resposta.Chegou.TrySetResult();
                 }
 
                 break;

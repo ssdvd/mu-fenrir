@@ -34,7 +34,8 @@ MODELOS = {
     "12-31": (.55, .8, 0, 0, .004, .1, 11.1), "12-136": (.55, .82, 0, -.025, .0035, -.4, 15.1), "12-140": (.55, .82, 0, 0, .005, 0, 10.4),
     "12-141": (.55, .82, 0, .025, .002, 0, 1),
 }
-PIXELS = 116  # uma unidade do mundo na distância em que o jogo desenha os itens, em pixels de referência da tela
+# Uma unidade do mundo em pixels de referência da tela. A vitrine usa uma lente própria, então nela o ícone sai menor que nas janelas.
+VITRINE, JANELA = 116, 200
 
 
 def ler() -> dict:
@@ -50,7 +51,7 @@ def montar() -> tuple[dict, list[dict], dict[str, dict]]:
         assert "@" not in item["nome"] + texto and "|" not in texto, chave
         opcoes = [{"preco": o[0], "dias": o[1] if len(o) > 1 else 0, "qtd": o[2] if len(o) > 2 else 1,
                    "seq": antigo[1] if antigo else 3000 + 10 * n + i} for i, o in enumerate(item["opcoes"])]
-        assert not antigo or len(opcoes) == 1
+        assert (not antigo or len(opcoes) == 1) and len(opcoes) <= 3, "a janela mostra três opções sem rolar"
         produtos[chave] = {**item, "texto": texto, "opcoes": opcoes, "seq": antigo[0] if antigo else 3000 + n, "nivel": item.get("nivel", 0)}
     for a, aba in enumerate(loja["abas"]):
         ordem = 0
@@ -73,7 +74,7 @@ def arquivos() -> dict[str, bytes]:
     for p in pacotes:
         aba, x = loja["abas"][p["aba"]], produtos[p["chave"]]
         codigo = x["item"][0] * 512 + x["item"][1]
-        precos = "".join(f"{o['seq']}|" for o in x["opcoes"])
+        precos = "".join(f"{o['seq']}|" for o in reversed(x["opcoes"]))  # o jogo marca a última: que seja a mais barata
         linhas.append([p["categoria"], p["lugar"], p["seq"], x["nome"], 170, x["opcoes"][0]["preco"], x["texto"], "", 182, 184 if p["presente"] else 185,
                        "20260101000000", "20991231000000", 177, 1, aba["unidade"], aba["unidade"], 181, 200, 0, f"{x['seq']}|", codigo, 2, len(x["opcoes"]), precos,
                        0, MOEDAS[aba["moeda"]][1], 669])
@@ -82,8 +83,11 @@ def arquivos() -> dict[str, bytes]:
         for o in x["opcoes"]:
             propriedades = [("Prazo", o["dias"] * 86400, "s", 10, 140, 386)] if o["dias"] else []
             propriedades.append(("Quantidade", o["qtd"], "un.", 7, 138, 680))
+            # A escolha do prazo só mostra o nome do produto.
+            prazo = f", {o['dias']} dia{'s' * (o['dias'] > 1)}" if o["dias"] else ""
             for nome, valor, unidade, numero, tipo, medida in propriedades:
-                itens.append([x["seq"], x["nome"], nome, valor, unidade, o["preco"], o["seq"], 142, 145, 1, 144, 673, 518, codigo, numero, tipo, medida])
+                itens.append([x["seq"], x["nome"] + prazo, nome, valor, unidade, o["preco"], o["seq"], 142, 145, 1, 144, 673, 518, codigo, numero, tipo, medida])
+    conferir_larguras()
     pasta = "Data/InGameShopScript/{}.{}.{:03d}/".format(*loja["versao"])
     saida = {}
     for nome, campos in (("IBSCategory", categorias), ("IBSPackage", linhas), ("IBSProduct", itens)):
@@ -97,18 +101,18 @@ def arquivos() -> dict[str, bytes]:
     return saida
 
 
-def lugar(item: list[int], x: int, y: int, largura: int, altura: int) -> tuple[float, float]:
+def lugar(item: list[int], lente: int, x: int, y: int, largura: int, altura: int) -> tuple[float, float]:
     """Canto da caixa em que o jogo deve desenhar para o ícone cair no meio da caixa original."""
     ax, ay, dx, dy, escala, cx, cy = MODELOS[f"{item[0]}-{item[1]}"]
-    return round(x - (ax - .5) * largura - PIXELS * (dx + escala * cx), 1), round(y - (ay - .5) * altura + PIXELS * (dy + escala * cy), 1)
+    return round(x - (ax - .5) * largura - lente * (dx + escala * cx), 1), round(y - (ay - .5) * altura + lente * (dy + escala * cy), 1)
 
 
-def centralizar(nome: str, caixa: tuple[int, int, int, int]) -> str:
+def centralizar(nome: str, lente: int, caixa: tuple[int, int, int, int]) -> str:
     """Atributos da tela que movem a caixa do ícone conforme o item. A tela só conhece o item pelo nome."""
     lugares: dict[tuple[float, float], list[str]] = {}
     for x in montar()[2].values():
         assert not set(x["nome"]) & set("'\"<&")
-        lugares.setdefault(lugar(x["item"], *caixa), []).append(x["nome"])
+        lugares.setdefault(lugar(x["item"], lente, *caixa), []).append(x["nome"])
     atributos = ""
     for i, lado in enumerate(("left", "top")):
         casos = "".join(" || ".join(f"{nome} == '{n}'" for n in dict.fromkeys(nomes)) + f" ? '{p[i]}px' : " for p, nomes in lugares.items())
@@ -117,35 +121,70 @@ def centralizar(nome: str, caixa: tuple[int, int, int, int]) -> str:
 
 
 def telas() -> dict[str, list[tuple[str, str]]]:
+    """Mudanças nas telas da loja, sem quebra de linha: as receitas do launcher trocam linha por linha."""
     loja, pacotes, produtos = montar()
     explica = ""
-    for linha in range(4):
+    for linha in range(5):
         casos = "".join(f"zones[{a}].selected ? '{aba['explica'][linha]}' : " for a, aba in enumerate(loja["abas"]))
         explica += (f"""<span class="sharp-text loja-linha loja-linha-{linha}" data-style-font-size="text_px + 'px'">"""
                     f"{{{{zones.size == {len(loja['abas'])} ? ({casos}'') : ''}}}}</span>")
     enviar = " || ".join(f"name == '{produtos[c]['nome']}'" for c in loja["categorias"]["enviar"]["Valores"])
     aba_enviar = next(a for a, aba in enumerate(loja["abas"]) if aba["usa"] == "enviar")
+    trocar, depurar = (f"zones.size == {len(loja['abas'])} && zones[{a}].selected" for a in (aba_enviar, len(loja["abas"]) - 1)), ('<div class="igs-debug">', '<div class="igs-debug" style="display: none;">')
+    enviando, convertendo = trocar
+    preco = ('<span id="igs_price" class="sharp-text sharp-right" data-style-font-size="text_px + \'px\'">', '<span id="igs_price" class="sharp-text sharp-right" data-style-font-size="text_px * 0.85 + \'px\'">')
     ligado = 'data-class-disabled="!b.enabled"'
     return {
         "in_game_shop.rml": [
-            ('<div class="igs-package-item"></div>', f'<div class="igs-package-item"{centralizar("p.name", (102, 51, 108, 58))}></div>'),
+            ('<div class="igs-package-item"></div>', f'<div class="igs-package-item"{centralizar("p.name", VITRINE, (102, 51, 108, 58))}></div>'),
+            ("{{buy_label}}", f"{{{{{enviando} ? 'Enviar' : {convertendo} ? 'Trocar' : buy_label}}}}".replace("&&", "&amp;&amp;")),
             ('data-event-click="igs_gift"', f'data-event-click="igs_zone({aba_enviar})"'),
             ('data-event-click="igs_charge"', 'data-event-click="igs_banner"'),
-            ('<img id="igs_banner" data-if="banner_src != \'\'"', f'<div id="loja_explica">{explica}</div>\n\t\t<img id="igs_banner" data-if="false"'),
+            ('<img id="igs_banner" data-if="banner_src != \'\'"', f'<div id="loja_explica">{explica}</div><img id="igs_banner" data-if="false"'),
             ('<div id="igs_versions" data-if="script_version != \'\'">', '<div id="igs_versions" data-if="false">'),
         ],
         "themes/legacy/in_game_shop.rcss": [
-            ("/* The storage and gift tabs:", "#loja_explica { position: absolute; left: 487px; top: 138px; width: 146px; height: 54px; pointer-events: none; }\n"
-             ".loja-linha { left: 0; color: #d9cfc0; }\n.loja-linha-0 { top: 0; color: #ffeea1; font-weight: bold; }\n"
-             ".loja-linha-1 { top: 15px; }\n.loja-linha-2 { top: 27px; }\n.loja-linha-3 { top: 39px; }\n\n/* The storage and gift tabs:"),
+            ("/* The storage and gift tabs:", "#loja_explica { position: absolute; left: 487px; top: 134px; width: 146px; height: 62px; pointer-events: none; } "
+             ".loja-linha { left: 0; color: #d9cfc0; } .loja-linha-0 { top: 0; color: #ffeea1; font-weight: bold; } "
+             + " ".join(f".loja-linha-{n} {{ top: {2 + 11 * n}px; }}" for n in range(1, 5)) + " /* The storage and gift tabs:"),
+            (".igs-cell-name   { left: 0; width: 74.809%; }", ".igs-cell-name { left: 0; width: 74.809%; overflow: hidden; }"),
         ],
         "igs_buy_package.rml": [
-            ('<div id="igs_item_box"></div>', f'<div id="igs_item_box"{centralizar("name", (50, 34, 96, 60))}></div>'),
+            depurar, preco,
+            ('<div id="igs_item_box"></div>', f'<div id="igs_item_box"{centralizar("name", JANELA, (50, 34, 96, 60))}></div>'),
             # Enviar só vale como presente: nesses pacotes o Comprar fica apagado.
             (ligado, f'data-class-disabled="!b.enabled || (i == 0 &amp;&amp; ({enviar}))"'),
         ],
-        "igs_buy_select.rml": [('<div id="igs_item_box"></div>', f'<div id="igs_item_box"{centralizar("name", (60, 33, 96, 60))}></div>')],
+        "igs_send_gift.rml": [depurar],
+        "igs_buy_select.rml": [depurar, preco, ('<div id="igs_item_box"></div>', f'<div id="igs_item_box"{centralizar("name", JANELA, (60, 33, 96, 60))}></div>')],
     }
+
+
+def conferir_larguras() -> None:
+    """Barra texto maior que a caixa na menor janela do jogo (1280 x 720), em que a letra é maior em relação à tela. Só onde há a fonte (Windows)."""
+    fontes = Path("C:/Windows/Fonts")
+    if not (fontes / "pala.ttf").exists():
+        return
+    from PIL import ImageFont
+    normal, negrito = (ImageFont.truetype(str(fontes / f), 15) for f in ("pala.ttf", "palab.ttf"))
+    loja, _, produtos = montar()
+    textos = [(x["nome"], normal, 156) for x in produtos.values()]
+    textos += [(f"{x['nome']}, {o['dias']} dias", negrito, 218) for x in produtos.values() for o in x["opcoes"] if o["dias"]]
+    textos += [(aba["nome"], negrito, 96) for aba in loja["abas"]] + [(c, negrito, 94) for lista in loja["categorias"].values() for c in lista]
+    textos += [(linha, negrito if n == 0 else normal, 214) for aba in loja["abas"] for n, linha in enumerate(aba["explica"])]
+    grandes = [f"{t!r}: {f.getlength(t):.0f} de {cabe}" for t, f, cabe in textos if f.getlength(t) > cabe]
+    for x in produtos.values():  # na janela com prazos a descrição tem lugar para cinco linhas
+        if len(x["opcoes"]) > 1:
+            linhas = 0
+            for trecho in x["texto"].split("#"):
+                atual, linhas = "", linhas + 1
+                for palavra in trecho.split():
+                    if normal.getlength(f"{atual} {palavra}") > 232:
+                        atual, linhas = "", linhas + 1
+                    atual = f"{atual} {palavra}".strip()
+            if linhas > 5:
+                grandes.append(f"descrição de {x['nome']}: {linhas} linhas")
+    assert not grandes, "não cabe na caixa: " + "; ".join(grandes)
 
 
 # ---------- servidor ----------

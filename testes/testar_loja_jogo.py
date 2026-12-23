@@ -117,7 +117,7 @@ assert "outro efeito que não soma" in de_novo and "Sua classe não usa" in de_n
 print(f"ok {len(ligados)} efeitos voltam ao entrar de novo, o mesmo selo soma o prazo e os rivais são recusados")
 
 goblin = [c for lista in CONFIG["categorias"]["goblin"].values() for c in lista]
-saida = bot(LIA, *[a for c in goblin[:8] for a in (comprar(c, "Pontos Goblin"), usar(c))], comprar("perg-ira", "W Coin (P)"), "saldo")
+saida = bot(LIA, *[a for c in goblin[:8] for a in (comprar(c, "Goblin"), usar(c))], comprar("perg-ira", "W Coin (P)"), "saldo")
 assert saida.count("compra: 0") == 9 and saida.count("uso: 0") == 8, saida
 assert saldos(saida)[-1][1] == 100000 - 150, saldos(saida)
 print("ok joias e caixas com Pontos Goblin, e compra com W Coin (P)")
