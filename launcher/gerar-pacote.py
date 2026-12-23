@@ -55,6 +55,56 @@ TROCAS = {
 }
 
 
+def somar_pontos() -> list[tuple[str, str]]:
+    """Janela de atributos: ao lado do +, um campo para digitar quantos pontos somar.
+
+    A tela não tem variáveis nossas, então usa duas do jogo que não mudam: cmd_hint guarda o atributo aberto (10 a 14) e
+    exit_tooltip, o valor digitado. O jogo entrega os pontos livres como texto; "1200 pontos" * 1 vale 1200. O clique leva
+    atributo + 8 * quantidade, e o Main.exe alterado (programa.py) manda o /add. Quem confere de verdade é o servidor.
+    """
+    limite, atributos = 32767, ("str", "agi", "vit", "ene", "cmd")
+
+    def escolher(valores: list[str]) -> str:
+        return "".join(f"cmd_hint == {10 + i} ? {v} : " for i, v in enumerate(valores[:-1])) + valores[-1]
+
+    pontos, valor = "(levelup_point_text * 1)", "(exit_tooltip * 1)"
+    # Com item ou poção o número da tela é maior que o do personagem; aí só o servidor sabe quanto cabe, e ele cobra só o que coube.
+    cabe = "(" + escolher([f"({a}_value_source == 'base' ? {limite} - {a}_value_text : {limite})" for a in atributos]) + ")"
+    maximo = f"({pontos} < {cabe} ? {pontos} : {cabe})"
+    inteiro = f"({valor} | format(0))"
+    vale = f"({valor} >= 1 && {valor} <= {maximo})"
+    passou = f"({valor} > {maximo})"
+    enviar = f"cmd_hint - 10 + 8 * {inteiro}"
+    aviso = (f"{valor} > {pontos} ? 'Você só tem ' + {pontos} + ' pontos livres' : {passou} ? 'Só cabem mais ' + {cabe} + ' neste atributo' : "
+             f"{maximo} < 1 ? 'Este atributo já está no máximo' : 'Você pode somar até ' + {maximo}")
+    e = lambda x: x.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")  # noqa: E731
+    quadro = (f"""<div class="sp-quadro" data-if="can_level_up &amp;&amp; cmd_hint >= 10"><span class="sharp-text sp-titulo">Somar em {{{{{escolher([a + '_label' for a in atributos])}}}}}</span>"""
+              """<div class="sp-fechar" data-event-click="cmd_hint = 2"><span class="sharp-text sharp-centre">×</span></div>"""
+              f"""<div class="sp-caixa" data-class-erro="{e(passou)}"></div>"""
+              f"""<div class="sp-maximo" data-event-click="exit_tooltip = {e(maximo)}"><span class="sharp-text sharp-centre sharp-middle">Máx.</span></div>"""
+              f"""<div class="sp-somar" data-class-travado="{e('!' + vale)}" data-event-click="chainfo_increase_stat({e(f'{vale} ? {enviar} : -1')}); cmd_hint = 2"><span class="sharp-text sharp-centre sharp-middle">Somar</span></div>"""
+              f"""<span class="sharp-text sp-aviso" data-class-erro="{e(passou)}">{{{{{e(aviso)}}}}}</span>"""
+              """<span class="sharp-text sp-limite">Máximo por atributo: 32.767</span></div>""")
+    trocas = [
+        ('href="character_info.rcss"/>', 'href="character_info.rcss"/><link type="text/rcss" href="somar_pontos.rcss"/>'),
+        ('data-class-vitality-two-lines=', 'data-class-com-pontos="can_level_up" data-class-vitality-two-lines='),
+        ('chainfo_line_hover(cmd_hint)', 'chainfo_line_hover(2)'),
+        ('data-attr-data-hint="exit_tooltip"', 'data-hint="Fechar (C)"'),
+        ('<!-- Bottom action row', quadro + '<!-- Bottom action row'),
+    ]
+    campos = ""
+    for i, a in enumerate(atributos):
+        some = "!can_level_up" + (" || !show_charisma" if a == "cmd" else "")
+        aberto = f"cmd_hint == {10 + i} &amp;&amp; can_level_up"
+        trocas.append((f'<div id="btn_stat_{a}"', f"""<div class="sp-n sp-{i}" data-class-hidden="{some}" data-class-aberto="{aberto}"><span class="sharp-text sharp-centre sharp-middle">+ N</span></div><div id="btn_stat_{a}\""""))
+        # Vem depois do quadro para ficar por cima dele. Enter soma e deixa o campo pronto para outro valor.
+        campos += (f"""<input type="text" class="text-field sharp-text sp-campo sp-{i}" maxlength="5" data-value="exit_tooltip" data-class-hidden="{some}" data-class-aberto="{aberto}" """
+                   f"""data-event-focus="exit_tooltip = cmd_hint == {10 + i} ? exit_tooltip : ''; cmd_hint = {10 + i}" """
+                   f"""data-event-change="chainfo_increase_stat({e(f'(ev.linebreak && {vale}) ? {enviar} : -1')}); exit_tooltip = {e(f'(ev.linebreak && {vale})')} ? '' : exit_tooltip"/>""")
+    trocas[4] = (trocas[4][0], quadro + campos + trocas[4][0])
+    return trocas
+
+
 def cifrar(dados: bytes) -> bytes:
     return bytes(b ^ CIFRA[i % 3] for i, b in enumerate(dados))
 
@@ -222,7 +272,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
         lista.append(r)
         prontos[destino] = depois
 
-    for nome, mudancas in TROCAS.items():
+    for nome, mudancas in {**TROCAS, "character_info.rml": somar_pontos()}.items():
         antes = depois = (ORIGINAIS / TELAS / nome).read_bytes()
         for a, b in mudancas:
             assert depois.count(a.encode()) == 1, (nome, a)

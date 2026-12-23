@@ -1,0 +1,50 @@
+/* Somar pontos por valor na janela de atributos (C). O botão "+ N" de cada atributo já é o campo de texto: ao clicar, ele vai
+   para o quadro do alto, no lugar do resumo, com o teclado pronto. Medidas em unidades da janela; o texto (.sharp-text) é
+   desenhado no tamanho final, por isso o tamanho da letra leva --root-scale. */
+
+@spritesheet sp-botao-sheet {
+	src: "../../../newui_btn_empty_small.tga";
+	sp-botao: 0px 0px 64px 29px;
+	sp-botao-sobre: 0px 29px 64px 29px;
+	sp-botao-aperta: 0px 58px 64px 29px;
+}
+
+/* O valor cede lugar ao botão novo só quando há pontos para usar. */
+#panel.com-pontos .attr-value { right: 58px; }
+
+.sp-n { position: absolute; right: 33px; width: 25px; height: 15px; box-sizing: border-box; border: 1px #8a6a3a; background-color: #1a0e06e0; pointer-events: none; }
+.sp-n span { display: block; position: absolute; white-space: nowrap; font-size: calc(9px * var(--root-scale)); font-weight: bold; color: #ffb060; }
+.sp-n.aberto { border-color: #f07a28; background-color: #f07a2870; }
+.sp-n.aberto span { color: #ffffff; }
+.sp-0 { top: calc(122px + var(--points-room)); }
+.sp-1 { top: calc(190px + var(--points-room)); }
+.sp-2 { top: calc(255px + var(--points-room)); }
+.sp-3 { top: calc(297px + var(--points-room)); }
+.sp-4 { top: calc(352px + var(--points-room)); }
+#panel.vitality-two-lines .sp-3 { top: calc(310px + var(--points-room)); }
+
+/* Fechado, o campo é só a área de clique do botão. */
+.sp-campo { display: block; position: absolute; left: 132px; width: calc(25px * var(--root-scale)); height: calc(15px * var(--root-scale)); line-height: calc(15px * var(--root-scale));
+	font-size: calc(10.5px * var(--root-scale)); padding: 0; border-width: 0; background-color: transparent; color: #00000000; cursor: pointer; pointer-events: auto; }
+.sp-campo.aberto, #panel.vitality-two-lines .sp-campo.aberto { left: 24px; top: 68px; width: calc(66px * var(--root-scale)); height: calc(16px * var(--root-scale)); line-height: calc(16px * var(--root-scale));
+	color: #ffffff; cursor: text; }
+
+.sp-quadro { display: block; position: absolute; left: 13px; right: 13px; top: 47px; height: 76px; box-sizing: border-box; border: 1px #a07c48; background-color: #120a05f8; pointer-events: auto; }
+.sp-quadro .sharp-text { display: block; position: absolute; white-space: nowrap; pointer-events: none; }
+.sp-titulo { left: 6px; top: 4px; font-size: calc(10.5px * var(--root-scale)); font-weight: bold; color: #ffdc78; }
+.sp-fechar { position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; cursor: pointer; }
+.sp-fechar span { top: 0; font-size: calc(11px * var(--root-scale)); color: #c86a50; }
+.sp-fechar:hover span { color: #ffffff; }
+.sp-caixa { position: absolute; left: 6px; top: 20px; width: 74px; height: 18px; box-sizing: border-box; border: 1px #f07a28; background-color: #000000b0; }
+.sp-caixa.erro { border-color: #ff5a3c; }
+.sp-maximo { position: absolute; left: 83px; top: 20px; width: 30px; height: 18px; box-sizing: border-box; border: 1px #5e4a2c; background-color: #00000070; cursor: pointer; }
+.sp-maximo:hover { border-color: #f07a28; }
+.sp-maximo span { font-size: calc(9px * var(--root-scale)); color: #d8c08c; }
+.sp-somar { position: absolute; right: 5px; top: 19px; width: 43px; height: 20px; decorator: image(sp-botao); cursor: pointer; }
+.sp-somar:hover { decorator: image(sp-botao-sobre); }
+.sp-somar:active { decorator: image(sp-botao-aperta); }
+.sp-somar span { font-size: calc(10px * var(--root-scale)); color: #ffffff; }
+.sp-somar.travado { filter: brightness(0.5); pointer-events: none; }
+.sp-aviso { left: 6px; top: 43px; font-size: calc(9.5px * var(--root-scale)); color: #e4dccb; }
+.sp-aviso.erro { color: #ff7a50; font-weight: bold; }
+.sp-limite { left: 6px; top: 57px; font-size: calc(9px * var(--root-scale)); color: #9a907e; }
