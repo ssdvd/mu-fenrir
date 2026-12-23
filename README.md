@@ -30,6 +30,8 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 - **Painel de comandos:** a tecla J abre a lista de comandos no jogo. O personagem game master vê os de admin primeiro, por assunto (`publico/jogo/trava/Painel.cs`); o jogador comum só vê os dele. Os comandos de admin que o OpenMU traz desligados foram ligados uma vez pelo `preparo.sql`. Os títulos dos assuntos são linhas que não fazem nada.
 - **Mercado:** em `#mercado`, os jogadores vendem itens por Joia da Bênção, Joia da Alma e Fenrir Coins. As regras, os saldos e o extrato ficam no esquema `mercado` do banco (`publico/backup/mercado.sql`). Item à venda fica em custódia: é a mesma linha do banco que troca de depósito, nunca uma cópia. Comprar e anunciar o que está guardado vale com o jogador online; mexer no baú passa por `publico/jogo/mercado`, que reserva o login da conta, então ela precisa estar fora do jogo. Contas da equipe não compram nem vendem. As imagens dos itens saem dos modelos do cliente (`docs/design/gerar-itens.py`).
 - **Entregar Fenrir Coins:** no jogo, com um personagem game master: `/coins personagem quantidade motivo` (negativo corrige um engano), `/coinsmapa quantidade motivo` para todos os jogadores do seu mapa e `/coinsregistro [personagem]` para ver as 10 últimas entregas.
+- **Fases de itens:** o jogo só gera os itens da fase atual e das anteriores, em drops, chefes, eventos, caixas, Chaos Machine, lojas de NPC e missões. A loja de cash não segue as fases. As listas ficam em `publico/backup/fases.json`: mudar um item de fase é mover a linha dele, e vale depois de publicar e reiniciar o jogo. Para mudar a fase, use `/fase 2` no jogo (só a equipe) e reinicie o `mu-online` no Coolify; `/fase` sozinho mostra a atual, que fica em `fases.estado`, no banco. Voltar é igual a avançar. Caixa ou chefe que daria item bloqueado dá o liberado mais parecido. Quem já tem um item bloqueado continua com ele. O `/item` não olha a fase. As regras estão em `publico/backup/fases.sql`.
+- **Limite de opções excelentes:** 2 por item e 3 em anéis e pendentes, também no `fases.json`. Vale para o que o jogo gera; o `/item` e o `personagens-admin.sql` não obedecem.
 - **Virar game master:** a conta de jogo `admin`, criada no painel, nasce GM, e os personagens dela também. Para outra conta, mude no painel o estado da conta e do personagem, com ela fora do jogo.
 - **Personagens completos da equipe:** `publico/ferramentas/personagens-admin.sql`.
 - **Se criar um usuário próprio no painel**, o OpenMU desativa a chave do site; reinicie o serviço `mu-online-backup` para religar.
@@ -59,7 +61,7 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 5. Sempre por último: `python launcher/publicar.py 1.1.1 "O que mudou"`. Ele assina o tamanho e o sha256 do pacote e do launcher. Se um dos dois for refeito depois, o launcher recusa o arquivo até você publicar de novo, com número maior.
 6. Commit e push. O deploy troca o site e o servidor juntos e derruba quem estiver jogando.
 
-O que o `preparo.sql` e o `spots.sql` mudam em servidores, limites, plugins e monstros só vale na subida seguinte do jogo. Se um deles mudou, espere o `mu-online-backup` registrar "banco preparado" e reinicie o `mu-online`.
+O que o `preparo.sql`, o `spots.sql` e o `fases.sql` mudam em servidores, itens, limites, plugins e monstros só vale na subida seguinte do jogo. Se um deles mudou, espere o `mu-online-backup` registrar "banco preparado" e reinicie o `mu-online`.
 
 Teste do launcher (Windows): `python testes/testar_launcher.py cliente/teste-launcher`.
 

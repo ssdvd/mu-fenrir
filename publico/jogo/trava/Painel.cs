@@ -24,7 +24,7 @@ public class Painel(RemotePlayer player) : IChatCommandListViewPlugIn
         ("Fenrir Coins", ["/coins", "/coinsmapa", "/coinsregistro"]),
         ("Jogadores", ["/online", "/charinfo", "/trace", "/track", "/disconnect", "/pk", "/guildmove", "/guilddisconnect"]),
         ("Punições", ["/chatban", "/chatunban", "/banchar", "/unbanchar", "/banacc", "/unbanacc"]),
-        ("Itens e pontos", ["/item", "/setmoney", "/getmoney", "/setlevel", "/getlevel", "/setmasterlevel", "/getmasterlevel", "/setresets",
+        ("Itens e pontos", ["/fase", "/item", "/setmoney", "/getmoney", "/setlevel", "/getlevel", "/setmasterlevel", "/getmasterlevel", "/setresets",
             "/getresets", "/set", "/get", "/setleveluppoints", "/getleveluppoints", "/setmasterleveluppoints", "/getmasterleveluppoints"]),
         ("Seu personagem", ["/teleport", "/hide", "/unhide", "/skin", "/fireworks", "/xmasfireworks"]),
         ("Monstros e NPCs", ["/killall", "/createmonster", "/movemonster", "/walkmonster", "/showids", "/removenpc"]),
