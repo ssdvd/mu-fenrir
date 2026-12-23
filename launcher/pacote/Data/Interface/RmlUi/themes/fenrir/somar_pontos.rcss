@@ -9,13 +9,20 @@
 	sp-botao-aperta: 0px 58px 64px 29px;
 }
 
+@spritesheet sp-n-sheet {
+	src: "../../../fenrir_somar.tga";
+	sp-n: 0px 0px 100px 60px;
+	sp-n-sobre: 0px 60px 100px 60px;
+	sp-n-aberto: 0px 120px 100px 60px;
+}
+
 /* O valor cede lugar ao botão novo só quando há pontos para usar. */
 #panel.com-pontos .attr-value { right: 58px; }
 
-.sp-n { position: absolute; right: 33px; width: 25px; height: 15px; box-sizing: border-box; border: 1px #8a6a3a; background-color: #1a0e06e0; pointer-events: none; }
-.sp-n span { display: block; position: absolute; white-space: nowrap; font-size: calc(9px * var(--root-scale)); font-weight: bold; color: #ffb060; }
-.sp-n.aberto { pointer-events: auto; border-color: #f07a28; background-color: #f07a2870; }
-.sp-n.aberto span { color: #ffffff; }
+/* Desenho em docs/design/botao-somar.py. O campo invisível recebe o mouse e vem logo antes no RML. */
+.sp-n { position: absolute; right: 32px; width: 25px; height: 15px; decorator: image(sp-n); pointer-events: none; }
+.sp-campo:hover + .sp-n { decorator: image(sp-n-sobre); }
+.sp-n.aberto { decorator: image(sp-n-aberto); pointer-events: auto; }
 .sp-0 { top: calc(122px + var(--points-room)); }
 .sp-1 { top: calc(190px + var(--points-room)); }
 .sp-2 { top: calc(255px + var(--points-room)); }
@@ -29,22 +36,22 @@
 .sp-campo.aberto, #panel.vitality-two-lines .sp-campo.aberto { left: 24px; top: 70px; width: calc(66px * var(--root-scale)); height: calc(16px * var(--root-scale)); line-height: calc(16px * var(--root-scale));
 	color: #ffffff; cursor: text; }
 
-.sp-quadro { display: block; position: absolute; left: 13px; right: 13px; top: 47px; height: 80px; box-sizing: border-box; border: 1px #a07c48; background-color: #120a05f8; pointer-events: auto; }
+/* Ocupa o miolo da moldura do resumo, que continua em volta. */
+.sp-quadro { display: block; position: absolute; left: 16px; right: 18px; top: 51px; height: 59px; background-color: #0b0b0c; pointer-events: auto; }
 .sp-quadro .sharp-text { display: block; position: absolute; white-space: nowrap; pointer-events: none; }
-.sp-titulo { left: 6px; top: 4px; font-size: calc(10.5px * var(--root-scale)); font-weight: bold; color: #ffdc78; }
-.sp-fechar { position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; cursor: pointer; }
-.sp-fechar span { top: 0; font-size: calc(11px * var(--root-scale)); color: #c86a50; }
+.sp-titulo { left: 4px; top: 2px; font-size: calc(10.5px * var(--root-scale)); font-weight: bold; color: #e6e600; }
+.sp-fechar { position: absolute; right: 2px; top: 1px; width: 14px; height: 14px; cursor: pointer; }
+.sp-fechar span { top: 0; font-size: calc(12px * var(--root-scale)); font-weight: bold; color: #ff8a00; }
 .sp-fechar:hover span { color: #ffffff; }
-.sp-caixa { position: absolute; left: 6px; top: 20px; width: 74px; height: 18px; box-sizing: border-box; border: 1px #f07a28; background-color: #000000b0; }
-.sp-caixa.erro { border-color: #ff5a3c; }
-.sp-maximo { position: absolute; left: 83px; top: 20px; width: 30px; height: 18px; box-sizing: border-box; border: 1px #5e4a2c; background-color: #00000070; cursor: pointer; }
-.sp-maximo:hover { border-color: #f07a28; }
-.sp-maximo span { font-size: calc(9px * var(--root-scale)); color: #d8c08c; }
-.sp-somar { position: absolute; right: 5px; top: 19px; width: 43px; height: 20px; decorator: image(sp-botao); cursor: pointer; }
-.sp-somar:hover { decorator: image(sp-botao-sobre); }
-.sp-somar:active { decorator: image(sp-botao-aperta); }
-.sp-somar span { font-size: calc(10px * var(--root-scale)); color: #ffffff; }
+.sp-caixa { position: absolute; left: 4px; top: 17px; width: 62px; height: 18px; box-sizing: border-box; border: 1px #b8b4a8; border-radius: 2px; background-color: #000000; }
+.sp-caixa.erro { border-color: #ff5a1e; }
+.sp-maximo, .sp-somar { position: absolute; top: 16px; width: 42px; height: 20px; decorator: image(sp-botao); cursor: pointer; }
+.sp-maximo { left: 68px; }
+.sp-somar { right: 2px; }
+.sp-maximo:hover, .sp-somar:hover { decorator: image(sp-botao-sobre); }
+.sp-maximo:active, .sp-somar:active { decorator: image(sp-botao-aperta); }
+.sp-maximo span, .sp-somar span { font-size: calc(9.5px * var(--root-scale)); color: #ffffff; }
 .sp-somar.travado { filter: brightness(0.5); pointer-events: none; }
-.sp-aviso { left: 6px; top: 43px; font-size: calc(9.5px * var(--root-scale)); color: #e4dccb; }
-.sp-aviso.erro { color: #ff7a50; font-weight: bold; }
-.sp-limite { left: 6px; top: 57px; font-size: calc(9px * var(--root-scale)); color: #9a907e; }
+.sp-aviso { left: 4px; top: 35px; font-size: calc(9.5px * var(--root-scale)); color: #ffffff; }
+.sp-aviso.erro { color: #ff8a00; font-weight: bold; }
+.sp-limite { left: 4px; top: 47px; font-size: calc(9px * var(--root-scale)); color: #4cc5fe; }

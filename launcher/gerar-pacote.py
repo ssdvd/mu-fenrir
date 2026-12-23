@@ -96,11 +96,11 @@ def somar_pontos() -> list[tuple[str, str]]:
     for i, a in enumerate(atributos):
         some = "!can_level_up" + (" || !show_charisma" if a == "cmd" else "")
         aberto = f"cmd_hint == {10 + i} &amp;&amp; can_level_up"
-        trocas.append((f'<div id="btn_stat_{a}"', f"""<div class="sp-n sp-{i}" data-class-hidden="{some}" data-class-aberto="{aberto}"><span class="sharp-text sharp-centre sharp-middle">+ N</span></div><div id="btn_stat_{a}\""""))
-        # Vem depois do quadro para ficar por cima dele. Enter soma e deixa o campo pronto para outro valor.
+        # O campo vem depois do quadro para ficar por cima dele, e o desenho do botão logo depois do campo, para acender junto. Enter soma e deixa o campo pronto para outro valor.
         campos += (f"""<input type="text" class="text-field sharp-text sp-campo sp-{i}" maxlength="5" data-attr-value="exit_tooltip" data-class-hidden="{some}" data-class-aberto="{aberto}" """
                    f"""data-event-focus="exit_tooltip = cmd_hint == {10 + i} ? exit_tooltip : ''; cmd_hint = {10 + i}" """
-                   f"""data-event-change="chainfo_increase_stat({e(f'(ev.linebreak && {vale}) ? {enviar} : -1')}); exit_tooltip = {e(f'(ev.linebreak && {vale})')} ? '' : ev.value"/>""")
+                   f"""data-event-change="chainfo_increase_stat({e(f'(ev.linebreak && {vale}) ? {enviar} : -1')}); exit_tooltip = {e(f'(ev.linebreak && {vale})')} ? '' : ev.value"/>"""
+                   f"""<div class="sp-n sp-{i}" data-class-hidden="{some}" data-class-aberto="{aberto}"></div>""")
     trocas[4] = (trocas[4][0], quadro + campos + trocas[4][0])
     return trocas
 
