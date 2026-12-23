@@ -272,9 +272,44 @@ def contador(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[
     return bytes(codigo), [(casa + 1, 4, struct.pack("<i", aqui - (chamada + 5)))], CONTADOR_PILHA
 
 
+# Tecla H: a janela de eventos. O código vem de launcher/codigo/eventos.c, montado em eventos.json por launcher/codigo/montar.py.
+# Endereço de cada função do jogo que ele chama e os primeiros bytes dela, para nunca chamar o lugar errado.
+DO_JOGO = {
+    "AddFromPacket": (0x140986610, "48895c24205556574154415541564157"), "OpenningProcess": (0x14052C820, "40534883ec20488bd9e872030000488b"),
+    "GetPlacedDocument": (0x14052BBF0, "4881c1d800000033d2e98294d3ffcccc"), "IsPress": (0x140550AF0, "40534883ec204863d9e832ffffff803c"),
+    "GetInstance": (0x140544F10, "4883ec288b0d56541c0b65488b042558"), "GetWindow": (0x140545090, "488b8168010000c3"), "IsVisible": (0x140546430, "488b094885c90f85748a000032c0c3cc"),
+    "Hide": (0x1405454D0, "48895c2408574883ec20488bd98bfa48"), "Show": (0x1405488D0, "48896c2418564883ec208bea488bf1e8"),
+    "GetElementById": (0x141586200, "4c8b52184c8bc14c8b4a10488bc24983"), "SetClass": (0x14158C780, "40534883ec20488bd9488b8980010000"),
+    "IsClassSet": (0x141588410, "488b89800100004883c138e970de0700"), "SetInnerRML": (0x14158C9D0, "48895c2410574883ec20488bfa488bd9"),
+    "Novo": (0x141791F20, "40534883ec20488bd9e8722300004885"), "Apagar": (0x1417930E0, "e9b5110000"), "PlayBuffer": (0x140F59C20, "40535556574883ec288be9418bf8488d"),
+    "SendPublicChatMessage": (0x140A72980, "48895c24084889742410574883ec2049"), "SocketClient": (0x14ABF0130, None), "Hero": (0x14AE30828, None),
+}
+EVENTOS = json.loads((Path(__file__).parent / "codigo/eventos.json").read_text(encoding="utf-8"))
+
+
+def evento(funcao: str, chamada: int, no_lugar_de: str):
+    """Um bloco para CODIGO_NOVO: a função de eventos.c que passa a atender a chamada, no lugar de uma do jogo."""
+    def bloco(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+        parte = EVENTOS[funcao]
+        codigo = bytearray.fromhex(parte["codigo"])
+        for onde, nome in parte["trocas"]:
+            alvo, comeco = DO_JOGO[nome]
+            assert comeco is None or dados[p.posicao(alvo):].startswith(bytes.fromhex(comeco)), nome
+            struct.pack_into("<i", codigo, onde, alvo - (aqui + onde + 4))
+        casa = p.posicao(chamada)
+        assert dados[casa:casa + 5] == b"\xe8" + struct.pack("<i", DO_JOGO[no_lugar_de][0] - (chamada + 5)), funcao
+        return bytes(codigo), [(casa + 1, 4, struct.pack("<i", aqui - (chamada + 5)))], bytes.fromhex(parte["pilha"])
+    return bloco
+
+
 # Funções novas que não cabem na sobra do .text. Todas ficam na seção .fcodigo, que o jogo pode ler e executar, nunca escrever.
 # Cada função daqui recebe (programa, dados, endereço) e devolve (código, trocas no programa, informação da pilha ou b"").
-CODIGO_NOVO = [contador]
+CODIGO_NOVO = [
+    contador,
+    evento("tecla", 0x14042CA1F, "IsPress"),  # em CHotKey::UpdateKeyEvent, logo antes de olhar a tecla M
+    evento("abrir", 0x140548DF3, "OpenningProcess"),  # em CSystem::Show
+    evento("lista", 0x14081C023, "AddFromPacket"),  # na chegada da lista de comandos
+]
 
 
 def secao_de_codigo(p: "Programa", dados: bytes, rva: int) -> tuple[bytes, list[tuple[int, int, bytes]]]:

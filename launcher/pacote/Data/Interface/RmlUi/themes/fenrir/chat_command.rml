@@ -15,6 +15,11 @@
 		<div class="frame-piece frame-right"></div>
 		<div class="frame-piece frame-bottom"></div>
 		<div class="titulo"><span class="sharp-text sharp-centre t-titulo">{{@NOME(title.text)@}}</span></div>
+		<!-- Tecla H: a tela pronta vem do servidor (publico/jogo/trava/Eventos.cs) e entra aqui; a classe "eventos" no painel a mostra. -->
+		<div class="titulo-eventos"><span class="sharp-text sharp-centre t-titulo">Eventos</span></div>
+		<div id="eventos"></div>
+		<div class="nota"><span class="sharp-text sharp-centre t-dica">Passe o mouse para ver detalhes</span></div>
+		<div class="nota nota2"><span class="sharp-text sharp-centre t-dica">Horário de Brasília</span></div>
 		<div class="vazio"><span class="sharp-text sharp-centre t-dica">{{empty_message.text}}</span></div>
 
 		<div class="lista" data-if="page == 0">
