@@ -49,7 +49,7 @@ public class Eventos : IChatCommandPlugIn
             new(typeof(GoldenInvasionPlugIn), "Invasão Dourada", "{todos}", "Monstros dourados surgem nos mapas por {duracao} minutos. Os mais fortes deixam a Caixa de Kundun.", null),
             new(typeof(RedDragonInvasionPlugIn), "Dragão Vermelho", "{um}", "Dragões vermelhos atacam um dos mapas por {duracao} minutos. Deixam Joia da Bênção, da Alma ou do Caos.", null),
             new(typeof(WhiteWizardInvasionPlugIn), "Mago Branco", "{um}", "O Mago Branco e sua tropa de ogros invadem um dos mapas por {duracao} minutos. Ele deixa Joia da Bênção; os ogros, o Anel do Mago.", null),
-            new(typeof(CrywolfPlugIn), "Crywolf", "Fortaleza de Crywolf", "Defesa da estátua contra o exército de Balgass. As elfas fazem o contrato nos altares para protegê-la.", null),
+            new(typeof(CrywolfPlugIn), "Crywolf", "Fortaleza de Crywolf", "Defesa da estátua contra o exército de Balgass. No horário começam os avisos; a batalha vem {avisos} minutos depois. As elfas protegem a estátua nos altares.", null),
         ]),
         ("Bônus",
         [
@@ -147,7 +147,7 @@ public class Eventos : IChatCommandPlugIn
     {
         public static Linha? Criar(Ficha ficha, List<IPeriodicTaskPlugIn> ligados, IGameContext jogo, DateTime agora)
         {
-            var fuso = jogo.ServerTimeZone;
+            var fuso = jogo.ServerTimeZone; // sem fuso no painel, o OpenMU usa UTC
             var servidor = (jogo as IGameServerContext)?.Id;
             var plugin = ligados.FirstOrDefault(p => ficha.Plugin.IsInstanceOfType(p));
             if (plugin is CrywolfPlugIn { Configuration: { } crywolf })
@@ -163,7 +163,8 @@ public class Eventos : IChatCommandPlugIn
                 // O dia também muda de fuso: 01:00 de quinta no servidor é quarta em Brasília.
                 var dias = datas.Select(d => TimeZoneInfo.ConvertTimeFromUtc(d, Brasilia).DayOfWeek).Distinct().OrderBy(d => ((int)d + 6) % 7).Select(d => Brasil.DateTimeFormat.GetDayName(d).Replace("-feira", string.Empty)).ToList();
                 var onde = crywolf.GameServerId switch { 0 => "Odin", 20 => "Thor", var n => $"servidor {n}" };
-                return new Linha(ficha, ficha.Local, ficha.Texto, EmBrasilia(datas), $"{Juntar(dias, " e ")}, só no {onde}", datas.First(d => d > agora), servidor == crywolf.GameServerId && datas.Any(d => d <= agora && agora < d + total), "acontecendo", true);
+                var avisos = Math.Round((crywolf.Notify1Duration + crywolf.Notify2Duration + crywolf.ReadyDuration).TotalMinutes);
+                return new Linha(ficha, ficha.Local, ficha.Texto.Replace("{avisos}", $"{avisos:0}"), EmBrasilia(datas), $"{Juntar(dias, " e ")}, só no {onde}", datas.First(d => d > agora), servidor == crywolf.GameServerId && datas.Any(d => d <= agora && agora < d + total), "acontecendo", true);
             }
 
             if (plugin?.GetType().GetProperty("Configuration")?.GetValue(plugin) is not PeriodicTaskConfiguration ajuste || ajuste.GetNextStartUtc(agora, fuso) is not { } proximo
