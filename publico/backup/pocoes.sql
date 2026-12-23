@@ -50,3 +50,20 @@ join config."MonsterDefinition" amy on amy."Number" = 253;
 
 insert into preparo.aplicado (lote) values ('pocoes-1');
 \endif
+
+-- Pacotes: todo NPC vende as poções em pacote de 255, e não mais avulsas ou de 3 em 3. A exceção é a Poção Grande de Vida, que
+-- tem também o pacote de 3: a combinação da Poção Pequena de Escudo pede exatamente 3, e o jogo não separa pilhas.
+-- Só mexe nas quantidades de fábrica (1 e 3), para não desfazer mudanças do painel. Também entra uma vez só.
+select not exists (select from preparo.aplicado where lote = 'pocoes-2') as falta_pacotes \gset
+\if :falta_pacotes
+
+create temp table pocao_a_venda on commit drop as
+  select i."Id" id, i."Durability" qtd, d."Number" = 3 and i."Level" = 0 as da_combinacao
+  from data."Item" i join config."ItemDefinition" d on d."Id" = i."DefinitionId" and d."Group" = 14 and d."Number" <= 8
+  where i."ItemStorageId" in (select "MerchantStoreId" from config."MonsterDefinition" where "MerchantStoreId" is not null);
+
+delete from data."Item" where "Id" in (select id from pocao_a_venda where qtd = 3 and not da_combinacao);
+update data."Item" set "Durability" = 255 where "Id" in (select id from pocao_a_venda where qtd = 1);
+
+insert into preparo.aplicado (lote) values ('pocoes-2');
+\endif
