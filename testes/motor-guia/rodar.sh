@@ -17,6 +17,6 @@ with open(p / "larguras.txt", "w") as f:
             f.write(f"{n} {c} {round(ajuda.letra(bool(n)).getlength(chr(c)) * 5)}\n")
 P
 "$CC" -std=c++17 -O1 -w -DRMLUI_STATIC_LIB -DRMLUI_MATH_EXPRESSIONS '-DRMLUI_VERSION="6"' "-I$rml/src/Include" "-I$rml/src/Source/Core" -c "$aqui/guia.cpp" -o "$tmp/g.o"
-ls "$rml"/o/*.o | grep -v 'h.cpp.o' > "$tmp/l.rsp"; echo "$tmp/g.o" >> "$tmp/l.rsp"
+ls "$rml"/o/*.o | grep -v '/h\.cpp\.o$' > "$tmp/l.rsp"; echo "$tmp/g.o" >> "$tmp/l.rsp"
 "$CC" "@$tmp/l.rsp" -static -o "$tmp/guia.exe"
 cd "$tmp" && ./guia.exe tela "$cliente"

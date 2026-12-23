@@ -80,6 +80,7 @@ struct Linha { String text; bool heading = false, half_spacer = false; };
 static double agora() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 int main(int, char** a) {
+	setvbuf(stdout, nullptr, _IONBF, 0);
 	raiz = a[1]; base = a[2];
 	Sis s; Arq f; Des r; Letra l;
 	SetSystemInterface(&s); SetFileInterface(&f); SetRenderInterface(&r); SetFontEngineInterface(&l); Initialise();
@@ -96,11 +97,13 @@ int main(int, char** a) {
 		double t0 = agora();
 		auto* d = x->LoadDocument("help_window.rml");
 		if (!d) return 2;
+		printf("carregou\n");
 		double carga = agora() - t0;
 		d->SetProperty("--ui-scale", std::to_string(esc)); d->SetProperty("--hud-scale", std::to_string(esc));
 		t0 = agora();
 		d->Show(ModalFlag::None, FocusFlag::None); x->Update(); x->Render();
 		double abre = agora() - t0;
+		printf("abriu\n");
 		auto *painel = d->GetElementById("panel"), *janela = d->GetElementById("janela"), *fechar = d->GetElementById("fechar");
 		Vector2f meio = painel->GetAbsoluteOffset(BoxArea::Border) + painel->GetBox().GetSize(BoxArea::Border) * .5f;
 		auto centro = [&](Element* e) { Vector2f o = e->GetAbsoluteOffset(BoxArea::Border) + e->GetBox().GetSize(BoxArea::Border) * .5f; return meio + (o - meio) * esc; };
