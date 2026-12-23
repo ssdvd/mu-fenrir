@@ -10,7 +10,8 @@
     "melhorou": [
       "O mapa do TAB pode ser arrastado com o mouse.",
       "O Leo pergunta antes de fazer o reset.",
-      "A dica de cada efeito mostra quanto tempo falta para ele acabar."
+      "A dica de cada efeito mostra quanto tempo falta para ele acabar.",
+   "A lista do grupo fica ao lado do minimapa, sem cobrir nada."
     ],
     "corrigido": [
       "Gelo e veneno de monstro não ficam mais presos na tela.",
