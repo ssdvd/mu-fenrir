@@ -35,9 +35,9 @@ def tela(efeitos, contador, dica=None):
         x, y = x0 + i * 25 * e, y0
         img.paste(icone(numero), (round(x), round(y)))
         if contador:
-            # Dourado do tema com contorno escuro, no pé do ícone; brasa nos 5 segundos finais.
-            cor = "#ff7a3c" if tempo.endswith("s") and int(tempo[:-1]) <= 5 else "#f0c878"
-            d.text((x + 10 * e, y + 27 * e), tempo, font=letra(8.5, True), fill=cor, anchor="ms", stroke_width=round(1.1 * e), stroke_fill="#120c08")
+            # Igual a tempo_dos_efeitos.rcss: dourado com contorno de 1 pixel, e a letra diminui quando há hora.
+            letras = letra({7: 7, 8: 6, 9: 5.2}.get(len(tempo), 8.5), True)
+            d.text((x + 10 * e, y + 23 * e), tempo, font=letras, fill="#f0c878", anchor="mm", stroke_width=NITIDEZ, stroke_fill="#120c08")
         if dica and dica[0] == i:
             linhas, largura = dica[1], max(letra(8, n).getlength(t) for t, _, n in dica[1]) + 10 * e
             cx, topo, alto = x + 10 * e, y + 30 * e, 10 * e
@@ -50,13 +50,15 @@ def tela(efeitos, contador, dica=None):
     return img
 
 
-efeitos = [(8, "52s"), (2, "3m"), (1, "3m"), (55, "14s"), (56, "8s")]
-gelo = [("Gelo", "#80b3ff", True), ("Diminui a velocidade de mobilidade.", "#ffffff", False), ("Duração: 8 " + (sys.argv[3] if len(sys.argv) > 3 else "Segundo"), "#ff1aff", False)]
+efeitos = [(29, "1:05:30"), (40, "2:10:59"), (30, "23:59:59"), (2, "12:40"), (1, "3:07"), (8, "0:52"), (55, "0:14"), (56, "0:08")]
+gelo = [("Gelo", "#80b3ff", True), ("Diminui a velocidade de mobilidade.", "#ffffff", False), ("Duração: 8 Segundo", "#ff1aff", False)]
 saida = raiz / "docs/design/efeitos"
-a, b = tela(efeitos, False, (4, gelo)), tela(efeitos, True)
+a, b = tela(efeitos, False, (7, gelo)), tela(efeitos, True)
 a.crop((0, 0, a.width, a.height)).save(saida / "1-so-servidor.jpg", quality=90)
 b.save(saida / "2-contador-no-icone.jpg", quality=90)
-faixa = [i.crop((round(i.width * .2), 0, round(i.width * .78), round(i.height * .3))) for i in (a, b)]
+faixa = [i.crop((round(i.width * .3), 0, round(i.width * .82), round(i.height * .24))) for i in (a, b)]
 juntas = Image.new("RGB", (faixa[0].width, faixa[0].height * 2 + 12), "#120c08")
 juntas.paste(faixa[0], (0, 0)); juntas.paste(faixa[1], (0, faixa[0].height + 12))
+# Sem ampliar, do tamanho em que aparece na tela.
+b.resize((captura.width, captura.height), Image.LANCZOS).crop((round(captura.width * .3), 0, round(captura.width * .82), round(captura.height * .16))).save(saida / "contador-tamanho-real.png")
 juntas.save(saida / "comparacao-de-perto.jpg", quality=92)
