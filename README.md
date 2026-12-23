@@ -19,6 +19,7 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 
 - **Isolamento:** a rede do jogo (bridge `br-mu`) só responde; não abre conexão para fora, para a tailnet nem para os outros apps. As regras estão no [ssdvdlab-vps](https://github.com/ssdvd/ssdvdlab-vps), e a rede precisa existir antes do primeiro deploy.
 - **Servidores:** Odin (ID 0) e Thor (ID 20), a 400x, os dois com PvP. O nome que o jogador vê sai do `ServerList.json`, instalado pelo launcher. Ao renomear, mude no painel e nesse arquivo e publique uma versão.
+- **Spots:** grupos de monstros nas saídas de Lorencia, Devias, Noria e Elvenland (33 spots de 6) e na Arena (48 spots de 5, do nível 47 perto da chegada ao 148 no fundo), com respawn de 3 s. A lista está em `publico/backup/spots.sql` e entra no banco uma vez só: depois disso, mude pelo painel. O respawn é do monstro, então vale também nos outros mapas dele.
 - **Limites:** 1,2 núcleo e 2 GB para o jogo; por IP, 3 contas em jogo, 20 conexões e 40 conexões novas por minuto.
 - **`mu-online-backup`**, ao subir e uma vez por dia: apaga as contas de fábrica do OpenMU (senha pública), refaz a chave e o usuário de banco do site e grava o dump em `/srv/mu-online/backups`.
 - **Fechar o cadastro:** `SITE_CADASTRO_ABERTO=0` no Coolify e redeploy.
@@ -47,7 +48,7 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 5. Sempre por último: `python launcher/publicar.py 1.1.1 "O que mudou"`. Ele assina o tamanho e o sha256 do pacote e do launcher. Se um dos dois for refeito depois, o launcher recusa o arquivo até você publicar de novo, com número maior.
 6. Commit e push. O deploy troca o site e o servidor juntos e derruba quem estiver jogando.
 
-O que o `preparo.sql` muda em servidores, limites e plugins só vale na subida seguinte do jogo. Se ele mudou, espere o `mu-online-backup` registrar "banco preparado" e reinicie o `mu-online`.
+O que o `preparo.sql` e o `spots.sql` mudam em servidores, limites, plugins e monstros só vale na subida seguinte do jogo. Se um deles mudou, espere o `mu-online-backup` registrar "banco preparado" e reinicie o `mu-online`.
 
 Teste do launcher (Windows): `python testes/testar_launcher.py cliente/teste-launcher`.
 
