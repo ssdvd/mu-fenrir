@@ -2,7 +2,7 @@
 
 Uso: jogo.py <ip> <passo> [passo...], com os passos na ordem:
   abrir  fechar  espera:SEG  foto:NOME  tecla:CÓDIGO  texto:ABC  clique:X,Y  mouse:X,Y  tamanho:LARGURAxALTURA
-Tudo vai por mensagem direto para a janela do jogo da prova. As fotos ficam em cliente/prova-contador/fotos.
+AINDA NÃO TESTADO com o jogo aberto (23/12/2026). Tudo vai por mensagem direto para a janela do jogo da prova. As fotos ficam em cliente/prova-contador/fotos.
 """
 import ctypes as c
 import subprocess
