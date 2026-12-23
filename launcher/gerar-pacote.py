@@ -124,6 +124,89 @@ def somar_pontos() -> list[tuple[str, str]]:
     return trocas
 
 
+# Presets de gráficos, do mais leve ao mais bonito: 1 Baixo, 2 Médio (o padrão do jogo), 3 Alto e 4 Máximo.
+# Chaves de liga e desliga: variável da tela, clique que a inverte, condição para o clique valer e o valor em cada preset
+# (None = não importa, porque o visual clássico ignora ou porque outra chave já decide).
+CHAVES = (
+    ("render_all_effects", "option_toggle_render_all_effects()", "", (True, True, True, True)),
+    ("disable_effects", "option_toggle_disable_effects()", "", (False, False, False, False)),
+    ("disable_particles", "option_toggle_disable_particles()", "", (True, False, False, False)),
+    ("disable_skill_effect_models", "option_toggle_disable_skill_effect_models()", "!skill_effect_models_locked", (False, False, False, False)),
+    ("disable_boids", "option_toggle_disable_boids()", "!boids_locked", (True, False, False, False)),
+    ("disable_body_shadows", "option_toggle_disable_body_shadows()", "!body_shadows_locked", (True, False, False, False)),
+    ("disable_wing_shadow", "option_toggle_disable_wing_shadow()", "!wing_shadow_locked", (None, False, False, False)),
+    ("enhanced_graphics", "option_toggle_enhanced_graphics()", "", (False, False, True, True)),
+    ("edge_smoothing", "option_toggle_edge_smoothing()", "", (None, None, False, False)),
+    ("look_lighting", "option_toggle_enhanced_feature(0)", "!look_features_locked", (None, None, True, True)),
+    ("look_dynamic_lights", "option_toggle_enhanced_feature(1)", "!look_dynamic_lights_locked", (None, None, True, True)),
+    ("look_light_mood", "option_toggle_enhanced_feature(2)", "!look_features_locked", (None, None, True, True)),
+    ("look_post_processing", "option_toggle_enhanced_feature(3)", "!look_features_locked", (None, None, True, True)),
+    # O sol desenha a cena de novo no mapa de sombras: é o que mais pesa.
+    ("look_sunlight", "option_toggle_enhanced_feature(4)", "!look_sunlight_locked", (None, None, False, True)),
+)
+# Listas: variável da tela, número da lista no jogo e a posição escolhida em cada preset.
+LISTAS = (
+    ("antialiasing_index", 6, (None, None, 1, 3)),  # desligado, 2x, 4x, 8x
+    ("render_scale_index", 9, (None, None, 5, 5)),  # 50, 59, 67, 77, 85 e 100%
+    ("anisotropy_index", 7, (0, 3, 3, 4)),  # desligado, 2x, 4x, 8x, 16x
+)
+
+
+def opcoes(tela: str) -> str:
+    """Janela de opções: presets em Gráficos e só idioma, nomes dos itens e FPS em Interface.
+
+    A tela não tem variáveis nossas, então o preset em andamento fica em root_x, que esta janela não usa. Os cliques do jogo só
+    invertem cada chave; por isso cada uma ganha um elemento invisível que, enquanto o valor não é o do preset, recebe a classe
+    "vai". Ela roda uma animação curtíssima, e o fim da animação dá o clique uma vez. Quando tudo confere, root_x volta a 0.
+    """
+    e = lambda x: x.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")  # noqa: E731
+    textos_, idiomas = textos("graficos"), ("en", "de", "es", "id", "ja", "pl", "pt", "ru", "tl", "uk", "zh-CN", "zh-TW")
+    assert tuple(textos_) == idiomas and all(len(t) == 6 and "'" not in "".join(t) for t in textos_.values())
+
+    def texto(n: int) -> str:
+        return "(" + "".join(f"language_index == {i} ? '{textos_[c][n]}' : " for i, c in enumerate(idiomas) if i) + f"'{textos_['en'][n]}')"
+
+    def igual(preset: int) -> str:
+        partes = [v if q[preset] else f"!{v}" for v, _, _, q in CHAVES if q[preset] is not None]
+        return "(" + " && ".join(partes + [f"({v} == {q[preset]})" for v, _, q in LISTAS if q[preset] is not None]) + ")"
+
+    atual = "(" + "".join(f"{igual(i)} ? {i + 1} : " for i in range(4)) + "0)"
+    mostrado = f"(root_x >= 1 ? root_x : {atual})"
+    nome = "".join(f"{mostrado} == {i + 1} ? {texto(i + 2)} : " for i in range(4)) + texto(1)
+    lista = ""
+    for i in range(4):
+        cliques = "; ".join(f"option_dropdown_option_click({n}, {q[i]})" for _, n, q in LISTAS if q[i] is not None)
+        lista += (f"""<div class="option-dropdown-option" data-class-selected="{e(f'{mostrado} == {i + 1}')}" """
+                  f"""data-event-click="root_x = {i + 1}; {cliques}">{{{{{texto(i + 2)}}}}}</div>""")
+    # A lista usa o número 4, o da antiga lista de fontes, que saiu da janela.
+    linha = (f"""<div class="option-row option-select-row"><span class="option-row-label">{{{{{texto(0)}}}}}</span><div class="option-dropdown">"""
+             f"""<div class="option-dropdown-value" data-event-click="option_toggle_dropdown(4)">{{{{{e(nome)}}}}}</div>"""
+             f"""<div class="option-dropdown-list" data-class-hidden="open_dropdown != 4">{lista}</div></div></div>""")
+    acoes = ""
+    for variavel, clique, livre, quer in CHAVES:
+        errado = " || ".join(f"(root_x == {i + 1} && {'!' if q else ''}{variavel})" for i, q in enumerate(quer) if q is not None)
+        acoes += f"""<div class="pg-acao" data-class-vai="{e(f'({errado})' + (f' && {livre}' if livre else ''))}" data-event-animationend="{clique}"></div>"""
+    acoes += f"""<div class="pg-acao" data-class-vai="{e(f'root_x >= 1 && {atual} == root_x')}" data-event-animationend="root_x = 0"></div>"""
+    # Se algo não puder ser mudado, desiste: senão o jogo desfaria a próxima escolha do jogador. Um por preset, para a contagem recomeçar na troca.
+    acoes += "".join(f"""<div class="pg-acao" data-class-desiste="root_x == {i}" data-event-animationend="root_x = 0"></div>""" for i in range(1, 5))
+
+    def trocar(antes: str, depois: str) -> None:
+        nonlocal tela
+        assert tela.count(antes) == 1, antes
+        tela = tela.replace(antes, depois)
+
+    trocar('href="option_window.rcss"/>', 'href="option_window.rcss"/><link type="text/rcss" href="presets.rcss"/>')
+    trocar("{{section_quality_label}}</div>", "{{section_quality_label}}</div>" + linha + acoes)
+    # As linhas que saem viram linhas vazias: a receita compara o arquivo linha a linha.
+    for variavel in ("font_row_label", "theme_row_label", "texture_pack_row_label", "s6_player_models_label", "show_debug_info_label"):
+        meio = tela.index("{{" + variavel + "}}")
+        inicio = tela.rindex("\n\t\t<div ", 0, meio) + 1
+        fim = tela.index("\n\t\t</div>\n", meio) + len("\n\t\t</div>")
+        assert tela[inicio:fim].count('class="option-row ') == 1, variavel
+        tela = tela[:inicio] + "\n" * tela[inicio:fim].count("\n") + tela[fim:]
+    return tela
+
+
 def cifrar(dados: bytes) -> bytes:
     return bytes(b ^ CIFRA[i % 3] for i, b in enumerate(dados))
 
@@ -323,6 +406,9 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
         destino = f"{TELAS}/themes/fenrir/{nome.rsplit('/', 1)[-1]}"
         juntar(f"{TELAS}/{nome}", destino, antes, derivar.linhas_trocadas(antes, depois))
         assert prontos[destino] == depois
+
+    antes = (ORIGINAIS / TELAS / "option_window.rml").read_bytes()
+    juntar(f"{TELAS}/option_window.rml", f"{TELAS}/themes/fenrir/option_window.rml", antes, derivar.linhas_trocadas(antes, opcoes(antes.decode()).encode()))
 
     # Lista de teleporte: nomes de mapa em inglês, como no resto do jogo.
     lugares = (ORIGINAIS / "Data/Maps/Warps.json").read_bytes()

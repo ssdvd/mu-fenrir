@@ -1,0 +1,5 @@
+/* Presets de gráficos da janela de opções: elementos invisíveis que dão os cliques (ver opcoes() em launcher/gerar-pacote.py). */
+@keyframes pg-tique { from { opacity: 1; } to { opacity: 0.9; } }
+.pg-acao { position: absolute; width: 0; height: 0; }
+.pg-acao.vai { animation: 0.01s linear 1 pg-tique; }
+.pg-acao.desiste { animation: 30s linear 1 pg-tique; }

@@ -151,6 +151,7 @@ public class Nucleo
             throw new Aviso("O programa do jogo foi alterado. Use Reparar e tente de novo.");
         }
 
+        FixarOpcoes((Json)_manifesto["ajustes"]);
         var servidor = (Json)_manifesto["servidor"];
         Process.Start(new ProcessStartInfo(caminho, $"connect /u{servidor["ip"]} /p{servidor["porta"]}") { WorkingDirectory = Pasta, UseShellExecute = false });
     }
@@ -779,24 +780,69 @@ public class Nucleo
     /// <summary>Muda chaves do modelo de configuração. "Seção/Chave" vale para chave que o modelo não tem.</summary>
     private void AplicarAjustes(Json ajustes)
     {
-        var caminho = Dentro((string)ajustes["arquivo"]);
-        var linhas = File.ReadAllLines(caminho).ToList();
-        foreach (var ajuste in (Json)ajustes["valores"])
+        MudarChaves(Dentro((string)ajustes["arquivo"]), (Json)ajustes["valores"]);
+        FixarOpcoes(ajustes);
+    }
+
+    /// <summary>Volta ao padrão, na configuração do jogador, as opções que saíram da janela do jogo. O resto fica como está.</summary>
+    private static void FixarOpcoes(Json ajustes)
+    {
+        if (!ajustes.TryGetValue("fixos", out var fixos))
         {
-            var chave = ajuste.Key.Split('/').Last();
-            var nova = chave + "=" + ajuste.Value;
-            var i = linhas.FindIndex(l => l.StartsWith(chave + "="));
+            return;
+        }
+
+        var nome = (string)((Json)ajustes["valores"])["Name"];
+        var caminho = Path.Combine(Environment.ExpandEnvironmentVariables("%APPDATA%"), "MuMain", nome, "config.ini");
+        try
+        {
+            if (File.Exists(caminho))
+            {
+                MudarChaves(caminho, (Json)fixos);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Arquivo em uso ou protegido: não impede de jogar; a próxima abertura tenta de novo.
+        }
+    }
+
+    /// <summary>Só grava se algo mudou. Lê byte a byte (Latin-1) para não estragar o que não conhece.</summary>
+    private static void MudarChaves(string caminho, Json valores)
+    {
+        var latin = Encoding.GetEncoding(28591);
+        var antes = File.ReadAllText(caminho, latin);
+        var linhas = antes.Replace("\r\n", "\n").Split('\n').ToList();
+        foreach (var valor in valores)
+        {
+            var chave = valor.Key.Split('/').Last();
+            var nova = chave + "=" + valor.Value;
+            var i = linhas.FindIndex(l => l.StartsWith(chave + "=", StringComparison.OrdinalIgnoreCase));
             if (i >= 0)
             {
                 linhas[i] = nova;
             }
-            else if (ajuste.Key != chave)
+            else if (valor.Key != chave)
             {
-                linhas.Insert(linhas.IndexOf("[" + ajuste.Key.Split('/')[0] + "]") + 1, nova);
+                var secao = "[" + valor.Key.Split('/')[0] + "]";
+                var s = linhas.FindIndex(l => l.Trim().Equals(secao, StringComparison.OrdinalIgnoreCase));
+                if (s < 0)
+                {
+                    linhas.Insert(0, secao);
+                    s = 0;
+                }
+
+                linhas.Insert(s + 1, nova);
             }
         }
 
-        File.WriteAllLines(caminho, linhas);
+        var depois = string.Join("\r\n", linhas);
+        if (depois != antes)
+        {
+            File.WriteAllText(caminho + ".novo", depois, latin);
+            File.Delete(caminho);
+            File.Move(caminho + ".novo", caminho);
+        }
     }
 
     private bool JogoAberto() => Process.GetProcessesByName("Main").Any(p =>
