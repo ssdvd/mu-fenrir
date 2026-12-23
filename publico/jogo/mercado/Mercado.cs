@@ -1,5 +1,5 @@
 // Lado do jogo do mercado do site. As regras e os saldos ficam no banco (publico/backup/mercado.sql); aqui só entra o que depende
-// de o servidor estar vivo: garantir que a conta está fora do jogo enquanto o baú é mexido, e o comando que entrega Fenrir Coins.
+// de o servidor estar vivo: garantir que a conta está fora do jogo enquanto o baú é mexido, e os comandos da equipe para as Fenrir Coins.
 using Fenrir.Mercado;
 using Microsoft.AspNetCore.Hosting;
 
@@ -150,7 +150,14 @@ public class CoinsMapaArgs : ArgumentsBase
     public string? Motivo { get; set; }
 }
 
-/// <summary>Base dos comandos de entrega: separa os campos (o motivo pode ter espaços) e mostra as recusas a quem digitou.</summary>
+public class CoinsRegistroArgs : ArgumentsBase
+{
+    [Argument("pers", false)]
+    [ValueReference(ChatCommandValueReference.CharacterName)]
+    public string? Personagem { get; set; }
+}
+
+/// <summary>Base dos comandos de Fenrir Coins: separa os campos (o motivo pode ter espaços) e mostra as recusas a quem digitou.</summary>
 public abstract partial class ComandoDeCoins : IChatCommandPlugIn
 {
     public abstract string Key { get; }
@@ -163,7 +170,7 @@ public abstract partial class ComandoDeCoins : IChatCommandPlugIn
         {
             // O painel da tecla J pode mandar os campos com o nome curto na frente (qtd=10); digitado, vêm só na ordem.
             var campos = Nomes().Replace(command.Trim(), " ").Split(' ', StringSplitOptions.RemoveEmptyEntries)[1..];
-            await this.EntregarAsync(player, campos).ConfigureAwait(false);
+            await this.ExecutarAsync(player, campos).ConfigureAwait(false);
         }
         catch (Recusa e)
         {
@@ -172,11 +179,11 @@ public abstract partial class ComandoDeCoins : IChatCommandPlugIn
         catch (Exception e)
         {
             player.Logger.LogError(e, "Falha no comando {Comando}.", this.Key);
-            await player.ShowBlueMessageAsync("Não deu para confirmar a entrega. Veja o registro no site antes de repetir.").ConfigureAwait(false);
+            await player.ShowBlueMessageAsync("Não deu para confirmar a entrega. Confira com /coinsregistro antes de repetir.").ConfigureAwait(false);
         }
     }
 
-    protected abstract ValueTask EntregarAsync(Player player, string[] campos);
+    protected abstract ValueTask ExecutarAsync(Player player, string[] campos);
 
     protected static int Quantidade(string texto)
         => int.TryParse(texto, out var n) ? n : throw new Recusa("A quantidade precisa ser um número inteiro.");
@@ -208,7 +215,7 @@ public class CoinsPlugIn : ComandoDeCoins
 {
     public override string Key => "/coins";
 
-    protected override async ValueTask EntregarAsync(Player player, string[] campos)
+    protected override async ValueTask ExecutarAsync(Player player, string[] campos)
     {
         if (campos.Length < 3)
         {
@@ -233,7 +240,7 @@ public class CoinsMapaPlugIn : ComandoDeCoins
 {
     public override string Key => "/coinsmapa";
 
-    protected override async ValueTask EntregarAsync(Player player, string[] campos)
+    protected override async ValueTask ExecutarAsync(Player player, string[] campos)
     {
         if (campos.Length < 2 || Quantidade(campos[0]) is not (> 0 and var quantidade))
         {
@@ -259,5 +266,23 @@ public class CoinsMapaPlugIn : ComandoDeCoins
         }
 
         await player.ShowBlueMessageAsync($"{quantidade} Fenrir Coins para {premiados} de {presentes.Count} jogadores do mapa.").ConfigureAwait(false);
+    }
+}
+
+[PlugIn]
+[Display(Name = "Comando /coinsregistro", Description = "Mostra as 10 últimas entregas de Fenrir Coins, de todos ou de um personagem.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C62")]
+[ChatCommandHelp("/coinsregistro", typeof(CoinsRegistroArgs), CharacterStatus.GameMaster)]
+public class CoinsRegistroPlugIn : ComandoDeCoins
+{
+    public override string Key => "/coinsregistro";
+
+    protected override async ValueTask ExecutarAsync(Player player, string[] campos)
+    {
+        var linhas = await Banco.PedirAsync("select mercado.registro($1)", new NpgsqlParameter { Value = campos.FirstOrDefault() ?? string.Empty }).ConfigureAwait(false);
+        foreach (var linha in linhas.Split('\n'))
+        {
+            await player.ShowBlueMessageAsync(linha).ConfigureAwait(false);
+        }
     }
 }

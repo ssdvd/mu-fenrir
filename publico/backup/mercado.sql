@@ -228,6 +228,12 @@ declare u text; nome text; c mercado.contas; begin
   return nome;
 end $$;
 
+-- As últimas entregas, uma por linha, para o comando /coinsregistro. Sem personagem, as de todos.
+create or replace function mercado.registro(pers text) returns text language sql stable set search_path = pg_catalog as $$
+  select coalesce(string_agg(to_char(quando at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') || ' ' || personagem || ' ' || to_char(coins, 'FMSG999999')
+    || ', ' || detalhe || ' (' || autor || ')', E'\n' order by id), 'Nenhuma entrega de Fenrir Coins.')
+  from (select * from mercado.extrato where tipo = 'premio' and (pers = '' or lower(personagem) = lower(pers)) order by id desc limit 10) e $$;
+
 -- ---------- o que o site pode chamar ----------
 create or replace function site.mercado_vitrine() returns table (id bigint, vendedor text, dados jsonb, bencao int, alma int, coins int, criado timestamptz)
 language sql stable security definer set search_path = pg_catalog as $$
@@ -238,9 +244,9 @@ create or replace function site.mercado_resumo() returns table (vendidos int, no
   select (select count(*)::int from mercado.anuncios where estado = 'vendido' and fechado > now() - interval '1 day'),
          (select count(*)::int from mercado.anuncios where criado > now() - interval '1 day') $$;
 
-create or replace function site.mercado_carteira(u text) returns table (bencao int, alma int, coins int, equipe boolean, tem_pin boolean)
+create or replace function site.mercado_carteira(u text) returns table (bencao int, alma int, coins int, tem_pin boolean)
 language sql stable security definer set search_path = pg_catalog as $$
-  select coalesce(m.bencao, 0), coalesce(m.alma, 0), coalesce(m.coins, 0), a."State" in (2, 3), btrim(a."VaultPassword") <> ''
+  select coalesce(m.bencao, 0), coalesce(m.alma, 0), coalesce(m.coins, 0), btrim(a."VaultPassword") <> ''
   from data."Account" a left join mercado.contas m on m.conta = a."Id" where a."LoginName" = u $$;
 
 -- Os itens da conta: no baú do jogo (como estava na última vez que o jogo salvou), guardados no site ou à venda.
@@ -264,12 +270,6 @@ create or replace function site.mercado_extrato(u text)
 returns table (quando timestamptz, tipo text, bencao int, alma int, coins int, detalhe text) language sql stable security definer set search_path = pg_catalog as $$
   select e.quando, e.tipo, e.bencao, e.alma, e.coins, e.detalhe from mercado.extrato e join data."Account" a on a."Id" = e.conta
   where a."LoginName" = u order by e.id desc limit 100 $$;
-
--- Registro de quem recebeu Fenrir Coins. Só responde para contas da equipe.
-create or replace function site.mercado_entregas(u text) returns table (quando timestamptz, personagem text, coins int, detalhe text, autor text)
-language sql stable security definer set search_path = pg_catalog as $$
-  select e.quando, e.personagem, e.coins, e.detalhe, e.autor from mercado.extrato e
-  where e.tipo = 'premio' and exists (select from data."Account" where "LoginName" = u and "State" in (2, 3)) order by e.id desc limit 300 $$;
 
 create or replace function site.mercado_anunciar(u text, i uuid, b int, a int, f int) returns bigint
 language plpgsql security definer set search_path = pg_catalog as $$ begin return mercado.anunciar(mercado.abrir(u), i, b, a, f); end $$;

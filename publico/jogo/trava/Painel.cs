@@ -21,6 +21,7 @@ public class Painel(RemotePlayer player) : IChatCommandListViewPlugIn
     private static readonly (string Titulo, string[] Comandos)[] Grupos =
     [
         ("Avisos", ["/goldnotice", "/slidenotice"]),
+        ("Fenrir Coins", ["/coins", "/coinsmapa", "/coinsregistro"]),
         ("Jogadores", ["/online", "/charinfo", "/trace", "/track", "/disconnect", "/pk", "/guildmove", "/guilddisconnect"]),
         ("Punições", ["/chatban", "/chatunban", "/banchar", "/unbanchar", "/banacc", "/unbanacc"]),
         ("Itens e pontos", ["/item", "/setmoney", "/getmoney", "/setlevel", "/getlevel", "/setmasterlevel", "/getmasterlevel", "/setresets",

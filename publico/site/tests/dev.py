@@ -21,7 +21,7 @@ from app import principal as p  # noqa: E402
 
 MODOS = ("vazio", "povoado", "fora")
 modo = sys.argv[1] if len(sys.argv) > 1 else "vazio"
-contas = {"joana": "senha-boa-1", "novato": "senha-boa-1", "equipe": "senha-boa-1"}
+contas = {"joana": "senha-boa-1", "novato": "senha-boa-1"}
 sorte = random.Random(4)
 NOMES = ("Bragi Sigrun Torvald Astrid Ulfgar Freydis Halvard Ingrid Ragnhild Eirik Yrsa Knut Solveig Leif Gudrun "
          "Arne Runa Bjorn Thyra Sten Hilda Orm Signy Vidar Asta Rolf Dagny Skadi Frode Liv").split()
@@ -54,7 +54,7 @@ VITRINE = [{"id": 90 - i, "vendedor": n, "dados": d, "bencao": b, "alma": a, "co
            for i, (n, d, b, a, c) in enumerate(PRACA)]
 
 
-def mercado_de_mentira(sql, v):
+def mercado_de_mentira(sql):
     if "vitrine" in sql:
         return VITRINE if modo == "povoado" else []
     if "resumo" in sql:
@@ -68,15 +68,12 @@ def mercado_de_mentira(sql, v):
             {**linha, "id": "i4", "lugar": "bau", "alma": 10, "dados": item("Packed Jewel of Soul", "outro", 0, pacote=10)},
             {**linha, "id": "i5", "lugar": "guardado", "dados": item("Storm Crow Gloves", "luva", 11, (VIDA,), adicional="+16")}]
     dia = "2026-12-22T1{}:00:00Z"
-    return [{"carteira": {"bencao": 84, "alma": 37, "coins": 25, "equipe": v[0]["u"] == "equipe", "tem_pin": False}, "itens": ouro,
+    return [{"carteira": {"bencao": 84, "alma": 37, "coins": 25, "tem_pin": False}, "itens": ouro,
              "vendas": [{**VITRINE[0], "estado": "aberto", "fechado": None, "comprador": None},
                         {**VITRINE[6], "id": 12, "estado": "vendido", "fechado": dia.format(8), "comprador": "Gudrun"}],
              "extrato": [{"quando": dia.format(8), "tipo": "venda", "bencao": 0, "alma": 15, "coins": 0, "detalhe": "Ring of Ice"},
                          {"quando": dia.format(5), "tipo": "premio", "bencao": 0, "alma": 0, "coins": 25, "detalhe": "vencedor do evento"},
-                         {"quando": dia.format(1), "tipo": "deposito", "bencao": 84, "alma": 22, "coins": 0, "detalhe": None}],
-             "entregas": [{"quando": dia.format(5), "personagem": n, "coins": c, "detalhe": d, "autor": "AdmCav"}
-                          for n, c, d in (("Joana", 25, "vencedor do evento"), ("Sten", 5, "participou do evento"), ("Runa", 5, "participou do evento"))]
-             if v[0]["u"] == "equipe" else []}]
+                         {"quando": dia.format(1), "tipo": "deposito", "bencao": 84, "alma": 22, "coins": 0, "detalhe": None}]}]
 
 
 class Resposta:
@@ -108,7 +105,7 @@ def banco(sql, *v):
     if modo == "fora":
         raise HTTPException(503, p.FORA_DO_AR)
     if "mercado" in sql:
-        return mercado_de_mentira(sql, v)
+        return mercado_de_mentira(sql)
     if "conferir" in sql:
         return [{"m": "marca-" + v[1] if contas.get(v[0]) == v[1] else None}]
     if "marca" in sql:

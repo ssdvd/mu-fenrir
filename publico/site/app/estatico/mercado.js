@@ -127,10 +127,6 @@
       alvo.replaceChildren(el("p", "Entre com a conta do jogo para comprar, vender e ver as suas joias."), atalho("Entrar", "#conta"));
       return;
     }
-    if (conta.carteira.equipe) {
-      alvo.replaceChildren(el("p", "Conta da equipe: pode olhar o mercado e o registro de entregas, mas não compra nem vende."));
-      return;
-    }
     alvo.replaceChildren(...MOEDAS.map(([m, , varios]) => {
       const d = el("div"), b = el("b");
       b.append(desenho("m-" + m, "moeda"), numero(conta.carteira[m]));
@@ -147,21 +143,20 @@
     nivel: (a, b) => b.dados.nivel - a.dados.nivel || b.id - a.id,
   };
   const simples = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const negocia = () => conta && !conta.carteira.equipe;
 
   function mostrarVitrine() {
     const f = Object.fromEntries(new FormData(filtros)), busca = simples(f.busca.trim());
     const cabe = filtros.elements.cabe;
-    cabe.disabled = !negocia();
+    cabe.disabled = !conta;
     const lista = vitrine.filter((v) => (!busca || simples(nomeDe(v.dados) + " " + v.vendedor).includes(busca))
       && (!f.tipo || v.dados.categoria === f.tipo) && v.dados.nivel >= Number(f.nivel)
       && (!f.excelente || v.dados.excelentes.length) && (!f.sorte || v.dados.sorte)
-      && (!f.cabe || !negocia() || MOEDAS.every(([m]) => v[m] <= conta.carteira[m]))).sort(ORDENS[f.ordem]);
+      && (!f.cabe || !conta || MOEDAS.every(([m]) => v[m] <= conta.carteira[m]))).sort(ORDENS[f.ordem]);
     $("#vitrine-conta").textContent = vitrine.length ? `${plural(lista.length, "item", "itens")} à venda` : "";
     $("#vitrine").replaceChildren(...lista.map((v) => {
       const meu = conta?.vendas.some((x) => x.id === v.id && x.estado === "aberto");
       return peca(v.dados, preco(v), el("p", `${v.vendedor}, ${quando(v.criado)}`, "quem"),
-        acoes(meu ? el("span", "Seu anúncio") : conta?.carteira.equipe ? null : botao("Comprar", () => comprar(v))));
+        acoes(meu ? el("span", "Seu anúncio") : botao("Comprar", () => comprar(v))));
     }));
     const alvo = $("#vitrine-recado");
     if (lista.length) recado(alvo);
@@ -245,20 +240,14 @@
     } catch (e) { erro.textContent = e.message; }
   });
 
-  function mostrarEntregas() {
-    listar("#entregas", conta.entregas.map((e) => linha(e.personagem, `${e.detalhe}, por ${e.autor}, ${new Date(e.quando).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`, preco(e, true))), "Nenhuma entrega ainda.");
-  }
-
   /* ---------- navegação ---------- */
   function mostrar() {
-    const equipe = !!conta?.carteira.equipe;
     document.querySelectorAll("[data-aba]").forEach((b) => {
       b.setAttribute("aria-pressed", b.dataset.aba === aba);
-      if (b.dataset.aba !== "vitrine") b.hidden = b.dataset.aba === "entregas" ? !equipe : equipe;
     });
     document.querySelectorAll("[data-parte]").forEach((p) => { p.hidden = p.dataset.parte !== aba; });
     mostrarCarteira();
-    ({ vitrine: mostrarVitrine, vender: mostrarItens, vendas: mostrarVendas, banco: mostrarBanco, entregas: mostrarEntregas })[aba]();
+    ({ vitrine: mostrarVitrine, vender: mostrarItens, vendas: mostrarVendas, banco: mostrarBanco })[aba]();
   }
   async function trocarAba(nova) {
     await carga.catch(() => {}); // clique antes de a conta chegar não pode parecer falta de login

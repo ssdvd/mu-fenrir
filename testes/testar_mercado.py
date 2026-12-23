@@ -124,12 +124,11 @@ confere("baú cheio não desconta", saldo("mt1"), "30 30 0")
 
 confere("entregar Fenrir Coins", sql("select mercado.entregar('Mt4', 'mt2', 50, 'vencedor do evento')"), "Mt2")
 confere("tirar mais do que tem", sql("select mercado.entregar('Mt4', 'mt2', -51, 'engano')"), "ERRO: Mt2 só tem 50")
-confere("registro para a equipe", sql("select personagem || coins || detalhe || autor from site.mercado_entregas('mt4') limit 1", "site"), "Mt250vencedor do eventoMt4")
-confere("registro fechado ao jogador", sql("select count(*) from site.mercado_entregas('mt2')", "site"), "0")
+confere("registro das entregas", sql("select mercado.registro('MT2')")[12:], "Mt2 +50, vencedor do evento (Mt4)")
 confere("extrato bate com o saldo", sql("""select count(*) from mercado.contas c cross join lateral
   (select coalesce(sum(bencao), 0) b, coalesce(sum(alma), 0) a, coalesce(sum(coins), 0) f from mercado.extrato e where e.conta = c.conta) s
   where (c.bencao, c.alma, c.coins) is distinct from (s.b, s.a, s.f)"""), "0")
-for proibido in ("select * from mercado.contas", "select mercado.mover('sacar_joias', 'mt2', '{}')", "select mercado.entregar('a', 'mt2', 1, 'b')", 'select * from data."Item"'):
+for proibido in ("select * from mercado.contas", "select mercado.mover('sacar_joias', 'mt2', '{}')", "select mercado.entregar('a', 'mt2', 1, 'b')", "select mercado.registro('')", 'select * from data."Item"'):
     confere("site sem acesso: " + proibido[:32], sql(proibido, "site"), "ERRO: permission denied")
 sql(LIMPAR)
 print("TUDO OK")

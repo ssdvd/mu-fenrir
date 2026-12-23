@@ -320,8 +320,7 @@ def trocar_senha(dados: TrocaSenha, request: Request):
 MERCADO_CONTA = """select row_to_json(c) carteira,
   (select coalesce(json_agg(i), '[]') from site.mercado_itens(%(u)s) i) itens,
   (select coalesce(json_agg(v), '[]') from site.mercado_vendas(%(u)s) v) vendas,
-  (select coalesce(json_agg(e), '[]') from site.mercado_extrato(%(u)s) e) extrato,
-  (select coalesce(json_agg(d), '[]') from site.mercado_entregas(%(u)s) d) entregas
+  (select coalesce(json_agg(e), '[]') from site.mercado_extrato(%(u)s) e) extrato
   from site.mercado_carteira(%(u)s) c"""
 
 
