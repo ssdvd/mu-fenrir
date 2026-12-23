@@ -1,23 +1,28 @@
 [
   {
-    "resumo": "Poções em toda cidade, presets de gráficos e descrição de cada habilidade.",
+    "resumo": "Loja do jogo renovada, poções em toda cidade, presets de gráficos e descrição de cada habilidade.",
     "novo": [
+      "Loja do jogo (tecla X) em português, com a explicação de cada item, e selos, pergaminhos, mascotes e poções que agora funcionam.",
+      "Envie W Coin (C) a outro jogador e troque Fenrir Coins por W Coin ou Pontos Goblin, tudo na loja.",
+      "Pontos Goblin por tempo de jogo: 100 a cada hora online.",
+      "Página Doar no site: escolha o valor, pague por Pix e receba Fenrir Coins.",
       "Toda cidade com NPC tem quem venda poções, em pacotes de até 255.",
       "Cada habilidade e cada talento de mestre explica o que faz, na barra e na árvore.",
       "Presets de gráficos nas opções: Baixo, Médio, Alto e Máximo.",
       "Spots em todos os mapas de caça: os monstros nascem juntos em um ponto, em maior número, e voltam em 1 segundo.",
-   "Na Arena, há spots dentro dos cercados, e quem morre renasce no mesmo lugar."
+      "Na Arena, há spots dentro dos cercados, e quem morre renasce no mesmo lugar."
     ],
     "melhorou": [
       "O mapa do TAB pode ser arrastado com o mouse.",
       "O Leo pergunta antes de fazer o reset.",
       "A dica de cada efeito mostra quanto tempo falta para ele acabar.",
-   "A lista do grupo fica ao lado do minimapa, sem cobrir nada."
+      "A lista do grupo fica ao lado do minimapa, sem cobrir nada."
     ],
     "corrigido": [
       "Ninguém mais fica preso na entrada da Arena.",
-   "Gelo e veneno de monstro não ficam mais presos na tela.",
-   "O quadrado branco que às vezes aparecia em volta do personagem ao subir de nível não aparece mais.",
+      "Presentes da loja do jogo chegam a quem você escolheu.",
+      "Gelo e veneno de monstro não ficam mais presos na tela.",
+      "O quadrado branco que às vezes aparecia em volta do personagem ao subir de nível não aparece mais.",
       "Três talentos de mestre faziam menos do que diziam: Reforço: Inferno, a recuperação por monstro morto e Menos Desgaste."
     ]
   },
