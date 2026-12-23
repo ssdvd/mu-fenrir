@@ -30,6 +30,10 @@ VERTICAL = "left: -11.5dp; top: 11.5dp; width: 39dp; line-height: 16dp; font-siz
 TROCAS = {
     **{f"{n}.rml": [(">Quest<", ">Missões<")] for n in ("my_quest_info", "quest_progress", "quest_progress_etc")},
     "hud_status.rml": [("Macro Time", "Tempo de macro")],
+    # Tempo que falta no ícone de cada efeito. O Main.exe alterado (contador() em programa.py) entrega o fim desta marcação.
+    "buff_strip.rml": [('href="buff_strip.rcss"/>', 'href="buff_strip.rcss"/><link type="text/rcss" href="tempo_dos_efeitos.rcss"/>'),
+        ('<div class="buff-icon-art" data-style-decorator="buff.decorator"></div>',
+         """<div class="buff-tempo" data-rml="'&lt;i style=&quot;decorator:' + buff.decorator"></div>""")],
     "themes/legacy/char_info_balloon.rcss": [("font-family: Cousine;", "font-family: Palatino Linotype;")],
     # Criação de personagem: "Vitalidade" é mais comprido que o inglês e encostava no número.
     "themes/legacy/char_make.rcss": [("\tleft: 22px;\n}\n.stat-label", "\tleft: 12px;\n}\n.stat-label"),
