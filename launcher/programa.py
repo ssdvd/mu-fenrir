@@ -242,6 +242,67 @@ def anel(p: "Programa", dados: bytes, novo: int) -> list[tuple[int, int, bytes]]
     return [(casa + 3, 4, struct.pack("<i", novo - (chamada + 7)))]
 
 
+# Tempo que falta no pé de cada ícone de efeito. Fica no lugar de BuildIconDecorator em CBuffStrip::SyncRmlModel: chama a original,
+# que devolve image(atlas1-55), e acrescenta o fecho do ícone e o tempo, se houver: "></i><b class="n4">0:08</b>. Com hora são
+# duas linhas (1h e 05:30), para caber no ícone. O buff_strip.rml do tema monta a tela com isso. Fonte comentada em launcher/codigo/contador.s. Recebe rcx = retorno, edx = efeito.
+CONTADOR = bytes.fromhex(
+    "5356574883ec704889cb89d6e800000000e8000000004889c1488d5424204189f0e800000000807c2428000f84c7000000488b4424204885c00f"
+    "84b90000004805e703000031d2b9e803000048f7f1488d7c24604989f9c7073c2f623e41bb0a0000006a02415a31d26a3c5948f7f14989c089d0"
+    "31d241f7f3043080c2304883ef03c6073a8847018857024c89c041ffca75d44885c0750d48ffc7803f30752b48ffc7eb264883ef05c707683c62"
+    "7266c747042f3e31d249f7f380c23048ffcf88174885c075eeb068eb074489c829f804300f10053d0000008b0d470000004883ef140f1107894f"
+    "108847114889fa4d8d41044929f8eb0b488d15170000006a0641584889d9e8000000004889d84883c4705f5e5bc3223e3c2f693e3c6220636c61"
+    "73733d226e30223e"
+)
+# Como desfazer a pilha do CONTADOR se algo falhar dentro dele: três registradores guardados e 0x70 bytes reservados.
+CONTADOR_PILHA = bytes.fromhex("0107040007d2037002600130")
+
+
+def contador(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+    """Devolve o código para o endereço dado, a troca no programa original e a pilha."""
+    icone, chamada, onde, codigo = 0x1404553D0, 0x1404570FA, -1, bytearray(CONTADOR)
+    # Começo de cada função chamada, para nunca chamar o lugar errado: controle, falta e juntar.
+    for alvo, comeco in ((icone, "48895c24184889742420555741544156"), (0x140E09D00, "488b0521598f0a488b4018c3"),
+                         (0x140994300, "48895c2408574883ec20488bfa488b51"), (0x1400F14D0, "4889742418574883ec30488bf9498bf0")):
+        assert dados[p.posicao(alvo):][:len(comeco) // 2].hex() == comeco, hex(alvo)
+        onde = codigo.index(b"\xe8\0\0\0\0", onde + 1)
+        struct.pack_into("<i", codigo, onde + 1, alvo - (aqui + onde + 5))
+    assert b"\xe8\0\0\0\0" not in codigo
+    casa = p.posicao(chamada)
+    assert dados[casa - 7:casa + 9].hex() == "8b5310488d4dc7e8d1e2ffff488d4de7"
+    return bytes(codigo), [(casa + 1, 4, struct.pack("<i", aqui - (chamada + 5)))], CONTADOR_PILHA
+
+
+# Funções novas que não cabem na sobra do .text. Todas ficam na seção .fcodigo, que o jogo pode ler e executar, nunca escrever.
+# Cada função daqui recebe (programa, dados, endereço) e devolve (código, trocas no programa, informação da pilha ou b"").
+CODIGO_NOVO = [contador]
+
+
+def secao_de_codigo(p: "Programa", dados: bytes, rva: int) -> tuple[bytes, list[tuple[int, int, bytes]]]:
+    secao, saida, pilhas = bytearray(), [], []
+    for funcao in CODIGO_NOVO:
+        secao += b"\xcc" * (-len(secao) % 16)
+        inicio = rva + len(secao)
+        codigo, trocas_dela, pilha = funcao(p, dados, p.base + inicio)
+        secao += codigo
+        saida += trocas_dela
+        if pilha:
+            secao += b"\xcc" * (-len(secao) % 4)
+            pilhas.append((inicio, inicio + len(codigo), rva + len(secao)))
+            secao += pilha
+
+    # A tabela .pdata diz ao Windows como desfazer a pilha de cada função. É em ordem de endereço, e as nossas são as últimas.
+    if pilhas:
+        i = next(i for i in range(p.n_secoes) if dados[p.tabela + 40 * i:][:8] == b".pdata\0\0")
+        (virtual, va, bruto, inicio), diretorio = p.secoes[i], p.opcional + 112 + 8 * 3
+        assert struct.unpack_from("<II", dados, diretorio) == (va, virtual) and virtual % 12 == 0
+        novas = b"".join(struct.pack("<III", *x) for x in pilhas)
+        assert virtual + len(novas) <= bruto and not any(dados[inicio + virtual:inicio + bruto])
+        assert struct.unpack_from("<I", dados, inicio + virtual - 12)[0] < pilhas[0][0]
+        novo_tamanho = struct.pack("<I", virtual + len(novas))
+        saida += [(inicio + virtual, len(novas), novas), (diretorio + 4, 4, novo_tamanho), (p.tabela + 40 * i + 8, 4, novo_tamanho)]
+    return bytes(secao), saida
+
+
 def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int, bytes]]:
     p, saida, blocos, tamanho = Programa(dados), [], bytearray(), {}
     rva = -(-p.tamanho_imagem // p.alinha_mem) * p.alinha_mem
@@ -278,16 +339,23 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
     assert dados.count(antes) == 1
     saida.append((dados.index(antes), len(antes), novo.ljust(len(antes), b"\0")))
 
-    # Cabeçalho da seção nova, logo depois das existentes.
+    # Duas seções novas, logo depois das existentes: .fenrir com os textos (só leitura) e .fcodigo com as funções (leitura e execução).
+    paginas = lambda n: -(-n // p.alinha_mem) * p.alinha_mem  # noqa: E731
+    codigo, do_codigo = secao_de_codigo(p, dados, rva + paginas(len(blocos)))
+    saida += do_codigo
     livre = p.tabela + 40 * p.n_secoes
-    assert livre + 40 <= p.cabecalho and not any(dados[livre:livre + 40])
+    assert livre + 80 <= p.cabecalho and not any(dados[livre:livre + 80])
     assert len(dados) % p.alinha_arq == 0
-    blocos_n = len(blocos)
-    blocos += bytes(-blocos_n % p.alinha_arq)
+    cabecalhos, corpo = b"", b""
+    for nome, conteudo, acesso in ((b".fenrir", bytes(blocos), 0x40000040), (b".fcodigo", codigo, 0x60000020)):
+        cheio = conteudo + bytes(-len(conteudo) % p.alinha_arq)
+        cabecalhos += struct.pack("<8sIIIIIIHHI", nome, len(conteudo), rva, len(cheio), len(dados) + len(corpo), 0, 0, 0, 0, acesso)
+        corpo += cheio
+        rva += paginas(len(conteudo))
     saida += [
-        (p.pos_n_secoes, 2, struct.pack("<H", p.n_secoes + 1)),
-        (p.opcional + 56, 4, struct.pack("<I", rva + -(-blocos_n // p.alinha_mem) * p.alinha_mem)),
-        (livre, 40, struct.pack("<8sIIIIIIHHI", b".fenrir", blocos_n, rva, len(blocos), len(dados), 0, 0, 0, 0, 0x40000040)),
-        (len(dados), 0, bytes(blocos)),
+        (p.pos_n_secoes, 2, struct.pack("<H", p.n_secoes + 2)),
+        (p.opcional + 56, 4, struct.pack("<I", rva)),
+        (livre, 80, cabecalhos),
+        (len(dados), 0, corpo),
     ]
     return sorted(saida)
