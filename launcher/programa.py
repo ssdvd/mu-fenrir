@@ -217,6 +217,31 @@ def somar(p: "Programa", dados: bytes, livre: int, nomes: int) -> list[tuple[int
             (casa, 13, bytes.fromhex("8b5424383bd10f83") + struct.pack("<i", aqui + 5 - (clique + 12)) + b"\x90")]
 
 
+def pilhas(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
+    """Arrastar uma pilha de poções sobre outra: o cliente só junta se as duas tiverem menos de 3 (ou 250). O servidor aceita 255."""
+    saida = []
+    for endereco, antes in ((0x1403AE854, "4080fdfa733b4080fefa"), (0x1403AE885, "4080fd03730a4080fe03"), (0x1403AE8B3, "4080fd03730a4080fe03")):
+        casa = p.posicao(endereco)
+        assert dados[casa:casa + 10].hex() == antes
+        saida += [(casa + 3, 1, b"\xff"), (casa + 9, 1, b"\xff")]
+    return saida
+
+
+# O círculo no chão ao subir de nível nasce com tamanho quase zero. Nos gráficos melhorados o jogo lia ali a versão reduzida da
+# textura, que não tem a borda preta, e pintava de claro os 3 x 3 ladrilhos em volta do personagem: um quadrado. O jogo só usa as
+# versões reduzidas nas pastas de Data que ele conhece (Effect, Player...). Com ".\" na frente, o arquivo é o mesmo e o filtro não entra.
+ANEL = "Effect\\Magic_Ground2.jpg"
+
+
+def anel(p: "Programa", dados: bytes, novo: int) -> list[tuple[int, int, bytes]]:
+    """Aponta a carga da textura para o nome novo, que fica no endereço dado."""
+    antigo, chamada = (ANEL + "\0").encode("utf-16le"), 0x1409AEB8A
+    assert dados.count(antigo) == 1
+    casa = p.posicao(chamada)
+    assert dados[casa:casa + 7] == b"\x48\x8d\x0d" + struct.pack("<i", p.endereco(dados.index(antigo)) - (chamada + 7))
+    return [(casa + 3, 4, struct.pack("<i", novo - (chamada + 7)))]
+
+
 # Tempo que falta no pé de cada ícone de efeito. Fica no lugar de BuildIconDecorator em CBuffStrip::SyncRmlModel: chama a original,
 # que devolve image(atlas1-55), e acrescenta o fecho do ícone e o tempo, se houver: "></i><b class="n4">0:08</b>. O buff_strip.rml
 # do tema monta a tela com isso. Fonte comentada em launcher/codigo/contador.s. Recebe rcx = retorno, edx = efeito.
@@ -352,12 +377,21 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
     do_texto = nitidez(p, dados)
     saida += do_texto
     saida += mapa(p, dados)
+    saida += pilhas(p, dados)
     saida += somar(p, dados, do_texto[0][0] + (len(NITIDO) + 15 & ~15), p.base + rva + len(blocos))
     blocos += SOMAR_NOMES
+    blocos += bytes(len(blocos) % 2)
+    saida += anel(p, dados, p.base + rva + len(blocos))
+    blocos += (".\\" + ANEL + "\0").encode("utf-16le")
 
     titulo = b"\0MU Online\0"
     assert dados.count(titulo) == 1
     saida.append((dados.index(titulo) + 1, 9, b"MU Fenrir"))
+
+    # O tempo de recarga na dica das habilidades não passa pela tradução: fica fixo no programa. O novo cabe no mesmo lugar.
+    antes, novo = (f"{x}\0".encode("utf-16le") for x in ("Cooldown: %.1f sec", "Recarga: %.1f s"))
+    assert dados.count(antes) == 1
+    saida.append((dados.index(antes), len(antes), novo.ljust(len(antes), b"\0")))
 
     # Duas seções novas, logo depois das existentes: .fenrir com os textos (só leitura) e .fcodigo com as funções (leitura e execução).
     paginas = lambda n: -(-n // p.alinha_mem) * p.alinha_mem  # noqa: E731

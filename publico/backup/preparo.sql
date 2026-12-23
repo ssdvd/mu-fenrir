@@ -56,6 +56,10 @@ update config."PlugInConfiguration" set "IsActive" = true, "CustomConfiguration"
   "MoveHome": true, "LogOut": true}'
   where "TypeId" = '6a9d585d-79d7-4674-b6ea-7e87392fa501' and "CustomConfiguration" like '%"ResetLimit": null%';
 
+-- O Leo pergunta antes do reset (publico/jogo/trava/ResetComPergunta.cs). O NPC original, que resetava no primeiro clique, fica
+-- sempre desligado. Vale na próxima subida do jogo.
+update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = '08953be6-dabf-49cc-a500-fdb9dc2c4d80' and "IsActive";
+
 -- 2e. Português. O OpenMU guarda as traduções no próprio texto ("Texto||pt=Tradução||...") e lê a primeira parte como
 --     chave, por isso só acrescenta no fim e só onde ainda não há português: o que for mudado no painel fica.
 --     Os atributos ficam de fora: o /charinfo mostra esse texto cru. Nomes de mapas e itens
@@ -338,3 +342,16 @@ with ligados as (update config."PlugInConfiguration" set "IsActive" = true
   'e4d65354-ccd2-4960-bdca-d4582a57bbcb', '69ac0b9e-1063-448e-abd6-c5837a1e8a4b', '8accf267-f5f3-4003-b4c3-536accb5181d',
   '00aa4f0e-911d-49fe-8d88-114c7496d383', '207f5872-33ab-4764-b67f-95ab7c6313e3') returning 1)
 insert into site.ajustes_feitos select 'comandos-de-admin' where exists (select from ligados);
+
+-- 8. Três talentos de mestre que o OpenMU 0.10.1 traz com a conta errada. Só mexe no que está de fábrica: o que for mudado no
+--    painel fica. O número mostrado no jogo (DisplayValueFormula) não muda. Vale na próxima subida do jogo.
+--    Reforço: Inferno vinha com alcance 0 (só a casa do personagem); o Inferno normal alcança 4.
+update config."Skill" set "Range" = 4 where "Number" in (381, 486) and "Range" = 0;
+--    SD, HP e Mana por Monstro Morto: a dica original diz "máximo dividido por x", mas o servidor multiplicava por x.
+update config."MasterSkillDefinition" m set "ValueFormula" = '1 / (' || m."ValueFormula" || ')'
+  from config."Skill" s where s."MasterDefinitionId" = m."Id" and s."Number" in (358, 359, 362, 605, 606, 608)
+    and m."ValueFormula" = m."DisplayValueFormula";
+--    Menos Desgaste (3): o valor é porcentagem, mas multiplicava a duração do mascote por 12 a 90. As partes 1 e 2 já dividem por 100.
+update config."MasterSkillDefinition" m set "ValueFormula" = '1 + (' || m."ValueFormula" || ') / 100'
+  from config."Skill" s where s."MasterDefinitionId" = m."Id" and s."Number" in (312, 590)
+    and m."ValueFormula" = m."DisplayValueFormula";

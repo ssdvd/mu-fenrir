@@ -2,7 +2,7 @@
 // O preço e o saldo que valem são os do banco de dados; aqui é só tela.
 (() => {
   const MOEDAS = [["bencao", "Joia da Bênção", "Joias da Bênção"], ["alma", "Joia da Alma", "Joias da Alma"], ["coins", "Fenrir Coin", "Fenrir Coins"]];
-  const TIPOS = { deposito: "Depósito", saque: "Saque para o jogo", compra: "Compra", venda: "Venda", premio: "Prêmio da equipe" };
+  const TIPOS = { deposito: "Depósito", saque: "Saque para o jogo", compra: "Compra", venda: "Venda", premio: "Prêmio da equipe", doacao: "Doação", troca: "Convertidas na loja do jogo" };
   const aviso = $("#mercado-aviso"), janela = $("#janela"), formJanela = $("#janela-form"), filtros = $("#filtros");
   let nomes = {}; // nome de cada item em português, como no jogo, por grupo-número
   let aba = "vitrine", vitrine = [], conta = null, confirmar = null, carga = Promise.resolve();
@@ -64,6 +64,7 @@
   function detalhes(d) {
     return [
       d.pacote && `Pacote com ${d.pacote}`,
+      d.quantidade && `Pilha com ${d.quantidade}`,
       d.fenrir && `Fenrir ${d.fenrir}`,
       ...d.excelentes, ...d.asa,
       d.adicional && `Adicional ${d.adicional}`,

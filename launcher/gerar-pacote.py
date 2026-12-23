@@ -15,6 +15,8 @@ import tarfile
 from pathlib import Path
 
 import derivar
+import descricoes
+import loja
 import programa
 
 AQUI = Path(__file__).parent
@@ -44,6 +46,11 @@ TROCAS = {
     "themes/legacy/login_scene.rcss": [("left: 34%; top: 5.2083%; width: 32%; height: 21.3333%;", "left: 50%; margin-left: -26vh; top: 4%; width: 52vh; height: 26vh;"),
         # O crédito sai da tela de login; continua na tela de créditos do jogo e na página Informações do site.
         (".line--copyright { width", ".line--copyright, .line--rights { display: none; } .line--copyright { width")],
+    # A lista do grupo fica à esquerda do minimapa, alinhada com ele no alto (o minimapa ocupa 101 unidades da borda, ver mini_map.rcss).
+    "themes/legacy/party_list.rcss": [
+        ("left: calc(var(--world-right, 100%) - 79px * var(--dock-scale, 1));", "left: calc(var(--world-right, 100%) - 104px * var(--overlay-scale-y) - 77px * var(--dock-scale, 1));"),
+        ("top: max(calc(var(--workspace-top, 0px) + 14px * var(--dock-scale, 1)), calc(var(--workspace-bottom, 100%) - 418px * var(--dock-scale, 1)));", "top: calc(6px * var(--overlay-scale-y));"),
+    ],
     # Cada número fica dentro do próprio medidor. Os tubos são estreitos, então os deles sobem na vertical.
     # A poção sobe um pouco e a quantidade fica embaixo dela, no canto do espaço.
     "themes/legacy/main_frame.rcss": [
@@ -151,6 +158,89 @@ def somar_pontos() -> list[tuple[str, str]]:
     return trocas
 
 
+# Presets de gráficos, do mais leve ao mais bonito: 1 Baixo, 2 Médio (o padrão do jogo), 3 Alto e 4 Máximo.
+# Chaves de liga e desliga: variável da tela, clique que a inverte, condição para o clique valer e o valor em cada preset
+# (None = não importa, porque o visual clássico ignora ou porque outra chave já decide).
+CHAVES = (
+    ("render_all_effects", "option_toggle_render_all_effects()", "", (True, True, True, True)),
+    ("disable_effects", "option_toggle_disable_effects()", "", (False, False, False, False)),
+    ("disable_particles", "option_toggle_disable_particles()", "", (True, False, False, False)),
+    ("disable_skill_effect_models", "option_toggle_disable_skill_effect_models()", "!skill_effect_models_locked", (False, False, False, False)),
+    ("disable_boids", "option_toggle_disable_boids()", "!boids_locked", (True, False, False, False)),
+    ("disable_body_shadows", "option_toggle_disable_body_shadows()", "!body_shadows_locked", (True, False, False, False)),
+    ("disable_wing_shadow", "option_toggle_disable_wing_shadow()", "!wing_shadow_locked", (None, False, False, False)),
+    ("enhanced_graphics", "option_toggle_enhanced_graphics()", "", (False, False, True, True)),
+    ("edge_smoothing", "option_toggle_edge_smoothing()", "", (None, None, False, False)),
+    ("look_lighting", "option_toggle_enhanced_feature(0)", "!look_features_locked", (None, None, True, True)),
+    ("look_dynamic_lights", "option_toggle_enhanced_feature(1)", "!look_dynamic_lights_locked", (None, None, True, True)),
+    ("look_light_mood", "option_toggle_enhanced_feature(2)", "!look_features_locked", (None, None, True, True)),
+    ("look_post_processing", "option_toggle_enhanced_feature(3)", "!look_features_locked", (None, None, True, True)),
+    # O sol desenha a cena de novo no mapa de sombras: é o que mais pesa.
+    ("look_sunlight", "option_toggle_enhanced_feature(4)", "!look_sunlight_locked", (None, None, False, True)),
+)
+# Listas: variável da tela, número da lista no jogo e a posição escolhida em cada preset.
+LISTAS = (
+    ("antialiasing_index", 6, (None, None, 1, 3)),  # desligado, 2x, 4x, 8x
+    ("render_scale_index", 9, (None, None, 5, 5)),  # 50, 59, 67, 77, 85 e 100%
+    ("anisotropy_index", 7, (0, 3, 3, 4)),  # desligado, 2x, 4x, 8x, 16x
+)
+
+
+def opcoes(tela: str) -> str:
+    """Janela de opções: presets em Gráficos e só idioma, nomes dos itens e FPS em Interface.
+
+    A tela não tem variáveis nossas, então o preset em andamento fica em root_x, que esta janela não usa. Os cliques do jogo só
+    invertem cada chave; por isso cada uma ganha um elemento invisível que, enquanto o valor não é o do preset, recebe a classe
+    "vai". Ela roda uma animação curtíssima, e o fim da animação dá o clique uma vez. Quando tudo confere, root_x volta a 0.
+    """
+    e = lambda x: x.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")  # noqa: E731
+    textos_, idiomas = textos("graficos"), ("en", "de", "es", "id", "ja", "pl", "pt", "ru", "tl", "uk", "zh-CN", "zh-TW")
+    assert tuple(textos_) == idiomas and all(len(t) == 6 and "'" not in "".join(t) for t in textos_.values())
+
+    def texto(n: int) -> str:
+        return "(" + "".join(f"language_index == {i} ? '{textos_[c][n]}' : " for i, c in enumerate(idiomas) if i) + f"'{textos_['en'][n]}')"
+
+    def igual(preset: int) -> str:
+        partes = [v if q[preset] else f"!{v}" for v, _, _, q in CHAVES if q[preset] is not None]
+        return "(" + " && ".join(partes + [f"({v} == {q[preset]})" for v, _, q in LISTAS if q[preset] is not None]) + ")"
+
+    atual = "(" + "".join(f"{igual(i)} ? {i + 1} : " for i in range(4)) + "0)"
+    mostrado = f"(root_x >= 1 ? root_x : {atual})"
+    nome = "".join(f"{mostrado} == {i + 1} ? {texto(i + 2)} : " for i in range(4)) + texto(1)
+    lista = ""
+    for i in range(4):
+        cliques = "; ".join(f"option_dropdown_option_click({n}, {q[i]})" for _, n, q in LISTAS if q[i] is not None)
+        lista += (f"""<div class="option-dropdown-option" data-class-selected="{e(f'{mostrado} == {i + 1}')}" """
+                  f"""data-event-click="root_x = {i + 1}; {cliques}">{{{{{texto(i + 2)}}}}}</div>""")
+    # A lista usa o número 4, o da antiga lista de fontes, que saiu da janela.
+    linha = (f"""<div class="option-row option-select-row"><span class="option-row-label">{{{{{texto(0)}}}}}</span><div class="option-dropdown">"""
+             f"""<div class="option-dropdown-value" data-event-click="option_toggle_dropdown(4)">{{{{{e(nome)}}}}}</div>"""
+             f"""<div class="option-dropdown-list" data-class-hidden="open_dropdown != 4">{lista}</div></div></div>""")
+    acoes = ""
+    for variavel, clique, livre, quer in CHAVES:
+        errado = " || ".join(f"(root_x == {i + 1} && {'!' if q else ''}{variavel})" for i, q in enumerate(quer) if q is not None)
+        acoes += f"""<div class="pg-acao" data-class-vai="{e(f'({errado})' + (f' && {livre}' if livre else ''))}" data-event-animationend="{clique}"></div>"""
+    acoes += f"""<div class="pg-acao" data-class-vai="{e(f'root_x >= 1 && {atual} == root_x')}" data-event-animationend="root_x = 0"></div>"""
+    # Se algo não puder ser mudado, desiste: senão o jogo desfaria a próxima escolha do jogador. Um por preset, para a contagem recomeçar na troca.
+    acoes += "".join(f"""<div class="pg-acao" data-class-desiste="root_x == {i}" data-event-animationend="root_x = 0"></div>""" for i in range(1, 5))
+
+    def trocar(antes: str, depois: str) -> None:
+        nonlocal tela
+        assert tela.count(antes) == 1, antes
+        tela = tela.replace(antes, depois)
+
+    trocar('href="option_window.rcss"/>', 'href="option_window.rcss"/><link type="text/rcss" href="presets.rcss"/>')
+    trocar("{{section_quality_label}}</div>", "{{section_quality_label}}</div>" + linha + acoes)
+    # As linhas que saem viram linhas vazias: a receita compara o arquivo linha a linha.
+    for variavel in ("font_row_label", "theme_row_label", "texture_pack_row_label", "s6_player_models_label", "show_debug_info_label"):
+        meio = tela.index("{{" + variavel + "}}")
+        inicio = tela.rindex("\n\t\t<div ", 0, meio) + 1
+        fim = tela.index("\n\t\t</div>\n", meio) + len("\n\t\t</div>")
+        assert tela[inicio:fim].count('class="option-row ') == 1, variavel
+        tela = tela[:inicio] + "\n" * tela[inicio:fim].count("\n") + tela[fim:]
+    return tela
+
+
 def cifrar(dados: bytes) -> bytes:
     return bytes(b ^ CIFRA[i % 3] for i, b in enumerate(dados))
 
@@ -202,10 +292,28 @@ def conferir(dados: bytes, chave: int) -> bytes:
     return dados[:-4]
 
 
-def habilidades(dados: bytes) -> bytes:
+def habilidades(dados: bytes, nomes: dict[int, str]) -> bytes:
     """Nomes de habilidade em português: o número é a posição do registro. Registro de 88 bytes, nome nos 32 primeiros."""
-    nomes, regs = textos("habilidades"), por_registro(conferir(dados, 0x5A18), 88)
-    return somado([campo(nomes.get(str(i), ""), 32) + r[32:] for i, r in enumerate(regs)], 0x5A18)
+    return somado([campo(nomes.get(i, ""), 32) + r[32:] for i, r in enumerate(por_registro(conferir(dados, 0x5A18), 88))], 0x5A18)
+
+
+# Registro da árvore master: posição, classe, grupo, pontos, nível máximo, seta, dois requisitos, habilidade e valor inicial.
+ARVORE = "<HHBBBBiiif"
+
+
+def ler_arvore(dados: bytes) -> dict[int, tuple]:
+    return {r[8]: r for r in (struct.unpack(ARVORE, x) for x in por_registro(conferir(dados, 0x2BC1), 24)) if r[8]}
+
+
+def arvore_master(dados: bytes, d: "descricoes.Descricoes") -> bytes:
+    """Antes de aprender, a dica mostra o valor inicial deste arquivo. Vários não batiam com o nível 1 do servidor."""
+    saida = []
+    for r in por_registro(conferir(dados, 0x2BC1), 24):
+        *resto, habilidade, valor = struct.unpack(ARVORE, r)
+        if habilidade and valor != -1:  # -1: a dica não tem número
+            valor = descricoes.calcular(d.servidor[habilidade]["exibido"], 1)
+        saida.append(struct.pack(ARVORE, *resto, habilidade, valor))
+    return somado(saida, 0x2BC1)
 
 
 def dicas_master(dados: bytes) -> bytes:
@@ -217,7 +325,7 @@ def dicas_master(dados: bytes) -> bytes:
             campos = b"".join(campo(t, n) for t, n in zip(novos + [""] * (7 - len(novos)), (64, 256, 32, 64, 64, 64, 64)))
             for i in (6, 70, 326):  # nível, efeito e pontos: o jogo preenche os números, então a quantidade tem que bater
                 conta = [len(re.findall(rb"%d|%0\.2", x[i:].split(b"\0")[0])) for x in (r, r[:6] + campos)]
-                assert conta[0] == conta[1], novos
+                assert conta[0] == conta[1] or i == 70 and conta[1] == 0, novos
             assert not re.search(rb"%(?!d|0\.2f)", campos.replace(b"%%", b"")), novos
             r = r[:6] + campos + r[614:]
         saida.append(r)
@@ -342,7 +450,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
         lista.append(r)
         prontos[destino] = depois
 
-    for nome, mudancas in {**TROCAS, "character_info.rml": somar_pontos(), "themes/legacy/storage.rml": janela_do_bau()}.items():
+    for nome, mudancas in {**TROCAS, **loja.telas(), "character_info.rml": somar_pontos(), "themes/legacy/storage.rml": janela_do_bau()}.items():
         antes = depois = (ORIGINAIS / TELAS / nome).read_bytes()
         for a, b in mudancas:
             assert depois.count(a.encode()) == 1, (nome, a)
@@ -350,6 +458,24 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
         destino = f"{TELAS}/themes/fenrir/{nome.rsplit('/', 1)[-1]}"
         juntar(f"{TELAS}/{nome}", destino, antes, derivar.linhas_trocadas(antes, depois))
         assert prontos[destino] == depois
+
+    antes = (ORIGINAIS / TELAS / "option_window.rml").read_bytes()
+    juntar(f"{TELAS}/option_window.rml", f"{TELAS}/themes/fenrir/option_window.rml", antes, derivar.linhas_trocadas(antes, opcoes(antes.decode()).encode()))
+
+    # Descrição das habilidades: textos, nomes, árvore master e a tela da dica.
+    arvore = (ORIGINAIS / "Data/Local/MasterSkillTreeData.bmd").read_bytes()
+    talentos = ler_arvore(arvore)
+    itens = b"".join(nomes_em_portugues(f.read_bytes()) for f in (ORIGINAIS / "Data/Items").rglob("*.json")).decode()
+    descritas = descricoes.Descricoes({n: r[4] for n, r in talentos.items()}, {json.loads(x) for x in re.findall(r'"pt": ("(?:[^"\\\\]|\\\\.)*")', itens)})
+    descritas.conferir_dicas(textos("master"), {n: [q for q in r[6:8] if q] for n, r in talentos.items()})
+    novos = arvore_master(arvore, descritas)
+    juntar("Data/Local/MasterSkillTreeData.bmd", "Data/Local/MasterSkillTreeData.bmd", arvore, [(0, len(arvore), novos)])
+    tela = "themes/legacy/tooltip.rml"
+    antes = depois = (ORIGINAIS / TELAS / tela).read_bytes()
+    for a, b in descritas.telas():
+        assert depois.count(a.encode()) == 1, a
+        depois = depois.replace(a.encode(), b.encode())
+    juntar(f"{TELAS}/{tela}", f"{TELAS}/themes/fenrir/tooltip.rml", antes, derivar.linhas_trocadas(antes, depois))
 
     # Lista de teleporte: nomes de mapa em inglês, como no resto do jogo.
     lugares = (ORIGINAIS / "Data/Maps/Warps.json").read_bytes()
@@ -364,7 +490,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
     harmonia = acentos(cifrar(por("JewelOfHarmonyOption")))
     for nome, novo in {
         "QuestWords": missoes(), "slide": avisos(),
-        "skill": habilidades(por("skill")),
+        "skill": habilidades(por("skill"), descritas.nomes),
         "Quest": missoes_de_classe(por("Quest")), "socketitem": soquetes(por("socketitem")),
         "JewelOfHarmonyOption": cifrar(harmonia),
         "itemsetoption": conjuntos(por("itemsetoption"), (ORIGINAIS / "Data/Local/Eng/itemsetoption_eng.bmd").read_bytes()),
@@ -400,9 +526,9 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
 
 
 def main() -> None:
-    if not all((ORIGINAIS / f).exists() for f in ("Data/Monsters/Monsters.json", "Data/Audio/SoundFiles.json")):
+    if not all((ORIGINAIS / f).exists() for f in ("Data/Monsters/Monsters.json", "Data/Audio/SoundFiles.json", "Data/Local/MasterSkillTreeData.bmd")):
         with tarfile.open(DADOS) as t:
-            t.extractall(ORIGINAIS, [m for m in t if re.search(r"Data/(Interface/RmlUi|Local/(Por|Eng)|Maps/Warps|Audio/SoundFiles|(Items|Monsters|Buffs)/.*\.json$)", m.name)], filter="data")
+            t.extractall(ORIGINAIS, [m for m in t if re.search(r"Data/(Interface/RmlUi|Local/(Por|Eng|MasterSkillTreeData)|Maps/Warps|Audio/SoundFiles|(Items|Monsters|Buffs)/.*\.json$)", m.name)], filter="data")
     lista, prontos = receitas(Path(sys.argv[1]))
     arquivos = {str(f.relative_to(AQUI / "pacote")).replace("\\", "/"): f.read_bytes() for f in sorted((AQUI / "pacote").rglob("*")) if f.is_file()}
     for png in sorted((AQUI.parent / "docs/design/mapas").glob("World*.png")):
@@ -411,6 +537,7 @@ def main() -> None:
         arquivos[f"Data/Local/Por/Minimap/Minimap_World{mundo}_por.bmd"] = pontos_do_mapa(pontos)
     painel = "Data/Interface/RmlUi/themes/fenrir/chat_command.rml"
     arquivos[painel] = painel_de_comandos(arquivos[painel])
+    arquivos |= loja.arquivos()
     arquivos["fenrir/receitas.json"] = json.dumps(lista, separators=(",", ":")).encode()
 
     # Datas fixas: o mesmo conteúdo gera sempre o mesmo pacote.

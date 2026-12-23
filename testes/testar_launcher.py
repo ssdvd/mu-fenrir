@@ -19,6 +19,7 @@ PASTA = Path(sys.argv[1]).resolve()
 SITE = Path(tempfile.mkdtemp())
 shutil.copytree(RAIZ / "publico/site/app/estatico", SITE, dirs_exist_ok=True)
 MANIFESTO = SITE / "atualizacao/versao.json"
+NOVIDADES = SITE / "novidades.json"
 LAUNCHER = SITE.parent / (SITE.name + "-MU-Fenrir.exe")
 shutil.copy(SITE / "atualizacao/MU-Fenrir.exe", LAUNCHER)
 
@@ -33,10 +34,16 @@ threading.Thread(target=web.serve_forever, daemon=True).start()
 ORIGEM = f"http://127.0.0.1:{web.server_port}/"
 
 
+# Configuração de um jogador de mentira: a do jogo instalado neste PC não entra no teste.
+APPDATA = Path(tempfile.mkdtemp())
+CONFIG = APPDATA / "MuMain/mu-fenrir/config.ini"
+CONFIG.parent.mkdir(parents=True)
+
+
 def rodar(*args, origem=ORIGEM):
     registro = PASTA / "launcher.log"
     registro.unlink(missing_ok=True)
-    codigo = subprocess.run([str(LAUNCHER), "--silencioso", "--pasta", str(PASTA), "--origem", origem, *args], timeout=1800).returncode
+    codigo = subprocess.run([str(LAUNCHER), "--silencioso", "--pasta", str(PASTA), "--origem", origem, *args], timeout=1800, env={**os.environ, "APPDATA": str(APPDATA)}).returncode
     return codigo, registro.read_text(encoding="utf-8")
 
 
@@ -55,6 +62,11 @@ def conferir(nome, ok, detalhe=""):
         sys.exit(1)
 
 
+# Quem mexeu nas opções que saíram da janela volta ao padrão, e só nelas.
+MEXIDA = ("[LOGIN]\r\nEncryptedUsername=\xe9x=1\r\n[UI]\r\nLocale=en\r\nFont=DejaVu Sans\r\nRmlTheme=modern\r\nUIScalePercent=125\r\n"
+          "[Render]\r\n; nota\r\nTexturePack=\r\nUseS6PlayerModels=0\r\nLook=Enhanced\r\nSharpness=100\r\n")
+CERTA = MEXIDA.replace("DejaVu Sans", "").replace("modern", "fenrir").replace("TexturePack=", "TexturePack=fenrir").replace("Models=0", "Models=1")
+CONFIG.write_bytes(MEXIDA.encode("latin-1"))
 codigo, log = rodar()
 conferir("instala ou atualiza", codigo == 0 and serial_no_exe() == dados()["serial"], log)
 programa = (PASTA / "Main.exe").read_bytes()
@@ -64,6 +76,13 @@ AUDIO = json.loads((SITE / "atualizacao/audio.json").read_text(encoding="utf-8")
 conferir("sons e músicas no lugar", all((PASTA / a[0]).stat().st_size == a[4] for a in AUDIO["arquivos"]) and "Parte dos sons" not in log, log)
 modelo = (PASTA / "config.ini.template").read_text(encoding="utf-8-sig")
 conferir("configuração usa o tema", "RmlTheme=fenrir" in modelo and "[Render]\nTexturePack=fenrir" in modelo and "Name=mu-fenrir" in modelo, modelo)
+conferir("opções retiradas voltam ao padrão, o resto fica", CONFIG.read_bytes() == CERTA.encode("latin-1"), CONFIG.read_bytes())
+CONFIG.write_bytes(b"[UI]\r\nLocale=pt\r\n")
+codigo, log = rodar()
+conferir("opção que falta na configuração entra", all(x in CONFIG.read_text() for x in ("[UI]\nRmlTheme=fenrir\nFont=\nLocale=pt\n", "[Render]\nUseS6PlayerModels=1\nTexturePack=fenrir\n")), CONFIG.read_text())
+gravada = CONFIG.stat().st_mtime_ns
+codigo, log = rodar()
+conferir("configuração certa não é regravada", CONFIG.stat().st_mtime_ns == gravada)
 codigo, log = rodar()
 conferir("sem novidade, não baixa nada", codigo == 0 and "Baixando" not in log and "Atualizando" not in log, log)
 
@@ -81,7 +100,9 @@ novo_env = {**os.environ, "FENRIR_PUBLICO": str(SITE)}
 
 def publicar():
     maior = ".".join([*dados()["versao"].split(".")[:2], str(int(dados()["versao"].split(".")[2]) + 1)])
-    subprocess.run([sys.executable, str(RAIZ / "launcher/publicar.py"), maior, "teste"], env=novo_env, check=True, stdout=subprocess.DEVNULL)
+    novidades = [v for v in json.loads(NOVIDADES.read_text(encoding="utf-8")) if "data" in v]
+    NOVIDADES.write_text(json.dumps([{"resumo": "teste", "novo": ["teste"]}, *novidades]), encoding="utf-8")
+    subprocess.run([sys.executable, str(RAIZ / "launcher/publicar.py"), maior], env=novo_env, check=True, stdout=subprocess.DEVNULL)
     return maior
 
 

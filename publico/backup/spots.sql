@@ -55,7 +55,7 @@ insert into spot (mapa, monstro, x, y, quantos) values
   (51, 418, 108, 208, 6), -- Strange Rabbit, nível 4
   (51, 419, 108, 226, 6), -- Polluted Butterfly, nível 13
   (51, 421, 98, 206, 6), -- Werewolf, nível 24
-  -- Arena, da chegada (102, 116) para o fundo: quanto mais longe, mais forte
+  -- Arena, lista antiga, trocada pelo lote "arena-2" no fim do arquivo. Da chegada (102, 116) para o fundo: quanto mais longe, mais forte
   (6, 36, 90, 104, 5), -- Shadow, nível 47
   (6, 39, 90, 117, 5), -- Poison Shadow, nível 50
   (6, 34, 77, 103, 5), -- Cursed Wizard, nível 54
@@ -126,4 +126,75 @@ update config."MonsterDefinition" set "RespawnDelay" = '3 seconds'
   where "Number" in (select monstro from spot) and "RespawnDelay" > '3 seconds';
 
 insert into preparo.aplicado (lote) values ('spots-1');
+\endif
+
+-- Arena: 14 spots dentro dos cercados e 24 fora. As portas dos cercados são abertas pelo plugin (publico/jogo/trava/Arena.cs).
+-- Lote à parte, para não mexer nas cidades: apaga os spots antigos da Arena e põe estes. Também entra uma vez só.
+select not exists (select from preparo.aplicado where lote = 'arena-2') as falta_arena \gset
+\if :falta_arena
+
+-- monstro, centro x, centro y, quantos por vez.
+create temp table spot_arena (n serial, monstro int, x int, y int, quantos int) on commit drop;
+insert into spot_arena (monstro, x, y, quantos) values
+  -- Dentro dos cercados: 8 por vez, dos mais perto da chegada para os mais longe
+  (39, 47, 75, 8), -- Poison Shadow, nível 50
+  (37, 47, 94, 8), -- Devil, nível 60
+  (51, 66, 67, 8), -- Great Bahamut, nível 66
+  (62, 66, 83, 8), -- Mutant, nível 72
+  (69, 47, 57, 8), -- Alquamos, nível 75
+  (57, 47, 39, 8), -- Iron Wheel, nível 80
+  (70, 30, 75, 8), -- Queen Rainer, nível 82
+  (58, 30, 57, 8), -- Tantallos, nível 83
+  (480, 30, 39, 8), -- Zombie Fighter, nível 90
+  (72, 30, 92, 8), -- Phantom Knight, nível 96
+  (291, 11, 75, 8), -- Fire Golem, nível 102
+  (357, 11, 57, 8), -- Genocider, nível 105
+  (555, 11, 39, 8), -- Gigantis Warrior, nível 128
+  (457, 11, 92, 8), -- Coolutin, nível 132
+  -- Fora dos cercados: metade dos que havia, nos mesmos lugares
+  (36, 90, 104, 5), -- Shadow, nível 47
+  (41, 77, 116, 5), -- Death Cow, nível 57
+  (35, 79, 78, 5), -- Death Gorgon, nível 64
+  (52, 51, 109, 5), -- Silver Valkyrie, nível 68
+  (48, 59, 96, 5), -- Lizard King, nível 70
+  (60, 56, 83, 5), -- Bloody Wolf, nível 76
+  (351, 91, 52, 5), -- Splinter Wolf, nível 80
+  (61, 52, 48, 5), -- Beam Knight, nível 84
+  (353, 65, 37, 5), -- Satyros, nível 85
+  (73, 12, 109, 5), -- Drakan, nível 86
+  (354, 78, 26, 5), -- Blade Hunter, nível 88
+  (355, 51, 30, 5), -- Kentauros, nível 93
+  (304, 38, 74, 5), -- Witch Queen, nível 94
+  (356, 69, 13, 5), -- Gigantis, nível 98
+  (350, 95, 13, 5), -- Berserker, nível 100
+  (571, 38, 34, 5), -- Orcus, nível 105
+  (486, 26, 47, 5), -- Blood Assassin, nível 107
+  (489, 56, 3, 5), -- Burning Lava Giant, nível 111
+  (549, 19, 78, 5), -- Bloody Orc, nível 114
+  (359, 12, 65, 5), -- Twin Tale, nível 117
+  (360, 25, 24, 5), -- Dreadfear, nível 119
+  (553, 29, 8, 5), -- Berserker Warrior, nível 123
+  (559, 16, 3, 5), -- Shadow Master, nível 137
+  (565, 3, 8, 5) -- Dark Iron Knight, nível 148
+;
+
+do $$ begin
+  if exists (select from spot_arena s where not exists (select from config."MonsterDefinition" where "Number" = s.monstro))
+      or not exists (select from config."GameMapDefinition" where "Number" = 6) then
+    raise exception 'spots: falta a Arena ou um monstro no banco';
+  end if;
+end $$;
+
+delete from config."MonsterSpawnArea" s using config."GameMapDefinition" m
+  where m."Id" = s."GameMapId" and m."Number" = 6 and s."Id"::text like 'f3e41700-%';
+insert into config."MonsterSpawnArea" ("Id", "MonsterDefinitionId", "GameMapId", "X1", "Y1", "X2", "Y2", "Direction", "Quantity", "SpawnTrigger", "WaveNumber")
+select ('f3e41700-0002-4000-8000-' || lpad(s.n::text, 12, '0'))::uuid, d."Id", m."Id", s.x - 3, s.y - 3, s.x + 3, s.y + 3, 0, s.quantos, 0, 0
+from spot_arena s
+join config."MonsterDefinition" d on d."Number" = s.monstro
+join config."GameMapDefinition" m on m."Number" = 6;
+
+update config."MonsterDefinition" set "RespawnDelay" = '3 seconds'
+  where "Number" in (select monstro from spot_arena) and "RespawnDelay" > '3 seconds';
+
+insert into preparo.aplicado (lote) values ('arena-2');
 \endif

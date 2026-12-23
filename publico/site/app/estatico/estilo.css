@@ -232,6 +232,26 @@ footer { background: var(--grao), linear-gradient(180deg, #14171c, var(--breu));
 footer div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 2rem; }
 footer p { margin: 0; }
 
+/* ---------- novidades ---------- */
+.ultima { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1.2rem; margin-top: 2.2rem; padding: .9rem 0; color: var(--texto-cor); text-decoration: none; border-block: 1px solid var(--junta); }
+.ultima b { font: 700 1.35rem/1.2 var(--titulo); color: var(--ouro-claro); }
+.ultima span { flex: 1 1 20rem; }
+.ultima i { font-style: normal; color: var(--ouro); text-decoration: underline; text-underline-offset: .18em; }
+.ultima:hover i { color: var(--ouro-claro); }
+.versoes article { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: .6rem 3rem; padding: 2rem; }
+.versoes article + article { border-top: 1px solid var(--junta); }
+.versoes .laje { margin-bottom: 1.4rem; }
+.versoes .laje + article { border-top: 0; }
+.versoes time { display: block; margin-top: .3rem; color: var(--texto-suave); }
+.versoes .resumo { font-size: 1.3125rem; line-height: 1.4; color: #eef0f3; margin: 0; }
+.versoes h3 { margin: 1.4rem 0 .4rem; }
+.versoes ul { margin: 0; padding: 0; list-style: none; max-width: 62ch; }
+.versoes li { position: relative; padding: .2rem 0 .2rem 1.5rem; }
+/* Losango de brasa no que é novo, dourado no que melhorou e aço no que foi corrigido. O título do grupo diz o mesmo. */
+.versoes li::before { content: ""; position: absolute; left: .15rem; top: .8rem; width: .5rem; height: .5rem; transform: rotate(45deg); background: var(--aco); }
+.versoes .novo li::before { background: var(--brasa); box-shadow: 0 0 8px rgb(255 110 30 / .8); }
+.versoes .melhorou li::before { background: var(--ouro); }
+
 /* ---------- mercado ---------- */
 .moeda { width: 1.35em; height: 1.35em; object-fit: contain; flex: none; vertical-align: -.3em; margin-right: .35em; filter: drop-shadow(0 1px 1px #000); }
 .carteira { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 2.6rem; padding: 1.2rem 2rem 1.3rem; margin-bottom: 2rem; }
@@ -284,15 +304,52 @@ dialog label, dialog small { display: block; }
 #janela-corpo p:last-child { margin: 1rem 0 0; }
 dialog .peca .preco { margin: 0; }
 
+/* ---------- doação ---------- */
+.doar { display: grid; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); padding: 0; margin-bottom: 2.5rem; outline: none; }
+.doar[hidden] { display: none; }
+.doar > form { align-content: start; padding: 1.8rem 2rem; }
+.reais { position: relative; }
+.reais span { position: absolute; left: 1rem; bottom: .95rem; color: var(--texto-suave); font-weight: 700; }
+.reais input:not([type="checkbox"]) { font-size: 1.7rem; font-weight: 700; padding-left: 3.4rem; min-height: 3.8rem; }
+.ganho { margin: 1rem 0 0; color: var(--prata); font-weight: 700; }
+.ganho b { font: 700 2.9rem/1 var(--titulo); color: var(--ouro-claro); margin-right: .3rem; }
+.doar .nota { margin: .5rem 0 0; font-size: 1.0625rem; }
+.faixas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; border-left: 1px solid var(--junta); }
+.faixas li { display: flex; flex-direction: column; justify-content: center; padding: 1.4rem 1.8rem; box-shadow: inset 0 0 0 .5px var(--junta); }
+.faixas li b { font: 700 2.7rem/1.15 var(--titulo); color: var(--prata); }
+.faixas li span { color: var(--texto-suave); }
+.faixas li.atual { background: linear-gradient(160deg, rgb(255 120 40 / .2), rgb(255 120 40 / .04)); box-shadow: inset 0 0 0 2px var(--brasa); }
+.faixas li.atual b { color: var(--ouro-claro); }
+#doar-pix { grid-template-columns: auto minmax(0, 1fr); gap: 2.2rem; padding: 2rem; align-items: start; }
+#doar-pix img { display: block; background: #fff; width: 16.25rem; height: auto; }
+#doar-pix h2 { margin-bottom: .8rem; }
+.link { font: inherit; background: none; border: 0; padding: .4rem 0; color: var(--ouro-claro); text-decoration: underline; cursor: pointer; }
+.conversao { list-style: none; margin: 1.4rem 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; }
+.conversao li { padding: 1.3rem 1.6rem 1.5rem; font-weight: 700; }
+.conversao b { font: 700 2.2rem/1 var(--titulo); color: var(--ouro-claro); margin-right: .2rem; }
+.conversao small { display: block; font-weight: 400; }
+#doar-minhas { margin-bottom: 2.5rem; }
+#doar-minhas h2 { margin-bottom: 1rem; }
+@media (max-width: 54rem) {
+  .doar, #doar-pix, .conversao { grid-template-columns: minmax(0, 1fr); }
+  .faixas { border-left: 0; border-top: 1px solid var(--junta); }
+  #doar-pix img { margin: 0 auto; }
+}
+@media (max-width: 40rem) { .faixas li { padding: 1rem 1.1rem; } .faixas li b { font-size: 2.1rem; } }
+
 /* ---------- telas menores ---------- */
 @media (max-width: 80rem) { .com-fenrir::after { display: none; } }
 @media (max-width: 64rem) {
-  .menu { gap: 1.2rem; }
+  .topo { gap: 1.1rem; }
+  .menu { gap: .9rem; font-size: 1.0625rem; }
+  .menu a:first-child { display: none; } /* a marca já leva ao início */
   .cena { object-position: 84% 100%; }
   .convite { max-width: 32rem; }
   .par { gap: 2.2rem; }
   .dupla { gap: 2rem 2.5rem; }
 }
+/* Oito itens não cabem numa linha aqui; Informações continua no rodapé. */
+@media (min-width: 54.01rem) and (max-width: 66rem) { .menu { gap: 1rem; } .menu a, .marca span, .topo > .botao { white-space: nowrap; } .menu a[href="#informacoes"] { display: none; } }
 @media (max-width: 54rem) {
   body { padding-bottom: calc(4.1rem + env(safe-area-inset-bottom)); }
   .topo { justify-content: space-between; }
@@ -306,6 +363,8 @@ dialog .peca .preco { margin: 0; }
   .fatos { grid-template-columns: 1fr 1fr; justify-content: normal; }
   .filtros { grid-template-columns: 1fr 1fr; }
   .filtros .busca { grid-column: 1 / -1; }
+  .versoes article { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
+  .versoes article.laje { padding-inline: 1.6rem; }
   .trilha, .par, .dupla, .manifesto, .informes { grid-template-columns: minmax(0, 1fr); }
   .trilha { gap: 1.6rem; }
   .bloco { margin-top: 3.8rem; }

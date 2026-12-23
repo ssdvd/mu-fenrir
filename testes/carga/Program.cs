@@ -61,6 +61,17 @@ if (args[2] == "bau")
     return;
 }
 
+if (args[2] == "loja")
+{
+    // Usa a loja do jogo. Ações: saldo, comprar:pacote:opção:moeda, presente:pacote:moeda:personagem, usar:opção, bau, /comando.
+    var unico = new Bot(0, args[3], args[4], args[5]);
+    using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(80));
+    await unico.EntrarAsync(ip, porta, prazo.Token);
+    await unico.LojaAsync(args[6..]);
+    await unico.SairAsync();
+    return;
+}
+
 if (args[2] == "efeitos")
 {
     // Fica parado apanhando e mostra, um JSON por linha, os pacotes de magia e de efeito que o servidor manda sobre o personagem.
@@ -69,6 +80,14 @@ if (args[2] == "efeitos")
     using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(60));
     await unico.EntrarAsync(ip, porta, prazo.Token);
     await unico.ApanharAsync(ushort.Parse(args[6]), int.Parse(args[7]));
+    await unico.SairAsync();
+    return;
+}
+
+if (args[2] == "roteiro")
+{
+    var unico = new Bot(0, args[3], args[4], args[5]);
+    await unico.RoteiroAsync(ip, porta, args[6..]);
     await unico.SairAsync();
     return;
 }
@@ -131,7 +150,7 @@ static class Metricas
     }
 }
 
-sealed class Bot(int numero, string? conta = null, string senha = "test0", string? personagem = null)
+sealed partial class Bot(int numero, string? conta = null, string senha = "test0", string? personagem = null)
 {
     // Deslocamento de cada direção, na ordem usada pelo pacote de movimento.
     private static readonly (int X, int Y)[] Direcoes = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)];
@@ -146,6 +165,8 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
     private readonly TaskCompletionSource _mundo = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _comandos = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly List<string> _recebidos = [];
+    private readonly List<(uint Indice, uint Sequencia, uint Opcao)> _guardados = [];
+    private (byte Tipo, TaskCompletionSource Chegou) _resposta = (0, new());
     private Connection? _conexao;
     private ushort _id;
     private int _personagens;
@@ -246,6 +267,54 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
         }
     }
 
+    public async Task LojaAsync(string[] acoes)
+    {
+        if (!NoJogo)
+        {
+            throw new InvalidOperationException(Falha);
+        }
+
+        await Task.Delay(3000); // os efeitos da loja voltam 2 segundos depois da entrada
+        await RespostaDaLojaAsync(0x02, () => _conexao!.SendCashShopOpenStateAsync(false));
+        foreach (var acao in acoes)
+        {
+            var c = acao.Split(':');
+            Console.WriteLine("> " + acao);
+            switch (c[0])
+            {
+                case "saldo":
+                    await RespostaDaLojaAsync(0x01, () => _conexao!.SendCashShopPointInfoRequestAsync());
+                    break;
+                case "comprar":
+                    await RespostaDaLojaAsync(0x03, () => _conexao!.SendCashShopItemBuyRequestAsync(uint.Parse(c[1]), 0, uint.Parse(c[2]), 0, uint.Parse(c[3]), 0));
+                    break;
+                case "presente":
+                    await RespostaDaLojaAsync(0x04, () => PresenteAsync(c[1], c[2], c[3]));
+                    break;
+                case "bau" or "usar":
+                    _guardados.Clear();
+                    foreach (var caixa in "SG")
+                    {
+                        await RespostaDaLojaAsync(0x06, () => _conexao!.SendCashShopStorageListRequestAsync(1, (byte)caixa));
+                        await Task.Delay(200); // os itens vêm em pacotes logo depois do cabeçalho
+                    }
+
+                    if (c[0] == "usar" && _guardados.FirstOrDefault(g => g.Opcao == uint.Parse(c[1])) is { Opcao: > 0 } g)
+                    {
+                        await RespostaDaLojaAsync(0x0B, () => _conexao!.SendCashShopStorageItemConsumeRequestAsync(g.Indice, g.Sequencia, 0, (byte)'P'));
+                    }
+
+                    break;
+                default:
+                    await _conexao!.SendPublicChatMessageAsync(personagem!, acao);
+                    await Task.Delay(1000);
+                    break;
+            }
+
+            await Task.Delay(300);
+        }
+    }
+
     public async Task ApanharAsync(ushort magia, int segundos)
     {
         if (!NoJogo)
@@ -264,6 +333,24 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
         {
             throw new InvalidOperationException(Falha ?? "o personagem morreu durante o teste");
         }
+    }
+
+    /// <summary>No formato do cliente, que tem 4 bytes a mais que o do OpenMU 0.10.1 (publico/jogo/trava/Loja.cs).</summary>
+    private async ValueTask PresenteAsync(string pacote, string moeda, string personagemQueRecebe)
+    {
+        var presente = new byte[238];
+        (presente[0], presente[1], presente[2], presente[3]) = (0xC1, 238, 0xD2, 0x04);
+        BitConverter.TryWriteBytes(presente.AsSpan(4), uint.Parse(pacote));
+        BitConverter.TryWriteBytes(presente.AsSpan(22), uint.Parse(moeda));
+        Encoding.UTF8.GetBytes(personagemQueRecebe).CopyTo(presente, 27);
+        await _conexao!.Output.WriteAsync(presente);
+    }
+
+    private async Task RespostaDaLojaAsync(byte tipo, Func<ValueTask> pedir)
+    {
+        _resposta = (tipo, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+        await pedir();
+        await _resposta.Chegou.Task.WaitAsync(TimeSpan.FromSeconds(15));
     }
 
     public async Task SairAsync()
@@ -330,7 +417,7 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
                 await _conexao!.SendCashShopItemBuyRequestAsync(uint.Parse(o[1]), 0, uint.Parse(o[2]), 0, uint.Parse(o[3]), 0);
                 break;
             case "presente":
-                await _conexao!.SendCashShopItemGiftRequestAsync(uint.Parse(o[1]), 0, uint.Parse(o[2]), 0, uint.Parse(o[3]), 0, o[4], "oi");
+                await PresenteAsync(o[1], o[3], o[4]);
                 break;
             case "usar": // posição no baú da loja e opção
                 await _conexao!.SendCashShopStorageItemConsumeRequestAsync(uint.Parse(o[1]), uint.Parse(o[2]), 0, (byte)'P');
@@ -508,6 +595,11 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
         var longo = p[0] is 0xC2 or 0xC4;
         var codigo = p[longo ? 3 : 2];
         var sub = p.Length > (longo ? 4 : 3) ? p[longo ? 4 : 3] : (byte)0;
+        if (_roteiro)
+        {
+            Contar(p, codigo, sub, longo);
+        }
+
         switch (codigo)
         {
             case 0xF1 when sub == 0x00:
@@ -598,6 +690,30 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
                 break;
             case 0x24 or 0x30 or 0x31 or 0x81 or 0x82 when personagem is not null:
                 await BauAsync(p, codigo);
+                break;
+            case 0xD2 when personagem is not null:
+                switch (sub)
+                {
+                    case 0x01:
+                        Console.WriteLine($"saldo: {BitConverter.ToDouble(p, 13)} {BitConverter.ToDouble(p, 21)} {BitConverter.ToDouble(p, 37)}");
+                        break;
+                    case 0x02 or 0x03 or 0x04 or 0x0B:
+                        Console.WriteLine($"{sub switch { 2 => "abriu", 3 => "compra", 4 => "presente", _ => "uso" }}: {p[4]}");
+                        break;
+                    case 0x0C or 0x15:
+                        Console.WriteLine($"{(sub == 0x0C ? "catalogo" : "banner")}: {BitConverter.ToUInt16(p, 4)}.{BitConverter.ToUInt16(p, 6)}.{BitConverter.ToUInt16(p, 8)}");
+                        break;
+                    case 0x0D or 0x0E:
+                        _guardados.Add((BitConverter.ToUInt32(p, 4), BitConverter.ToUInt32(p, 8), BitConverter.ToUInt32(p, 20)));
+                        Console.WriteLine($"{(sub == 0x0D ? "guardado" : "ganhou")}: {BitConverter.ToUInt32(p, 20)}");
+                        break;
+                }
+
+                if (sub == _resposta.Tipo)
+                {
+                    _resposta.Chegou.TrySetResult();
+                }
+
                 break;
             case 0x19 when personagem is not null && p.Length >= 9 && (((p[7] & 0x7F) << 8) | p[8]) == _id: // magia contra este personagem
                 var atacante = ((p[5] & 0x7F) << 8) | p[6];
