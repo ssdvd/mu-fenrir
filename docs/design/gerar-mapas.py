@@ -1,11 +1,12 @@
 """Desenha, vistas de cima, as imagens de mapa (TAB e minimapa) dos mapas que não têm uma no cliente.
 
-Uso: python docs/design/gerar-mapas.py <pasta Data do cliente> <pasta de saída> [números de mundo]   (precisa de numpy e Pillow)
+Uso: python docs/design/gerar-mapas.py <pasta Data do cliente> docs/design/mapas [números de mundo]   (precisa de numpy e Pillow)
 
 Lê o chão, a luz, o relevo, as áreas livres e os objetos 3D de cada mapa e desenha tudo de cima, no mesmo enquadramento
 das imagens originais: a linha é a posição X do jogo e a coluna é a posição Y.
 """
 import io
+import json
 import re
 import struct
 import sys
@@ -20,6 +21,8 @@ CASA = 8  # pixels por casa do mapa enquanto desenha: 2048 no total
 LADO = 256 * CASA
 CHAVE = bytes((0xD1, 0x73, 0x52, 0xF6, 0xD2, 0x9A, 0xCB, 0x27, 0x3E, 0xAF, 0x59, 0x31, 0x37, 0xB3, 0xE7, 0xA2))
 PARADO, SEM_CHAO = 4, 8  # bits do .att
+# Lugares por onde o jogador passa (portais, NPCs e monstros do servidor): só a área ligada a eles aparece no mapa.
+PONTOS = json.loads(Path(__file__).with_name("pontos-mapas.json").read_text())
 
 
 def abrir_cifrado(dados: bytes) -> bytes:
@@ -44,7 +47,7 @@ class Mundo:
             if base + fim in self.arquivos:
                 d = self.ler(base + fim)
                 if fim == ".ozj":
-                    im = Image.open(io.BytesIO(d[d.index(b"\xff\xd8", 0):])).convert("RGBA")
+                    im = Image.open(io.BytesIO(d[24:])).convert("RGBA")
                 else:
                     w, h = struct.unpack_from("<HH", d, 16)
                     n = d[20] // 8
@@ -152,6 +155,46 @@ def suave(campo: np.ndarray) -> np.ndarray:
     return c[:, i] * (1 - f) + c[:, j] * f
 
 
+def alcancavel(livre: np.ndarray, pontos: list) -> np.ndarray:
+    visto, fila = np.zeros_like(livre), []
+    for x, y in pontos:
+        a, b = slice(max(0, y - 2), y + 3), slice(max(0, x - 2), x + 3)
+        fila += [(i + a.start, j + b.start) for i, j in zip(*np.nonzero(livre[a, b]))]
+    while fila:
+        y, x = fila.pop()
+        if 0 <= y < 256 and 0 <= x < 256 and livre[y, x] and not visto[y, x]:
+            visto[y, x] = True
+            fila += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+    if not visto.any():  # mapa sem nada no servidor: fica o maior trecho livre
+        soltos, maior = livre.copy(), visto
+        while soltos.any():
+            y, x = np.argwhere(soltos)[0]
+            trecho = np.zeros_like(livre)
+            fila = [(y, x)]
+            while fila:
+                y, x = fila.pop()
+                if 0 <= y < 256 and 0 <= x < 256 and soltos[y, x]:
+                    soltos[y, x], trecho[y, x] = False, True
+                    fila += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+            maior = max(maior, trecho, key=np.sum)
+        visto = maior
+    # Buracos pequenos (arquibancadas, blocos, móveis) fazem parte do lugar.
+    resto = ~visto
+    while resto.any():
+        fila, bloco = [tuple(np.argwhere(resto)[0])], []
+        resto[fila[0]] = False
+        while fila:
+            y, x = fila.pop()
+            bloco.append((y, x))
+            for i, j in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= i < 256 and 0 <= j < 256 and resto[i, j]:
+                    resto[i, j] = False
+                    fila.append((i, j))
+        if len(bloco) < 260:
+            visto[tuple(np.array(bloco).T)] = True
+    return visto
+
+
 def terreno(m: Mundo):
     """Tudo em [y][x], como nos arquivos do jogo."""
     mapa = np.frombuffer(abrir_cifrado(m.ler(f"EncTerrain{m.n}.map")), np.uint8)[2:2 + 3 * 65536].reshape(3, 256, 256)
@@ -169,6 +212,13 @@ PISOS = ["TileGrass01", "TileGrass02", "TileGround01", "TileGround02", "TileGrou
 
 def desenhar(m: Mundo) -> Image.Image:
     (chao, cima, alfa), att, altura, luz = terreno(m)
+    # Fora da área em que se anda, o mapa some em uma borda irregular, como nas imagens originais.
+    livre = alcancavel((att & (PARADO | SEM_CHAO)) == 0, PONTOS.get(str(m.n), []))
+    livre = Image.fromarray((livre * 255).astype(np.uint8))
+    agua = (chao == 5) & (alfa < 255) & (np.asarray(livre.filter(ImageFilter.MaxFilter(21))) > 0)
+    livre = Image.fromarray(np.maximum(np.asarray(livre), agua * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
+    vizinhanca = np.asarray(livre.filter(ImageFilter.MaxFilter(25))) > 0  # objetos longe daqui não aparecem
+    livre = livre.resize((LADO, LADO), Image.BICUBIC)
     ys, xs = np.mgrid[:LADO, :LADO]
 
     def piso(camada: np.ndarray) -> np.ndarray:
@@ -191,50 +241,51 @@ def desenhar(m: Mundo) -> Image.Image:
     cor = piso(chao) * (1 - a) + piso(np.where(cima == 255, chao, cima)) * a
     dy, dx = np.gradient(altura / 100)
     relevo = np.clip(1 + 0.55 * (dx * 0.7 - dy * 0.7), 0.45, 1.5)
+    luz = 70 + luz * 0.73  # as sombras do jogo são escuras demais para um mapa
     cor *= suave(luz / 255.0) * suave(relevo)[..., None] * 1.15
     z = suave(altura)
 
     if f"encterrain{m.n}.obj" in m.arquivos:
-        cor, z = objetos(m, cor, z, luz)
+        cor, z = objetos(m, cor, z, luz, vizinhanca)
 
-    # Fora da área em que se anda, o mapa some em uma borda irregular, como nas imagens originais.
-    livre = (att & (PARADO | SEM_CHAO)) == 0
-    livre = Image.fromarray((livre * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).resize((LADO, LADO), Image.BICUBIC)
     perto = np.asarray(livre.filter(ImageFilter.GaussianBlur(CASA * 1.6)), float) / 255
     ruido = np.random.default_rng(m.n).random((LADO // 6 + 1, LADO // 6 + 1)) * 255
     ruido = np.asarray(Image.fromarray(ruido.astype(np.uint8)).resize((LADO, LADO), Image.BICUBIC), float) / 255
     opaco = np.clip((perto + (ruido - 0.5) * 0.22 - 0.10) / 0.08, 0, 1)
     borda = np.clip((perto - 0.08) / 0.5, 0, 1)
     sem_chao = suave(((att & SEM_CHAO) != 0).astype(float))
-    cor = acabamento(cor) * (0.12 + 0.88 * borda[..., None])
+    cor = acabamento(cor, opaco > 0.5) * (0.12 + 0.88 * borda[..., None])
     final = np.dstack((cor.clip(0, 255), opaco * (1 - np.clip(sem_chao * 1.4 - 0.4, 0, 1)) * 255)).astype(np.uint8)
     return Image.fromarray(final.transpose(1, 0, 2)).resize((1024, 1024), Image.LANCZOS)
 
 
-def acabamento(cor: np.ndarray) -> np.ndarray:
+def acabamento(cor: np.ndarray, visto: np.ndarray) -> np.ndarray:
     """Tons das imagens originais: cores um pouco lavadas, contraste local e brilho médio parecido em todos os mapas."""
     cinza = cor.mean(2, keepdims=True)
-    cor = cinza + (cor - cinza) * 0.85
+    cor = cinza + (cor - cinza) * 0.7
     borrado = np.asarray(Image.fromarray(cor.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)), float)
-    cor = cor + (cor - borrado) * 0.7
-    vistos = cinza[cinza > 6]
-    return cor * np.clip(78 / (vistos.mean() if vistos.size else 78), 0.6, 2.6)
+    cor = cor + (cor - borrado) * 0.35
+    vistos = cinza[visto[..., None] & (cinza > 4)]
+    cor = cor * np.clip(64 / (np.median(vistos) if vistos.size else 64), 0.35, 4)
+    return np.where(cor > 150, 150 + (cor - 150) * 0.45, cor)  # segura os brancos
 
 
-def objetos(m: Mundo, cor: np.ndarray, z: np.ndarray, luz: np.ndarray):
+def objetos(m: Mundo, cor: np.ndarray, z: np.ndarray, luz: np.ndarray, vizinhanca: np.ndarray):
     d = abrir_cifrado(m.ler(f"EncTerrain{m.n}.obj"))
     tamanho = (30, 32, 33, 45, 46, 54)[d[0]]
     lista: dict[int, list] = {}
     for i in range(struct.unpack_from("<h", d, 2)[0]):
         tipo, *resto = struct.unpack_from("<h7f", d, 4 + i * tamanho)
-        lista.setdefault(tipo, []).append(resto)
+        x, y = (int(np.clip(v / 100, 0, 255)) for v in resto[:2])
+        if vizinhanca[y, x]:
+            lista.setdefault(tipo, []).append(resto)
     escala = CASA / 100
     todos_i, todos_z, todos_c = [], [], []
     for tipo, copias in lista.items():
         arquivo = f"object{tipo + 1:02}.bmd"
         if arquivo not in m.arquivos:
             continue
-        nuvem = pontos(m, m.ler(arquivo), 9 / max(1, max(c[6] for c in copias)))
+        nuvem = pontos(m, m.ler(arquivo), 11 / max(1, max(c[6] for c in copias)))
         if nuvem is None:
             continue
         for x, y, alto, rx, ry, rz, e in copias:
@@ -264,5 +315,8 @@ if __name__ == "__main__":
     data, saida = Path(sys.argv[1]), Path(sys.argv[2])
     saida.mkdir(parents=True, exist_ok=True)
     for n in map(int, sys.argv[3:] or MUNDOS):
-        desenhar(Mundo(data, n)).save(saida / f"World{n}.png")
+        px = np.asarray(desenhar(Mundo(data, n))).copy()
+        px[px[..., 3] < 8] = 0
+        px[..., :3] &= 0xFC  # cores em passos de 4 comprimem melhor no pacote
+        Image.fromarray(px).save(saida / f"World{n}.png", optimize=True)
         print("World", n, flush=True)

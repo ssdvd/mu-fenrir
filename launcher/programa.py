@@ -149,6 +149,8 @@ def mapa(p: "Programa", dados: bytes, livre: int) -> list[tuple[int, int, bytes]
     # O original desenha cada ponto 25 pixels à direita do lugar certo.
     trocar(0x1403E3522, "f30f5815922d7d01", b"")
     trocar(0x1403E3A5B, "f30f102d59287d01", bytes.fromhex("0f57ed"))
+    # O nome só aparecia com o mouse em um quarto do ponto. Agora vale o ponto todo; nos portais, que giram, a volta do canto.
+    trocar(0x1403E3BC9, "740cf3410f5cd3f3410f5ccbeb04450f28fb", bytes.fromhex("7410f3410f5cd7f3410f5ccff3450f58ff"))
     return saida
 
 

@@ -140,6 +140,21 @@ def minimapa(dados: bytes) -> bytes:
     return somado(saida, 0x2BC1, corpo[11600:])
 
 
+def pontos_do_mapa(pontos: list) -> bytes:
+    """NPCs (1) e portais (2) dos mapas que não têm esse arquivo no cliente: tipo, X, Y, rotação e nome."""
+    registros = [struct.pack("<4i", *numeros) + campo(nome, 100) for *numeros, nome in pontos]
+    assert len(registros) < 100
+    return somado(registros + [bytes(116)] * (100 - len(registros)), 0x2BC1, bytes(45))
+
+
+def imagem_do_mapa(png: Path) -> bytes:
+    """Imagem do TAB e do minimapa no formato do jogo (.OZT): 4 bytes e um TGA de 32 bits, de baixo para cima."""
+    from PIL import Image
+    im = Image.open(png)
+    tga = struct.pack("<3B5x4H2B", 0, 0, 2, 0, 0, *im.size, 32, 8)
+    return tga[:4] + tga + im.transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes("raw", "BGRA")
+
+
 def missoes_de_classe(dados: bytes) -> bytes:
     """Registro de 744 bytes com o nome da missão nos 32 a partir do sexto."""
     nomes, regs = textos("arquivos")["missoes_de_classe"], por_registro(dados, 744)
@@ -263,6 +278,10 @@ def main() -> None:
             t.extractall(ORIGINAIS, [m for m in t if re.search(r"Data/(Interface/RmlUi|Local/(Por|Eng)|Maps/Warps|(Items|Monsters|Buffs)/.*\.json$)", m.name)], filter="data")
     lista, prontos = receitas(Path(sys.argv[1]))
     arquivos = {str(f.relative_to(AQUI / "pacote")).replace("\\", "/"): f.read_bytes() for f in sorted((AQUI / "pacote").rglob("*")) if f.is_file()}
+    for png in sorted((AQUI.parent / "docs/design/mapas").glob("World*.png")):
+        arquivos[f"Data/{png.stem}/mini_map.OZT"] = imagem_do_mapa(png)
+    for mundo, pontos in textos("pontos-dos-mapas").items():
+        arquivos[f"Data/Local/Por/Minimap/Minimap_World{mundo}_por.bmd"] = pontos_do_mapa(pontos)
     arquivos["fenrir/receitas.json"] = json.dumps(lista, separators=(",", ":")).encode()
 
     # Datas fixas: o mesmo conteúdo gera sempre o mesmo pacote.

@@ -23,9 +23,10 @@ body { pointer-events: none; }
 	width: calc(95px * var(--overlay-scale-y));
 	height: calc(95px * var(--overlay-scale-y));
 }
+/* O centro tem que ser o da janela (320, 240): é com ele que o jogo compara o mouse para mostrar o nome dos pontos. */
 #grande {
 	left: calc(320px * var(--overlay-scale-x) - 185px * var(--overlay-scale-y));
-	top: calc(35px * var(--overlay-scale-y));
+	top: calc(55px * var(--overlay-scale-y));
 	width: calc(370px * var(--overlay-scale-y));
 	height: calc(370px * var(--overlay-scale-y));
 }
