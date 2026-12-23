@@ -84,4 +84,12 @@ assert login("k1Pk2jcET48mxL3b", usuario, nova) == 6, "o cliente comum, sem o la
 assert login("A" * 16, usuario, nova) == 6, "cliente de outra versão entrou"
 assert login(publicado["serial"], usuario, nova) == 1, "o cliente da versão publicada não entrou"
 print(f"ok trava: só entra o cliente da versão {publicado['versao']}")
+
+r = subprocess.run(["docker", "run", "--rm", *os.environ.get("REDE_BOT", "").split(), "-e", "SERIAL=" + publicado["serial"], "mu-online-carga",
+                    os.environ.get("IP_BOT", t.IP), "45902", "comandos", usuario, nova, usuario], capture_output=True, text=True, timeout=90, encoding="utf-8")
+assert r.returncode == 0, r.stderr[-500:]
+lista = {c["comando"]: c for c in (json.loads(x) for x in r.stdout.splitlines() if x.startswith("{"))}
+assert lista["/post"]["campos"] == ["Mensagem"], "o painel de comandos não está ativo"
+assert all(c["status"] == 0 for c in lista.values()) and "/item" not in lista, "jogador comum recebeu comandos de admin"
+print(f"ok painel de comandos: jogador comum recebe {len(lista)}, nenhum de admin")
 print("TUDO OK")

@@ -14,7 +14,10 @@ case "${1:-}" in
   testar) docker build -q -t mu-online-carga testes/carga >/dev/null
           jogo=$(compor ps -q mu-online)
           IP_BOT=$(docker inspect -f '{{(index .NetworkSettings.Networks "mu-ensaio_default").IPAddress}}' "$jogo") \
-          REDE_BOT="--network mu-ensaio_default" python3 testes/testar_publico.py 127.127.127.128 "$SITE_ORIGEM" ;;
+          REDE_BOT="--network mu-ensaio_default" python3 testes/testar_publico.py 127.127.127.128 "$SITE_ORIGEM"
+          python3 testes/testar_mercado.py "$(compor ps -q mu-online-db)"
+          IP_BOT=$(docker inspect -f '{{(index .NetworkSettings.Networks "mu-ensaio_default").IPAddress}}' "$jogo") \
+          REDE_BOT="--network mu-ensaio_default" python3 testes/testar_mercado_jogo.py "$(compor ps -q mu-online-db)" "$SITE_ORIGEM" ;;
   descer) compor down -v ;;
   *) compor "$@" ;;
 esac
