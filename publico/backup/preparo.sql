@@ -60,6 +60,17 @@ update config."PlugInConfiguration" set "IsActive" = true, "CustomConfiguration"
 -- sempre desligado. Vale na próxima subida do jogo.
 update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = '08953be6-dabf-49cc-a500-fdb9dc2c4d80' and "IsActive";
 
+-- 2d2. Bônus de novato (publico/jogo/trava/BonusDeNovato.cs): o atributo que guarda, em segundos, o tempo de bônus que falta a
+--      cada personagem novo, e a linha que põe o multiplicador e as horas no painel. Só entra se faltar: o que for mudado no
+--      painel fica. Vale na próxima subida do jogo.
+insert into config."AttributeDefinition" ("Id", "GameConfigurationId", "Designation", "Description")
+select '7c0c1e52-54d3-4c0b-9e9e-4d5552424e30', "Id", 'Bônus de novato (segundos)', 'Tempo de jogo com XP extra que falta ao personagem.'
+  from config."GameConfiguration" limit 1
+on conflict ("Id") do nothing;
+insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId", "IsActive", "ExternalAssemblyName", "CustomConfiguration")
+select '7c0c1e52-54d3-4c0b-9e9e-4d5552424e31', "Id", '7c0c1e52-54d3-4c0b-9e9e-4d5552424e31', true, 'Fenrir.Trava.dll', '{"Multiplicador": 2, "Horas": 8}'
+  from config."GameConfiguration" where not exists (select from config."PlugInConfiguration" where "TypeId" = '7c0c1e52-54d3-4c0b-9e9e-4d5552424e31') limit 1;
+
 -- 2e. Português. O OpenMU guarda as traduções no próprio texto ("Texto||pt=Tradução||...") e lê a primeira parte como
 --     chave, por isso só acrescenta no fim e só onde ainda não há português: o que for mudado no painel fica.
 --     Os atributos ficam de fora: o /charinfo mostra esse texto cru. Nomes de mapas e itens
