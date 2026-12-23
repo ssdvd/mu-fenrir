@@ -1,0 +1,327 @@
+"""Testa os vários baús por conta com jogadores de verdade: troca, Zen, senha, queda no meio e se algum item some ou se repete.
+
+Uso: testar_baus.py <container do banco> [container do jogo]. Com o do jogo, também mata o servidor no meio (só em cópia de teste).
+Variáveis: IP_BOT, REDE_BOT e IMAGEM_BOT como nos outros testes; ROBO troca o comando inteiro que roda o robô.
+"""
+import json
+import os
+import random
+import secrets
+import shlex
+import subprocess
+import sys
+import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor
+
+BANCO, JOGO = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
+IP = os.environ["IP_BOT"]
+SERIAL = os.environ.get("SERIAL")
+if not SERIAL:
+    import base64
+    from pathlib import Path
+    manifesto = Path(__file__).parent.parent / "publico/site/app/estatico/atualizacao/versao.json"
+    SERIAL = json.loads(base64.b64decode(json.loads(manifesto.read_text())["dados"]))["serial"]
+ROBO = shlex.split(os.environ.get("ROBO", "")) or ["docker", "run", "--rm", "-i", *os.environ.get("REDE_BOT", "").split(), "-e", "SERIAL=" + SERIAL, os.environ.get("IMAGEM_BOT", "mu-online-carga")]
+SENHA, sufixo = secrets.token_hex(8), secrets.token_hex(2)
+INV, BAU = 0, 2
+
+
+def sql(texto):
+    r = subprocess.run(["docker", "exec", "-i", BANCO, "psql", "-qXAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "openmu"],
+                       input=texto, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip()
+
+
+class Jogador:
+    def __init__(self, conta, porta="45902"):
+        self.conta, self.avisos = conta, []
+        self.p = subprocess.Popen([*ROBO, IP, porta, "bau", conta, SENHA, conta], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+        self.entrou = self.ler()
+
+    def ler(self):
+        visto = None
+        for linha in self.p.stdout:
+            linha = linha.strip()
+            if linha == "pronto":
+                return visto or True
+            if linha.startswith("aviso: "):
+                self.avisos.append(linha[7:])
+            elif linha.startswith("{"):
+                visto = json.loads(linha)
+            elif linha.startswith("falhou"):
+                return False
+        return None
+
+    def mandar(self, *ordens):
+        """Sem esperar resposta do servidor: os pedidos saem colados, como em um clique rápido ou com a rede ruim."""
+        self.p.stdin.write("".join(o + "\n" for o in ordens))
+        self.p.stdin.flush()
+        for _ in ordens:
+            r = self.ler()
+        return r
+
+    def ver(self, espera=700):
+        v = self.mandar(f"esperar {espera}", "ver")
+        assert v["erros"] == 0, (self.conta, v, self.avisos[-5:])
+        return v
+
+    def abrir(self, n=None):
+        if n:
+            self.mandar(f"diz /bau {n}")
+        self.mandar("guardiao")
+        v = self.ver()
+        assert v["janela"], (v, self.avisos)
+        return v
+
+    def sair(self):
+        self.p.stdin.close()
+        self.p.wait(30)
+        esperar_saida(self.conta)
+
+    def cair(self):
+        self.p.stdin.write("cair\n")
+        self.p.stdin.flush()
+        self.p.wait(30)
+        esperar_saida(self.conta)
+
+
+def esperar_saida(conta):
+    """O jogo só solta a conta depois de gravar. Entrar de novo é a prova de que gravou."""
+    for _ in range(30):
+        r = subprocess.run([*ROBO, IP, "45902", "entrar", conta, SENHA], capture_output=True, text=True, timeout=60).stdout.strip()
+        if r == "1":
+            time.sleep(1)
+            return
+        time.sleep(.5)
+    raise AssertionError(f"{conta} não saiu do jogo ({r})")
+
+
+def retrato(conta):
+    """Tudo que a conta tem: cada item com o conteúdo inteiro, e o Zen somado. Não olha em que baú está."""
+    itens = sql(f"""select i."Id", d."Group", d."Number", i."Level", i."Durability", i."HasSkill", i."SocketCount",
+        (select string_agg(l."ItemOptionId"::text || l."Level" || l."Index", ',' order by l."ItemOptionId", l."Index") from data."ItemOptionLink" l where l."ItemId" = i."Id"),
+        (select string_agg(j."ItemOfItemSetId"::text, ',' order by j."ItemOfItemSetId") from data."ItemItemOfItemSet" j where j."ItemId" = i."Id")
+      from baus_teste.depositos s join data."Item" i on i."ItemStorageId" = s.id join config."ItemDefinition" d on d."Id" = i."DefinitionId" where s.conta = '{conta}' order by 1""").splitlines()
+    assert len({i.split("|")[0] for i in itens}) == len(itens)
+    return itens, int(sql(f"""select sum(m."Money") from baus_teste.depositos s join data."ItemStorage" m on m."Id" = s.id where s.conta = '{conta}'"""))
+
+
+def onde(conta):
+    """{(depósito, casa): grupo-número+nível}. Depósito 0 é o inventário."""
+    return {(int(a), int(b)): c for a, b, c in (x.split("|") for x in sql(f"""select s.numero, i."ItemSlot", d."Group" || '-' || d."Number" || '+' || i."Level"
+      from baus_teste.depositos s join data."Item" i on i."ItemStorageId" = s.id join config."ItemDefinition" d on d."Id" = i."DefinitionId" where s.conta = '{conta}'""").splitlines())}
+
+
+# Item sem dono é item perdido, mesmo que a linha exista. O OpenMU já traz alguns de fábrica (prêmios de missão).
+ORFAOS = """select count(*) from data."Item" where "ItemStorageId" is null"""
+de_fabrica = sql(ORFAOS)
+
+sql("""create schema if not exists baus_teste;
+create or replace view baus_teste.depositos as
+  select a."LoginName" conta, 0 numero, c."InventoryId" id from data."Account" a join data."Character" c on c."AccountId" = a."Id"
+  union all select "LoginName", 1, "VaultId" from data."Account" where "VaultId" is not null
+  union all select a."LoginName", b.numero, b.deposito from baus.baus b join data."Account" a on a."Id" = b.conta""")
+contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "morte")}
+sql("\n".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
+  values (gen_random_uuid(), '{c}', public.crypt('{SENHA}', public.gen_salt('bf', 6)), '', '', now(), 0, 0, '{"1234" if n == "pin" else ""}', false);""" for n, c in contas.items()))
+with ThreadPoolExecutor(2) as p:
+    assert all(p.map(lambda c: (j := Jogador(c)).entrou and (j.sair() or True), contas.values()))
+# Ao lado do guardião de Lorencia. Baú 1 com uma espada excelente com sorte e adicional, peças de conjunto antigo, joias soltas, pacotes e caixas.
+sql(f"""update data."Character" c set "PositionX" = 146, "PositionY" = 113, "CurrentMapId" = (select "Id" from config."GameMapDefinition" where "Number" = 0 order by "Discriminator" limit 1)
+  from data."Account" a where a."Id" = c."AccountId" and a."LoginName" like '%{sufixo}';
+do $$ declare a record; v uuid; n int := 0; begin for a in select * from data."Account" where "LoginName" like '%{sufixo}' loop
+  v := gen_random_uuid(); insert into data."ItemStorage" ("Id", "Money") values (v, 5000000);
+  update data."Account" set "VaultId" = v where "Id" = a."Id";
+  update data."ItemStorage" set "Money" = 1000000 where "Id" in (select "InventoryId" from data."Character" where "AccountId" = a."Id");
+  insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
+    select gen_random_uuid(), v, d."Id", x.casa, d."Durability", x.nivel, false, 0, 0 from (values (0, 5, 9, 0), (8, 1, 7, 1), (14, 13, 0, 3), (14, 13, 0, 4), (12, 30, 2, 5), (14, 14, 0, 6),
+      (12, 31, 0, 7), (14, 11, 0, 11), (14, 11, 12, 12), (14, 22, 0, 13), (12, 15, 0, 14), (12, 32, 0, 15)) x(g, n, nivel, casa)
+    join config."ItemDefinition" d on d."Group" = x.g and d."Number" = x.n;
+end loop; end $$;
+insert into data."ItemOptionLink" ("Id", "ItemOptionId", "ItemId", "Level", "Index")
+  select gen_random_uuid(), o."Id", i."Id", case when t."Name" like 'Option|%' then 4 else 0 end, 0 from data."Item" i join data."Account" a on a."VaultId" = i."ItemStorageId"
+  join config."ItemDefinition" d on d."Id" = i."DefinitionId" and d."Group" = 0 join config."ItemDefinitionItemOptionDefinition" l on l."ItemDefinitionId" = d."Id"
+  join config."IncreasableItemOption" o on o."ItemOptionDefinitionId" = l."ItemOptionDefinitionId" join config."ItemOptionType" t on t."Id" = o."OptionTypeId"
+  where a."LoginName" like '%{sufixo}' and (t."Name" like 'Luck%' or t."Name" like 'Option|%' or t."Name" like 'Excellent%' and o."Number" in (4, 6));""")
+antes = {c: retrato(c) for c in contas.values()}
+assert len(antes[contas["troca"]][0]) >= 12 and any("," in i for i in antes[contas["troca"]][0]), antes[contas["troca"]]
+print("ok preparo: 6 contas com 12 itens no baú de sempre")
+
+
+def conferir(conta, texto):
+    depois = retrato(conta)
+    assert depois == antes[conta], (texto, set(antes[conta][0]) ^ set(depois[0]), antes[conta][1], depois[1])
+    assert sql(ORFAOS) == de_fabrica, texto
+    print("ok", texto)
+
+
+def livre(ocupadas, usadas):
+    """Uma casa do inventário (12 a 75) para item de 1x1."""
+    return next(c for c in range(75, 11, -1) if c not in ocupadas and c not in usadas)
+
+
+def troca():
+    c = contas["troca"]
+    j = Jogador(c)
+    v1 = j.abrir()
+    assert len(v1["itens"]) == 12 and v1["zenBau"] == 5000000 and any("Baú 1 de 5" in a for a in j.avisos), (v1, j.avisos)
+    espada = v1["itens"]["0"]
+    j.mandar("diz /bau 2")
+    v = j.ver()
+    assert v["janela"] and v["itens"] == {} and v["zenBau"] == 0 and any("Baú 2 de 5" in a for a in j.avisos), (v, j.avisos)
+    j.mandar("diz /bau 1")
+    v = j.ver()
+    assert v["itens"] == v1["itens"], "o baú 1 voltou diferente"
+    print("ok troca com a janela aberta: baú 2 vazio, baú 1 volta igual")
+    # Do baú 1 para o 2 passando pelo inventário, com a espada cheia de opções, um pacote de joias e Zen.
+    j.mandar("mover 2 0 0 36", "mover 2 5 0 75", "zen tirar 2000000")
+    assert len(j.ver()["itens"]) == 10
+    j.mandar("diz /bau 2")
+    j.ver()
+    j.mandar("mover 0 36 2 0", "mover 0 75 2 119", "zen guardar 1500000")
+    v2 = j.ver()
+    assert v2["itens"]["0"] == espada and set(v2["itens"]) == {"0", "119"} and v2["zenBau"] == 1500000 and v2["zen"] == 1500000, v2
+    j.mandar("diz /bau 5", "diz /bau 9", "diz /bau x", "diz /bau")
+    assert j.ver()["itens"] == {} and sum("número de 1 a 5" in a for a in j.avisos) == 3, j.avisos
+    j.avisos.clear()
+    j.mandar("diz /saldo")
+    j.ver()
+    saldo = " ".join(j.avisos)
+    for parte in ("Bênção 32", "Alma 11", "Criação 1", "Caos 1", "Caixa da Sorte 1", "Kundun +5 1", "Fita Vermelha 1"):
+        assert parte in saldo, (parte, saldo)
+    print("ok /saldo soma inventário e todos os baús:", saldo)
+    j.sair()
+    casas = onde(c)
+    assert casas[(2, 0)] == "0-5+9" and casas[(2, 119)] == "12-30+2" and (1, 0) not in casas and (1, 5) not in casas, casas
+    conferir(c, "itens, opções e Zen iguais depois de sair")
+    # O saldo sem abrir nenhum baú extra (lido do banco) e o conteúdo na entrada seguinte.
+    j = Jogador(c)
+    j.avisos.clear()
+    j.mandar("diz /saldo")
+    j.mandar("esperar 700")
+    assert " ".join(j.avisos) == saldo, (j.avisos, saldo)
+    v = j.abrir(2)
+    assert v["itens"] == v2["itens"] and v["zenBau"] == 1500000, (v, v2)
+    j.mandar("fechar", "esperar 300")
+    assert not j.ver()["janela"]
+    assert j.abrir(1)["zenBau"] == 3000000
+    j.sair()
+    conferir(c, "outra entrada mostra o mesmo, e o baú fechado e reaberto também")
+
+
+def clique():
+    c = contas["clique"]
+    j = Jogador(c)
+    j.abrir()
+    # Item pego do baú 1 e solto depois do pedido de troca: o servidor recusa, o cliente adia o fechamento e a troca acontece em seguida.
+    j.mandar("diz /bau 2", "mover 2 3 0 75", "mover 2 4 0 74")
+    v = j.ver(1200)
+    assert v["itens"] == {} and v["parados"] == 0 and "Baú 2 de 5" in " ".join(j.avisos), (v, j.avisos)
+    j.mandar("diz /bau 1")
+    assert len(j.ver()["itens"]) == 12, "um item saiu do baú errado"
+    # Mover e trocar colados: o movimento vale, porque chegou antes.
+    j.mandar("mover 2 3 0 75", "diz /bau 3", "zen tirar 1000", "diz /bau 4", "diz /bau 2")
+    v = j.ver(1500)
+    assert v["itens"] == {} and v["zenBau"] == 0 and j.avisos[-1].startswith("Baú 2 de 5"), (v, j.avisos)
+    # Fechar no mesmo instante da troca.
+    j.mandar("diz /bau 1", "fechar")
+    v = j.ver(1200)
+    j.mandar("fechar", "esperar 500")
+    assert not j.ver()["janela"]
+    j.abrir(1)
+    j.sair()
+    casas = onde(c)
+    assert casas[(0, 75)] == "14-13+0" and (1, 3) not in casas and len([k for k in casas if k[0] == 1]) == 11, casas
+    conferir(c, "cliques durante a troca não movem nada para o baú errado")
+
+
+def queda():
+    c = contas["queda"]
+    for rodada, ordens in enumerate((["diz /bau 2"], ["mover 2 3 0 75", "diz /bau 2"], ["mover 2 4 0 74", "diz /bau 2", "mover 0 74 2 8", "mover 0 75 2 9"])):
+        j = Jogador(c)
+        j.abrir(1)
+        j.mandar(*ordens)
+        j.cair()
+        assert retrato(c) == antes[c], (rodada, onde(c))
+    conferir(c, "queda da conexão no meio da troca, 3 vezes")
+    # A mesma conta não entra duas vezes, nem pelo outro servidor.
+    j = Jogador(c)
+    j.abrir(3)
+    segundo = Jogador(c, "45904")
+    assert segundo.entrou is False, "a mesma conta entrou duas vezes"
+    segundo.p.stdin.close()
+    j.mandar("mover 0 75 2 0") if (0, 75) in onde(c) else None
+    j.ver()
+    j.sair()
+    conferir(c, "a conta não entra duas vezes, então dois personagens nunca dividem o baú")
+
+
+def pin():
+    c = contas["pin"]
+    j = Jogador(c)
+    j.abrir()
+    j.mandar("mover 2 3 0 75", "zen tirar 1000")
+    assert len(j.ver()["itens"]) == 12, "tirou item com o baú trancado"
+    j.mandar("diz /bau 2")
+    j.ver()
+    j.mandar("zen guardar 5000")
+    j.ver()
+    j.mandar("zen tirar 5000")
+    assert j.ver()["zenBau"] == 5000, "tirou Zen do baú 2 trancado"
+    j.mandar("pin 1111", "zen tirar 5000")
+    assert j.ver()["zenBau"] == 5000, "senha errada abriu"
+    j.mandar("pin 1234", "zen tirar 5000")
+    assert j.ver()["zenBau"] == 0, "a senha certa não abriu o baú 2"
+    j.mandar("diz /bau 1")
+    j.ver()
+    j.mandar("mover 2 3 0 75")
+    assert len(j.ver()["itens"]) == 11
+    j.sair()
+    conferir(c, "uma senha só protege todos os baús")
+
+
+def caos():
+    """Pedidos sorteados e colados, sem esperar, com quedas. Vale qualquer resultado, menos item perdido, repetido ou alterado."""
+    c, dado = contas["caos"], random.Random(int(os.environ.get("SEMENTE", "7")))
+    total = 0
+    for _ in range(4):
+        j = Jogador(c)
+        j.abrir(dado.randint(1, 5))
+        for _ in range(25):
+            ordens = []
+            for _ in range(dado.randint(1, 6)):
+                casa, inv = dado.randint(0, 24), dado.randint(68, 75)
+                ordens.append(dado.choice([f"mover 2 {casa} 0 {inv}", f"mover 0 {inv} 2 {casa}", f"mover 2 {casa} 2 {dado.randint(0, 24)}", f"diz /bau {dado.randint(1, 5)}",
+                                           f"zen guardar {dado.randint(1, 9999)}", f"zen tirar {dado.randint(1, 9999)}", "guardiao", "fechar"]))
+            total += len(ordens)
+            j.mandar(*ordens, f"esperar {dado.choice((0, 20, 150))}")
+        j.cair() if dado.random() < .7 else j.sair()
+        assert retrato(c) == antes[c], onde(c)
+    baus = {k[0] for k in onde(c)}
+    assert len(baus) >= 3, f"o sorteio não espalhou os itens: {baus}"
+    conferir(c, f"{total} pedidos sorteados em {len(baus)} lugares, com quedas")
+
+
+# O jogo aceita 3 contas por IP. Em cópia com esse limite desligado, JUNTOS=5 roda tudo ao mesmo tempo.
+with ThreadPoolExecutor(int(os.environ.get("JUNTOS", "2"))) as p:
+    falhas = [e for e in (f.exception() for f in [p.submit(t) for t in (troca, clique, queda, pin, caos)]) if e]
+for e in falhas:
+    traceback.print_exception(e, limit=-2)
+if falhas:
+    sys.exit(f"{len(falhas)} FALHAS")
+
+if JOGO:
+    c = contas["morte"]
+    j = Jogador(c)
+    j.abrir()
+    j.mandar("mover 2 3 0 75", "diz /bau 2")
+    j.ver()
+    j.mandar("mover 0 75 2 0", "zen guardar 700")
+    j.ver()
+    subprocess.run(["docker", "kill", JOGO], check=True, capture_output=True)
+    j.p.kill()
+    conferir(c, "servidor morto no meio: tudo volta junto ao último salvamento")
+    print("o jogo ficou parado; ligue de novo com docker start", JOGO)
+print("TUDO OK")

@@ -1,0 +1,411 @@
+// Vários baús por conta, trocados dentro do jogo com /bau, e o saldo de joias e caixas com /saldo.
+//
+// O baú 1 é o do OpenMU (Account.Vault). Os extras são outros depósitos, listados em publico/backup/baus.sql e carregados no MESMO
+// contexto de gravação do jogador: mover um item entre o inventário e qualquer baú é a mesma linha mudando de dono, na mesma transação.
+//
+// A troca espera o cliente. Ao receber "abrir a janela do baú", ele fecha a que está aberta, devolve ao lugar o item que está na mão,
+// limpa a tela e avisa que fechou; só esse aviso faz o servidor trocar. Até lá não há baú aberto, e nada pode ser movido para o baú errado.
+namespace Fenrir.Trava;
+
+using System.ComponentModel.DataAnnotations;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using MUnique.OpenMU.DataModel;
+using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.PlayerActions;
+using MUnique.OpenMU.GameLogic.PlayerActions.Items;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
+using MUnique.OpenMU.GameLogic.Views.NPC;
+using MUnique.OpenMU.GameLogic.Views.Vault;
+using MUnique.OpenMU.GameServer;
+using MUnique.OpenMU.GameServer.MessageHandler;
+using MUnique.OpenMU.GameServer.RemoteView;
+using MUnique.OpenMU.GameServer.RemoteView.Inventory;
+using MUnique.OpenMU.GameServer.RemoteView.Vault;
+using MUnique.OpenMU.Network.Packets.ClientToServer;
+using MUnique.OpenMU.Network.Packets.ServerToClient;
+using MUnique.OpenMU.Network.PlugIns;
+using MUnique.OpenMU.Persistence;
+using MUnique.OpenMU.Persistence.EntityFramework.Json;
+using MUnique.OpenMU.PlugIns;
+using Npgsql;
+using CharacterStatus = MUnique.OpenMU.DataModel.Entities.CharacterStatus;
+using VaultClosed = MUnique.OpenMU.Network.Packets.ClientToServer.VaultClosed;
+
+internal static class Baus
+{
+    /// <summary>Quantos baús cada conta tem, contando o original. Diminuir só esconde os últimos; os itens continuam guardados.</summary>
+    public const int Quantidade = 5;
+
+    private static readonly ConditionalWeakTable<Player, Estado> Estados = new();
+
+    private static readonly Lazy<NpgsqlDataSource> Banco = new(() => NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder
+    {
+        Host = Environment.GetEnvironmentVariable("DB_HOST"),
+        Database = "openmu",
+        Username = Environment.GetEnvironmentVariable("DB_ADMIN_USER"),
+        Password = Environment.GetEnvironmentVariable("DB_ADMIN_PW"),
+        MaxPoolSize = 5,
+        CommandTimeout = 10,
+        ApplicationName = "baus",
+    }));
+
+    public static Estado De(Player player) => Estados.GetValue(player, _ => new Estado());
+
+    public static bool JanelaAberta(Player player)
+        => player.PlayerState.CurrentState == PlayerState.NpcDialogOpened && player.OpenedNpc?.Definition.NpcWindow == NpcWindow.VaultStorage;
+
+    /// <summary>Monta o baú pedido. Cada depósito é carregado uma vez por sessão: depois disso, o que vale é o que está na memória.</summary>
+    public static async ValueTask<IStorage> CarregarAsync(Player player, int numero)
+    {
+        var conta = player.Account ?? throw new InvalidOperationException("sem conta");
+        ItemStorage deposito;
+        if (numero == 1)
+        {
+            deposito = conta.Vault ??= player.PersistenceContext.CreateNew<ItemStorage>();
+        }
+        else if (!De(player).Carregados.TryGetValue(numero, out deposito!))
+        {
+            await using var comando = Banco.Value.CreateCommand("select baus.abrir($1, $2)");
+            comando.Parameters.Add(new NpgsqlParameter { Value = conta.GetId() });
+            comando.Parameters.Add(new NpgsqlParameter { Value = numero });
+            var id = (Guid)(await comando.ExecuteScalarAsync().ConfigureAwait(false))!;
+            deposito = await LerAsync(player, id).ConfigureAwait(false);
+            player.PersistenceContext.Attach(deposito);
+            De(player).Carregados[numero] = deposito;
+        }
+
+        return new Storage(conta.IsVaultExtended ? InventoryConstants.WarehouseSize * 2 : InventoryConstants.WarehouseSize, deposito);
+    }
+
+    // Pelo caminho que o OpenMU 0.10.1 usa para a conta inteira (AccountRepository.GetByIdAsync), só que a partir do depósito. O GetByIdAsync comum
+    // não serve: devolve o depósito SEM os itens. Por isso a conferência no fim: na dúvida o baú não abre, em vez de abrir vazio.
+    private static async Task<ItemStorage> LerAsync(Player player, Guid id)
+    {
+        const BindingFlags interno = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        var repositorios = player.PersistenceContext.GetType().GetProperty("RepositoryProvider", interno)!.GetValue(player.PersistenceContext)!;
+        var configuracao = (ReferenceResolver)repositorios.GetType().GetProperty("ConfigurationReferences", interno)!.GetValue(repositorios)!;
+        var tipo = typeof(AccountJsonObjectLoader).Assembly.GetType("MUnique.OpenMU.Persistence.EntityFramework.Model.ItemStorage", true)!;
+
+        await using var conexao = new DbContext(new DbContextOptionsBuilder().UseNpgsql(Banco.Value).Options);
+        await conexao.Database.OpenConnectionAsync().ConfigureAwait(false);
+        var deposito = await ((Task<ItemStorage?>)typeof(Baus).GetMethod(nameof(LerComoAsync), BindingFlags.Static | BindingFlags.NonPublic)!
+            .MakeGenericMethod(tipo).Invoke(null, [new AccountJsonObjectLoader(configuracao), id, conexao])!).ConfigureAwait(false);
+
+        await using var comando = Banco.Value.CreateCommand("select count(*)::int from data.\"Item\" where \"ItemStorageId\" = $1");
+        comando.Parameters.Add(new NpgsqlParameter { Value = id });
+        var esperados = (int)(await comando.ExecuteScalarAsync().ConfigureAwait(false))!;
+        return deposito is not null && deposito.Items.Count == esperados && deposito.Items.All(i => i.Definition is not null)
+            ? deposito
+            : throw new InvalidOperationException($"depósito {id}: vieram {deposito?.Items.Count} de {esperados} itens");
+    }
+
+    private static async Task<ItemStorage?> LerComoAsync<T>(JsonObjectLoader leitor, Guid id, DbContext conexao)
+        where T : ItemStorage, MUnique.OpenMU.Persistence.IIdentifiable
+        => await leitor.LoadObjectAsync<T>(id, conexao).ConfigureAwait(false);
+
+    /// <summary>Itens dos baús extras que esta sessão ainda não abriu. Com a conta em jogo, só ela mexe neles, então o banco está em dia.</summary>
+    public static async ValueTask<List<(int Grupo, int Numero, int Nivel, int Quantos)>> FechadosAsync(Player player)
+    {
+        await using var comando = Banco.Value.CreateCommand("""
+            select d."Group"::int, d."Number"::int, i."Level"::int, count(*)::int from baus.baus b join data."Item" i on i."ItemStorageId" = b.deposito
+            join config."ItemDefinition" d on d."Id" = i."DefinitionId" where b.conta = $1 and b.numero <= $2 and b.numero <> all($3) group by 1, 2, 3
+            """);
+        comando.Parameters.Add(new NpgsqlParameter { Value = player.Account!.GetId() });
+        comando.Parameters.Add(new NpgsqlParameter { Value = Quantidade });
+        comando.Parameters.Add(new NpgsqlParameter { Value = De(player).Carregados.Keys.ToArray() });
+        var itens = new List<(int, int, int, int)>();
+        await using var linhas = await comando.ExecuteReaderAsync().ConfigureAwait(false);
+        while (await linhas.ReadAsync().ConfigureAwait(false))
+        {
+            itens.Add((linhas.GetInt32(0), linhas.GetInt32(1), linhas.GetInt32(2), linhas.GetInt32(3)));
+        }
+
+        return itens;
+    }
+
+    public static ValueTask PedirReaberturaAsync(Player player)
+        => player.InvokeViewPlugInAsync<IOpenNpcWindowPlugIn>(p => p.OpenNpcWindowAsync(NpcWindow.VaultStorage));
+
+    public static ValueTask AvisarAsync(Player player, int numero)
+        => player.ShowBlueMessageAsync($"Baú {numero} de {Quantidade}. Para trocar, digite /bau e o número.");
+
+    internal sealed class Estado
+    {
+        /// <summary>Gets or sets o baú aberto agora, ou o que vai abrir na próxima conversa com o guardião.</summary>
+        public int Atual { get; set; } = 1;
+
+        /// <summary>Gets or sets a troca que espera o cliente fechar a janela.</summary>
+        public (int Numero, IStorage Bau)? Troca { get; set; }
+
+        public Dictionary<int, ItemStorage> Carregados { get; } = [];
+    }
+}
+
+public class BauArgs : ArgumentsBase
+{
+    [Argument("num")]
+    public int Numero { get; set; }
+}
+
+[PlugIn]
+[Display(Name = "Comando /bau", Description = "Troca o baú aberto. Fora do baú, escolhe qual abre na próxima vez.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C70")]
+[ChatCommandHelp("/bau", typeof(BauArgs), CharacterStatus.Normal)]
+public partial class BauPlugIn : IChatCommandPlugIn
+{
+    public string Key => "/bau";
+
+    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
+
+    public async ValueTask HandleCommandAsync(Player player, string command)
+    {
+        var estado = Baus.De(player);
+        if (Numero().Match(command) is not { Success: true } pedido || !int.TryParse(pedido.Groups[1].Value, out var numero) || numero is < 1 or > Baus.Quantidade)
+        {
+            await player.ShowBlueMessageAsync($"Use /bau e um número de 1 a {Baus.Quantidade}. Agora: baú {estado.Atual}.").ConfigureAwait(false);
+            return;
+        }
+
+        if (!Baus.JanelaAberta(player))
+        {
+            estado.Atual = numero;
+            await player.ShowBlueMessageAsync($"O guardião vai abrir o baú {numero}.").ConfigureAwait(false);
+            return;
+        }
+
+        if (estado.Troca is null && numero == estado.Atual)
+        {
+            await player.ShowBlueMessageAsync($"O baú {numero} já está aberto.").ConfigureAwait(false);
+            return;
+        }
+
+        IStorage bau;
+        try
+        {
+            bau = await Baus.CarregarAsync(player, numero).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            // O baú aberto continua como estava.
+            player.Logger.LogError(e, "Não deu para abrir o baú {Numero}.", numero);
+            await player.ShowBlueMessageAsync($"Não deu para abrir o baú {numero} agora. Tente de novo.").ConfigureAwait(false);
+            return;
+        }
+
+        var esperando = estado.Troca is not null;
+        estado.Troca = (numero, bau);
+        player.Vault = null;
+        if (!esperando)
+        {
+            await Baus.PedirReaberturaAsync(player).ConfigureAwait(false);
+        }
+    }
+
+    [GeneratedRegex(@"^/bau\s+(?:num=)?(\d{1,3})\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex Numero();
+}
+
+[PlugIn]
+[Display(Name = "Fechamento do baú", Description = "Quando há uma troca de baú pedida, o aviso de fechamento do cliente a completa.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C71")]
+[MinimumClient(106, 3, ClientLanguage.English)]
+public class FechamentoDoBau : IPacketHandlerPlugIn
+{
+    private readonly CloseNpcDialogAction _fechar = new();
+
+    public bool IsEncryptionExpected => false;
+
+    public byte Key => VaultClosed.Code;
+
+    public async ValueTask HandlePacketAsync(Player player, Memory<byte> packet)
+    {
+        var estado = Baus.De(player);
+        var troca = estado.Troca;
+        estado.Troca = null;
+        if (troca is not { } nova || !Baus.JanelaAberta(player))
+        {
+            await this._fechar.CloseNpcDialogAsync(player).ConfigureAwait(false);
+            return;
+        }
+
+        // A janela nova já está aberta e vazia no cliente.
+        estado.Atual = nova.Numero;
+        player.Vault = nova.Bau;
+        await player.InvokeViewPlugInAsync<IShowMerchantStoreItemListPlugIn>(p => p.ShowMerchantStoreItemListAsync(nova.Bau.ItemStorage.Items, StoreKind.Normal)).ConfigureAwait(false);
+        await player.InvokeViewPlugInAsync<IUpdateVaultMoneyPlugIn>(p => p.UpdateVaultMoneyAsync(true)).ConfigureAwait(false);
+        await player.InvokeViewPlugInAsync<IUpdateVaultStatePlugIn>(p => p.UpdateStateAsync()).ConfigureAwait(false);
+        await Baus.AvisarAsync(player, nova.Numero).ConfigureAwait(false);
+    }
+}
+
+[PlugIn]
+[Display(Name = "Itens durante a troca de baú", Description = "Repete o pedido de reabertura quando o cliente estava movendo um item e não pôde fechar o baú.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C72")]
+[MinimumClient(106, 3, ClientLanguage.English)]
+public class MovimentoNaTroca : IPacketHandlerPlugIn
+{
+    private readonly MoveItemAction _mover = new();
+
+    public bool IsEncryptionExpected => false;
+
+    public byte Key => ItemMoveRequest.Code;
+
+    public async ValueTask HandlePacketAsync(Player player, Memory<byte> packet)
+    {
+        // Igual ao ItemMoveExtendedHandlerPlugIn do OpenMU 0.10.1.
+        ItemMoveRequestExtended pedido = packet;
+        await this._mover.MoveItemAsync(player, pedido.FromSlot, pedido.FromStorage.Convert(), pedido.ToSlot, pedido.ToStorage.Convert()).ConfigureAwait(false);
+
+        // Com um movimento sem resposta o cliente se recusa a fechar a janela. Este pedido saiu antes de ele ver a troca, então ela foi
+        // recusada; agora que ele já tem a resposta, pede de novo.
+        if (Baus.De(player).Troca is not null && Baus.JanelaAberta(player))
+        {
+            await Baus.PedirReaberturaAsync(player).ConfigureAwait(false);
+        }
+    }
+}
+
+[PlugIn]
+[Display(Name = "Abertura do baú", Description = "Abre o último baú que o jogador escolheu com /bau.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C73")]
+[MinimumClient(106, 3, ClientLanguage.English)]
+public class AberturaDoBau(RemotePlayer player) : IShowVaultPlugIn
+{
+    private readonly ShowVaultPlugIn _original = new(player);
+
+    public async ValueTask ShowVaultAsync()
+    {
+        var estado = Baus.De(player);
+        estado.Troca = null;
+        if (estado.Atual != 1)
+        {
+            try
+            {
+                player.Vault = await Baus.CarregarAsync(player, estado.Atual).ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                // O OpenMU já deixou o baú 1 pronto: abre ele.
+                player.Logger.LogError(e, "Não deu para abrir o baú {Numero}.", estado.Atual);
+                estado.Atual = 1;
+            }
+        }
+
+        await this._original.ShowVaultAsync().ConfigureAwait(false);
+        await Baus.AvisarAsync(player, estado.Atual).ConfigureAwait(false);
+    }
+}
+
+[PlugIn]
+[Display(Name = "Zen do baú", Description = "Mostra o Zen do baú aberto. O original mostra sempre o do baú 1.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C74")]
+[MinimumClient(106, 3, ClientLanguage.English)]
+public class ZenDoBau(RemotePlayer player) : IUpdateVaultMoneyPlugIn
+{
+    public async ValueTask UpdateVaultMoneyAsync(bool success)
+    {
+        var bau = player.Vault ?? Baus.De(player).Troca?.Bau;
+        var zen = bau?.ItemStorage.Money ?? player.Account?.Vault?.Money ?? 0;
+        await Pontos.Conexao(player).SendVaultMoneyUpdateAsync(success, success ? (uint)zen : 0, success ? (uint)player.Money : 0).ConfigureAwait(false);
+    }
+}
+
+public class SaldoArgs : ArgumentsBase;
+
+[PlugIn]
+[Display(Name = "Comando /saldo", Description = "Soma as joias e caixas do seu inventário e de todos os baús da conta.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C75")]
+[ChatCommandHelp("/saldo", typeof(SaldoArgs), CharacterStatus.Normal)]
+public class SaldoPlugIn : IChatCommandPlugIn
+{
+    private const int LarguraDaLinha = 90;
+
+    private static readonly (int Grupo, int Numero, string Nome)[] Joias =
+    [
+        (14, 13, "Bênção"), (14, 14, "Alma"), (14, 16, "Vida"), (14, 22, "Criação"), (12, 15, "Caos"), (14, 31, "Guardião"),
+        (14, 42, "Harmonia"), (14, 41, "Pedra Preciosa"), (14, 43, "Refino Inferior"), (14, 44, "Refino Superior"),
+    ];
+
+    // Um item só, "Box of Luck", muda de nome conforme o nível.
+    private static readonly string[] CaixasPorNivel =
+    [
+        "Caixa da Sorte", "Estrela do Nascimento", "Fogos de Artifício", "Coração do Amor", "Azeitona do Amor", "Medalha de Prata",
+        "Medalha de Ouro", "Caixa do Paraíso", "Kundun +1", "Kundun +2", "Kundun +3", "Kundun +4", "Kundun +5",
+        "Coração do Lorde das Trevas", "Bolsa Azul da Sorte", "Bolsa Vermelha da Sorte",
+    ];
+
+    private static readonly (int Grupo, int Numero, string Nome)[] Caixas =
+    [
+        (12, 32, "Fita Vermelha"), (12, 33, "Fita Verde"), (12, 34, "Fita Azul"), (14, 32, "Chocolate Rosa"), (14, 33, "Chocolate Vermelha"),
+        (14, 34, "Chocolate Azul"), (14, 45, "Abóbora da Sorte"), (14, 51, "Estrela de Natal"), (14, 52, "Presente do GM"),
+        (14, 63, "Fogos de Festa"), (14, 84, "Flor de Cerejeira"), (14, 99, "Fogos de Natal"), (14, 141, "Estojo Brilhante"),
+        (14, 142, "Estojo Elegante"), (14, 143, "Estojo de Aço"), (14, 144, "Estojo Antigo"),
+    ];
+
+    public string Key => "/saldo";
+
+    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
+
+    public async ValueTask HandleCommandAsync(Player player, string command)
+    {
+        if (player.Account is null || player.SelectedCharacter is null)
+        {
+            return;
+        }
+
+        List<(int Grupo, int Numero, int Nivel, int Quantos)> itens;
+        try
+        {
+            itens = await Baus.FechadosAsync(player).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            player.Logger.LogError(e, "Não deu para somar os baús.");
+            await player.ShowBlueMessageAsync("Não deu para somar os baús agora. Tente de novo.").ConfigureAwait(false);
+            return;
+        }
+
+        // O depósito temporário tem o que está na troca ou na máquina: ainda é do jogador.
+        var naMemoria = new[] { player.SelectedCharacter.Inventory, player.Account.Vault, player.TemporaryStorage?.ItemStorage }
+            .Concat(Baus.De(player).Carregados.Values);
+        itens.AddRange(naMemoria.Where(d => d is not null).SelectMany(d => d!.Items.ToList()).Where(i => i.Definition is not null)
+            .Select(i => ((int)i.Definition!.Group, (int)i.Definition.Number, (int)i.Level, 1)));
+
+        var pacotes = player.GameContext.Configuration.JewelMixes.Where(m => m.MixedJewel is not null && m.SingleJewel is not null)
+            .ToDictionary(m => ((int)m.MixedJewel!.Group, (int)m.MixedJewel.Number), m => ((int)m.SingleJewel!.Group, (int)m.SingleJewel.Number));
+        var joias = itens.Select(i => pacotes.TryGetValue((i.Grupo, i.Numero), out var solta)
+                ? (Tipo: solta, Quantas: i.Quantos * 10 * (i.Nivel + 1)) // pacotes de 10, 20 e 30
+                : (Tipo: (i.Grupo, i.Numero), Quantas: i.Quantos))
+            .GroupBy(i => i.Tipo).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantas));
+
+        await MostrarAsync(player, "Joias", Joias.Select(j => (j.Nome, joias.GetValueOrDefault((j.Grupo, j.Numero))))).ConfigureAwait(false);
+        await MostrarAsync(player, "Caixas", CaixasPorNivel.Select((nome, nivel) => (nome, itens.Where(i => (i.Grupo, i.Numero, i.Nivel) == (14, 11, nivel)).Sum(i => i.Quantos)))
+            .Concat(Caixas.Select(c => (c.Nome, itens.Where(i => (i.Grupo, i.Numero) == (c.Grupo, c.Numero)).Sum(i => i.Quantos))))).ConfigureAwait(false);
+    }
+
+    private static async ValueTask MostrarAsync(Player player, string titulo, IEnumerable<(string Nome, int Quantas)> saldo)
+    {
+        var linha = titulo + ":";
+        foreach (var parte in saldo.Where(s => s.Quantas > 0).Select(s => $" {s.Nome} {s.Quantas}").DefaultIfEmpty(" nenhuma"))
+        {
+            if (linha.Length + parte.Length > LarguraDaLinha)
+            {
+                await player.ShowBlueMessageAsync(linha).ConfigureAwait(false);
+                linha = titulo + ":";
+            }
+
+            linha += (linha.EndsWith(':') ? string.Empty : ",") + parte;
+        }
+
+        await player.ShowBlueMessageAsync(linha).ConfigureAwait(false);
+    }
+}

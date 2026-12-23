@@ -44,6 +44,23 @@ if (args[2] == "comandos")
     return;
 }
 
+if (args[2] == "bau")
+{
+    // Obedece a ordens da entrada, uma por linha, imitando a janela do baú do cliente (ver Bot.OrdemAsync). Responde "pronto" a cada uma.
+    var unico = new Bot(0, args[3], args[4], args[5]);
+    using var prazo = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+    await unico.EntrarAsync(ip, porta, prazo.Token);
+    Console.WriteLine(unico.NoJogo ? "pronto" : "falhou " + unico.Falha);
+    while (unico.NoJogo && await Console.In.ReadLineAsync() is { } ordem)
+    {
+        await unico.OrdemAsync(ordem.Split(' '));
+        Console.WriteLine("pronto");
+    }
+
+    await unico.SairAsync();
+    return;
+}
+
 var degraus = args[2].Split(',').Select(int.Parse).ToArray();
 var duracao = int.Parse(args[3]);
 var ritmo = args.Length > 4 ? double.Parse(args[4]) : 5;
@@ -232,6 +249,131 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
         }
     }
 
+    // ---- Janela do baú, com as regras do MuMain 1.51.0: "abrir a janela" fecha antes a que está aberta e avisa o servidor uma vez,
+    // mas com um movimento sem resposta ele se recusa a fechar; a lista de itens só acrescenta, nunca limpa.
+    private readonly SortedDictionary<int, string> _bau = [];
+    private readonly ConcurrentQueue<(byte De, byte Casa, byte Para, byte Destino)> _movimentos = new();
+    private ushort _guardiao;
+    private bool _janela;
+    private uint _zenBau, _zen;
+    private int _erros;
+
+    public async Task OrdemAsync(string[] o)
+    {
+        switch (o[0])
+        {
+            case "guardiao":
+                for (var i = 0; _guardiao == 0 && i < 50; i++) // ainda não apareceu na tela
+                {
+                    await Task.Delay(100);
+                }
+
+                await _conexao!.SendTalkToNpcRequestAsync(_guardiao);
+                break;
+            case "diz":
+                await _conexao!.SendPublicChatMessageAsync(personagem!, string.Join(' ', o[1..]));
+                break;
+            case "mover": // de casa para casa: 0 = inventário, 2 = baú
+                var m = o[1..].Select(byte.Parse).ToArray();
+                _movimentos.Enqueue((m[0], m[1], m[2], m[3]));
+                await _conexao!.SendItemMoveRequestExtendedAsync((ItemStorageKind)m[0], m[1], (ItemStorageKind)m[2], m[3]);
+                break;
+            case "zen":
+                await _conexao!.SendVaultMoveMoneyRequestAsync(
+                    o[1] == "guardar" ? VaultMoveMoneyRequest.VaultMoneyMoveDirection.InventoryToVault : VaultMoveMoneyRequest.VaultMoneyMoveDirection.VaultToInventory,
+                    uint.Parse(o[2]));
+                break;
+            case "pin":
+                await _conexao!.SendUnlockVaultAsync(ushort.Parse(o[1]));
+                break;
+            case "fechar":
+                await FecharAsync();
+                break;
+            case "esperar":
+                await Task.Delay(int.Parse(o[1]));
+                break;
+            case "ver":
+                lock (_bau)
+                {
+                    Console.WriteLine(JsonSerializer.Serialize(new { janela = _janela, itens = _bau, zenBau = _zenBau, zen = _zen, erros = _erros, parados = _movimentos.Count, guardiao = _guardiao, x = _x, y = _y }));
+                }
+
+                break;
+            case "cair": // a conexão some no meio, sem despedida
+                Environment.Exit(0);
+                break;
+        }
+    }
+
+    private async Task FecharAsync()
+    {
+        lock (_bau)
+        {
+            if (!_janela || !_movimentos.IsEmpty)
+            {
+                return;
+            }
+
+            _bau.Clear();
+            _janela = false;
+        }
+
+        await _conexao!.SendVaultClosedAsync();
+    }
+
+    private async Task BauAsync(byte[] p, byte codigo)
+    {
+        switch (codigo)
+        {
+            case 0x30 when p[3] == 2:
+                await FecharAsync();
+                _janela = true;
+                break;
+            case 0x31:
+                lock (_bau)
+                {
+                    for (int i = 0, pos = 6; i < p[5]; i++)
+                    {
+                        var opcoes = p[pos + 1 + 4];
+                        var tamanho = 5 + ((opcoes & 0x01) != 0 ? 1 : 0) + ((opcoes & 0x08) != 0 ? 1 : 0) + ((opcoes & 0x10) != 0 ? 1 : 0) + ((opcoes & 0x20) != 0 ? 1 : 0);
+                        if ((opcoes & 0x80) != 0)
+                        {
+                            tamanho += 1 + (p[pos + 1 + tamanho] & 0xF);
+                        }
+
+                        // Casa já ocupada na tela: o cliente de verdade ficaria com o item errado.
+                        if (!_janela || !_bau.TryAdd(p[pos], Convert.ToHexString(p, pos + 1, tamanho)))
+                        {
+                            _erros++;
+                        }
+
+                        pos += 1 + tamanho;
+                    }
+                }
+
+                break;
+            case 0x24 when _movimentos.TryDequeue(out var m) && p[3] != 0xFF:
+                lock (_bau)
+                {
+                    if (m.De == 2 && !_bau.Remove(m.Casa))
+                    {
+                        _erros++;
+                    }
+
+                    if (m.Para == 2)
+                    {
+                        _bau[m.Destino] = Convert.ToHexString(p, 5, p.Length - 5);
+                    }
+                }
+
+                break;
+            case 0x81 when p[3] != 0:
+                _zenBau = BitConverter.ToUInt32(p, 4);
+                _zen = BitConverter.ToUInt32(p, 8);
+                break;
+        }
+    }
+
     private static Memory<byte> Cifrar(string valor, int tamanho = 10)
     {
         var dados = new byte[tamanho];
@@ -344,6 +486,11 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
                 for (int i = 0, pos = 5; i < p[4] && pos + 10 <= p.Length; i++)
                 {
                     var tipo = (p[pos + 2] << 8) | p[pos + 3];
+                    if (tipo == 240)
+                    {
+                        _guardiao = (ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1]);
+                    }
+
                     if (tipo is < 200 or (> 300 and < 360))
                     {
                         _monstros[(ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1])] = 0;
@@ -392,6 +539,9 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
                 break;
             case 0x0D when personagem is not null: // aviso do servidor
                 Console.WriteLine("aviso: " + Encoding.UTF8.GetString(p, longo ? 5 : 4, p.Length - (longo ? 5 : 4)).Trim('\0'));
+                break;
+            case 0x24 or 0x30 or 0x31 or 0x81 when personagem is not null:
+                await BauAsync(p, codigo);
                 break;
             case 0x11:
                 Interlocked.Increment(ref Metricas.GolpesVistos);
