@@ -1,0 +1,90 @@
+/* Painel de comandos: linhas com nome em português, assuntos em faixas douradas e campos em caixas. Medidas em unidades do painel;
+   o texto (.sharp-text) é desenhado no tamanho final, por isso o tamanho da letra leva --root-scale. */
+
+@spritesheet cc-botao-sheet {
+	src: "../../../newui_btn_empty_small.tga";
+	cc-botao: 0px 0px 64px 29px;
+	cc-botao-sobre: 0px 29px 64px 29px;
+	cc-botao-aperta: 0px 58px 64px 29px;
+}
+
+.frame-top { decorator: image(docked-bg-top-b); }
+#panel { height: 432px; pointer-events: auto; }
+.fundo { position: absolute; left: 8px; right: 8px; top: 30px; bottom: 44px; background-color: #00000078; }
+.sharp-text { display: block; position: absolute; white-space: nowrap; pointer-events: none; }
+
+.titulo { position: absolute; left: 0; right: 0; top: 11px; height: 14px; }
+.t-titulo { font-size: calc(11.5px * var(--root-scale)); font-weight: bold; color: #ffdc78; font-effect: outline(1px #000000c0); }
+.vazio { position: absolute; left: 0; right: 0; top: 60px; height: 14px; }
+
+/* Lista: 20 linhas. */
+.lista { display: block; position: absolute; left: 12px; top: 37px; width: 166px; }
+.linha { display: block; position: relative; height: 16.5px; pointer-events: auto; cursor: pointer; border-left: 2px #00000000; box-sizing: border-box; }
+.linha:hover { border-left-color: #f07a28; decorator: linear-gradient(90deg, #f07a2870, #f07a2800); }
+.linha:active { decorator: linear-gradient(90deg, #f07a28a0, #f07a2820); }
+.marca { position: absolute; left: 6px; top: 6px; width: 4px; height: 4px; background-color: #8a6a3a; transform: rotate(45deg); }
+.linha:hover .marca { background-color: #ffb060; }
+.t-nome { left: 16px; top: 1.5px; font-size: calc(10.5px * var(--root-scale)); color: #e4dccb; }
+.linha:hover .t-nome { color: #ffffff; }
+.t-seta { display: none; right: 6px; top: -0.5px; font-size: calc(12px * var(--root-scale)); color: #a07c48; }
+.linha[cmd$="..."] .t-seta { display: block; }
+.linha:hover .t-seta { color: #ffb060; }
+.linha.favorito .marca { background-color: #ffd23c; }
+.linha.favorito .t-nome { color: #ffdc78; }
+
+/* Assunto: o nome entre dois fios. Não reage ao mouse. */
+.grupo { display: none; }
+.linha[cmd^="/ ---"] { pointer-events: none; }
+.linha[cmd^="/ ---"] .marca, .linha[cmd^="/ ---"] .t-nome { display: none; }
+.linha[cmd^="/ ---"] .grupo { display: block; position: absolute; left: 0; top: 0; width: 162px; height: 16.5px; }
+.t-grupo { top: 2px; font-size: calc(10px * var(--root-scale)); font-weight: bold; color: #f0a850; }
+.fio { position: absolute; top: 8.5px; width: 32px; height: 1px; }
+.fio-e { left: 0; decorator: linear-gradient(90deg, #c8823000, #c88230); }
+.fio-d { right: 0; decorator: linear-gradient(90deg, #c88230, #c8823000); }
+.dica { position: absolute; left: 0; top: 334px; width: 166px; height: 12px; }
+.t-dica { font-size: calc(8.5px * var(--root-scale)); color: #9a907e; }
+
+/* Um comando: código, explicação, campos e botões. */
+.pagina { display: block; position: absolute; left: 16px; top: 37px; width: 158px; height: 346px; }
+.codigo { position: relative; height: 15px; }
+.t-codigo { left: 0; top: 0; font-size: calc(9px * var(--root-scale)); color: #a07c48; }
+.linha-texto { display: block; position: relative; height: 14px; }
+.t-descricao { left: 0; top: 0; font-size: calc(10px * var(--root-scale)); color: #d8d0c0; }
+.campos { display: flex; flex-wrap: wrap; justify-content: space-between; padding-top: 8px; }
+.cc-parameter { display: block; position: relative; width: 158px; height: 36px; flex: 0 0 auto; }
+.cc-parameter.oculto { display: none; }
+.muitos .cc-parameter { width: 75px; }
+.muitos .cc-parameter:nth-child(1), .muitos .cc-parameter:nth-child(2), .muitos .cc-parameter:nth-child(9) { width: 158px; }
+.t-rotulo { left: 0; top: 0; font-size: calc(9.5px * var(--root-scale)); color: #e4dccb; }
+.falta .t-rotulo { color: #ff9a5a; }
+.caixa { position: absolute; left: 0; right: 0; top: 14px; height: 17px; box-sizing: border-box; background-color: #000000b0; border: 1px #5e4a2c; pointer-events: auto; cursor: text; }
+.caixa:hover { border-color: #a07c48; }
+.falta .caixa { border-color: #a4562a; }
+.editando .caixa { border-color: #f07a28; background-color: #1a0e06e0; }
+.t-valor { left: 5px; top: 16px; font-size: calc(9.5px * var(--root-scale)); color: #ffffff; }
+.t-valor.exemplo { color: #857b69; }
+.t-significado { right: 5px; top: 16px; font-size: calc(9.5px * var(--root-scale)); color: #f0a850; }
+.meu { position: absolute; right: 0; top: 0; width: 50px; height: 13px; pointer-events: auto; cursor: pointer; }
+.t-meu { top: 0; font-size: calc(8.5px * var(--root-scale)); color: #f0a850; }
+.meu:hover .t-meu { color: #ffffff; }
+.t-campo { left: 5px; top: 15px; width: calc(148px * var(--root-scale)); height: calc(15px * var(--root-scale)); line-height: calc(15px * var(--root-scale)); font-size: calc(9.5px * var(--root-scale));
+	color: #ffffff; padding: 0; border-width: 0; background-color: transparent; pointer-events: auto; }
+.muitos .cc-parameter .t-campo { width: calc(66px * var(--root-scale)); }
+.extras { display: flex; justify-content: space-between; padding-top: 8px; }
+.extra { position: relative; width: 75px; height: 17px; box-sizing: border-box; border: 1px #5e4a2c; background-color: #00000070; pointer-events: auto; cursor: pointer; }
+.extra:hover { border-color: #f07a28; }
+.t-extra { font-size: calc(9px * var(--root-scale)); color: #d8c08c; }
+
+/* Modelos salvos. */
+.abre { position: absolute; left: 0; top: 0; width: 144px; height: 16.5px; pointer-events: auto; }
+.modelo .marca { pointer-events: none; }
+.apaga { position: absolute; right: 2px; top: 0; width: 16px; height: 16.5px; pointer-events: auto; cursor: pointer; }
+.t-apaga { top: 1px; font-size: calc(10px * var(--root-scale)); color: #c86a50; }
+.apaga:hover .t-apaga { color: #ffffff; }
+
+.botao { display: block; position: absolute; top: 392px; width: 62px; height: 29px; decorator: image(cc-botao); pointer-events: auto; cursor: pointer; }
+.botao:hover { decorator: image(cc-botao-sobre); }
+.botao:active { decorator: image(cc-botao-aperta); }
+#btn_left { left: 52px; }
+#btn_right { left: 115px; }
+.t-botao { font-size: calc(10.5px * var(--root-scale)); color: #ffffff; }
