@@ -243,5 +243,10 @@ join config."GameMapDefinition" m on m."Number" = s.mapa;
 update config."MonsterDefinition" set "RespawnDelay" = '1 second'
   where "Number" in (select monstro from spot) and "RespawnDelay" > '1 second';
 
+-- Dois dos três pontos de entrada da Arena, (107, 114) e (107, 115), ficam em terreno bloqueado, a 5 casas do chão livre: quem
+-- renascia ali não conseguia andar. Fica só o do teleporte, em (101, 115).
+update config."ExitGate" g set "IsSpawnGate" = false from config."GameMapDefinition" m
+  where m."Id" = g."MapId" and m."Number" = 6 and g."X1" = 107 and g."Y1" in (114, 115) and g."IsSpawnGate";
+
 insert into preparo.aplicado (lote) values ('spots-2');
 \endif
