@@ -2,7 +2,7 @@
 # Sobe a versão pública inteira nesta máquina, com banco próprio, e testa. Uso: ensaio-publico.sh subir|testar|descer
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export IP_ESCUTA=127.127.127.128 IP_PUBLICO=127.127.127.128 SITE_ORIGEM=http://127.0.0.1:8091
+export IP_ESCUTA=127.127.127.128 IP_PUBLICO=127.127.127.128 SITE_ORIGEM=http://127.0.0.1:${PORTA_ENSAIO:-8091}
 # Senhas fixas de propósito: só existem no ensaio, que não abre porta para fora da máquina.
 export DB_ADMIN_PW=ensaio OPENMU_ADMIN_PASSWORD=ensaio SITE_DB_PW=ensaio SITE_CHAVE_API=omu_ensaio SITE_SEGREDO_SESSAO=ensaio
 compor() { docker compose -p mu-ensaio -f docker-compose.vps.yml -f docker-compose.vps-local.yml "$@"; }
