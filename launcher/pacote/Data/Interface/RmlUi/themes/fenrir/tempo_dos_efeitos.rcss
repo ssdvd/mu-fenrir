@@ -1,14 +1,11 @@
-/* Tempo que falta no pé do ícone de cada efeito. O ícone (i) e o tempo (b) vêm prontos do Main.exe (contador() em programa.py).
-   n4 a n9 é o número de letras: 0:08, 12:40, 1:05:30, 23:59:59 e 575:59:59. Os ícones ficam a 25dp um do outro, e o tamanho de
-   cada caso deixa sobra entre os tempos de ícones vizinhos. */
+/* Tempo que falta dentro do ícone de cada efeito (20 x 28dp). O ícone (i) e o tempo (b) vêm prontos do Main.exe (contador() em
+   programa.py). n4 é 0:08, n5 é 12:40 e nh são duas linhas, 1h e 05:30. O tamanho da letra deixa o contorno dentro do ícone. */
 .buff-slot { pointer-events: auto; }
 .buff-tempo, .buff-tempo i, .buff-tempo b { display: block; position: absolute; left: 0dp; top: 0dp; width: 20dp; height: 28dp; pointer-events: none; }
 .buff-tempo b {
-	left: -10dp;
-	top: 18dp;
-	width: 40dp;
-	height: 10dp;
-	line-height: 10dp;
+	top: 17.5dp;
+	height: 9dp;
+	line-height: 9dp;
 	font-size: 8.5dp;
 	font-weight: bold;
 	text-align: center;
@@ -16,6 +13,5 @@
 	color: #f0c878;
 	font-effect: outline(1px #120c08);
 }
-.buff-tempo b.n7 { font-size: 7dp; }
-.buff-tempo b.n8 { font-size: 6dp; }
-.buff-tempo b.n9 { font-size: 5.2dp; }
+.buff-tempo b.n5, .buff-tempo b.nh { font-size: 7.5dp; }
+.buff-tempo b.nh { top: 10.5dp; height: 16dp; line-height: 8dp; }

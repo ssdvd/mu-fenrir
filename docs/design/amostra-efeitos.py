@@ -35,9 +35,13 @@ def tela(efeitos, contador, dica=None):
         x, y = x0 + i * 25 * e, y0
         img.paste(icone(numero), (round(x), round(y)))
         if contador:
-            # Igual a tempo_dos_efeitos.rcss: dourado com contorno de 1 pixel, e a letra diminui quando há hora.
-            letras = letra({7: 7, 8: 6, 9: 5.2}.get(len(tempo), 8.5), True)
-            d.text((x + 10 * e, y + 23 * e), tempo, font=letras, fill="#f0c878", anchor="mm", stroke_width=NITIDEZ, stroke_fill="#120c08")
+            # Igual a tempo_dos_efeitos.rcss: dourado com contorno de 1 pixel, tudo dentro do ícone; com hora são duas linhas.
+            linhas = tempo.split("h") if "h" in tempo else [tempo]
+            linhas = [linhas[0] + "h", linhas[1]] if len(linhas) == 2 else linhas
+            for n, linha in enumerate(linhas):
+                meio = (14.5 + 8 * n) if len(linhas) == 2 else 22
+                d.text((x + 10 * e, y + meio * e), linha, font=letra(8.5 if len(linha) == 4 and len(linhas) == 1 else 7.5, True), fill="#f0c878",
+                       anchor="mm", stroke_width=NITIDEZ, stroke_fill="#120c08")
         if dica and dica[0] == i:
             linhas, largura = dica[1], max(letra(8, n).getlength(t) for t, _, n in dica[1]) + 10 * e
             cx, topo, alto = x + 10 * e, y + 30 * e, 10 * e
@@ -50,7 +54,7 @@ def tela(efeitos, contador, dica=None):
     return img
 
 
-efeitos = [(29, "1:05:30"), (40, "2:10:59"), (30, "23:59:59"), (2, "12:40"), (1, "3:07"), (8, "0:52"), (55, "0:14"), (56, "0:08")]
+efeitos = [(29, "1h05:30"), (40, "12h10:59"), (30, "555h33:20"), (2, "12:40"), (1, "3:07"), (8, "0:52"), (55, "0:14"), (56, "0:08")]
 gelo = [("Gelo", "#80b3ff", True), ("Diminui a velocidade de mobilidade.", "#ffffff", False), ("Duração: 8 Segundo", "#ff1aff", False)]
 saida = raiz / "docs/design/efeitos"
 a, b = tela(efeitos, False, (7, gelo)), tela(efeitos, True)

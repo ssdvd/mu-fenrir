@@ -218,14 +218,15 @@ def somar(p: "Programa", dados: bytes, livre: int, nomes: int) -> list[tuple[int
 
 
 # Tempo que falta no pé de cada ícone de efeito. Fica no lugar de BuildIconDecorator em CBuffStrip::SyncRmlModel: chama a original,
-# que devolve image(atlas1-55), e acrescenta o fecho do ícone e o tempo, se houver: "></i><b class="n4">0:08</b>. O buff_strip.rml
-# do tema monta a tela com isso. Fonte comentada em launcher/codigo/contador.s. Recebe rcx = retorno, edx = efeito.
+# que devolve image(atlas1-55), e acrescenta o fecho do ícone e o tempo, se houver: "></i><b class="n4">0:08</b>. Com hora são
+# duas linhas (1h e 05:30), para caber no ícone. O buff_strip.rml do tema monta a tela com isso. Fonte comentada em launcher/codigo/contador.s. Recebe rcx = retorno, edx = efeito.
 CONTADOR = bytes.fromhex(
-    "5356574883ec704889cb89d6e800000000e8000000004889c1488d5424204189f0e800000000807c2428000f84b3000000488b4424204885c00f"
-    "84a50000004805e703000031d2b9e803000048f7f1488d7c24604989f9c7073c2f623e41bb0a0000006a02415a31d26a3c5948f7f14989c089d0"
-    "31d241f7f3043080c2304883ef03c6073a8847018857024c89c041ffca75d44885c0750d48ffc7803f30751748ffc7eb1231d249f7f380c23048"
-    "ffcf88174885c075ee4489c829f804300f10053d0000008b0d470000004883ef140f1107894f108847114889fa4d8d41044929f8eb0b488d1517"
-    "0000006a0641584889d9e8000000004889d84883c4705f5e5bc3223e3c2f693e3c6220636c6173733d226e30223e"
+    "5356574883ec704889cb89d6e800000000e8000000004889c1488d5424204189f0e800000000807c2428000f84c7000000488b4424204885c00f"
+    "84b90000004805e703000031d2b9e803000048f7f1488d7c24604989f9c7073c2f623e41bb0a0000006a02415a31d26a3c5948f7f14989c089d0"
+    "31d241f7f3043080c2304883ef03c6073a8847018857024c89c041ffca75d44885c0750d48ffc7803f30752b48ffc7eb264883ef05c707683c62"
+    "7266c747042f3e31d249f7f380c23048ffcf88174885c075eeb068eb074489c829f804300f10053d0000008b0d470000004883ef140f1107894f"
+    "108847114889fa4d8d41044929f8eb0b488d15170000006a0641584889d9e8000000004889d84883c4705f5e5bc3223e3c2f693e3c6220636c61"
+    "73733d226e30223e"
 )
 # Como desfazer a pilha do CONTADOR se algo falhar dentro dele: três registradores guardados e 0x70 bytes reservados.
 CONTADOR_PILHA = bytes.fromhex("0107040007d2037002600130")
