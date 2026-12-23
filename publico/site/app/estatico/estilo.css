@@ -348,6 +348,8 @@ dialog .peca .preco { margin: 0; }
   .par { gap: 2.2rem; }
   .dupla { gap: 2rem 2.5rem; }
 }
+/* Oito itens não cabem numa linha aqui; Informações continua no rodapé. */
+@media (min-width: 54.01rem) and (max-width: 66rem) { .menu { gap: 1rem; } .menu a, .marca span, .topo > .botao { white-space: nowrap; } .menu a[href="#informacoes"] { display: none; } }
 @media (max-width: 54rem) {
   body { padding-bottom: calc(4.1rem + env(safe-area-inset-bottom)); }
   .topo { justify-content: space-between; }
