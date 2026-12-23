@@ -227,6 +227,21 @@ def pilhas(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
     return saida
 
 
+# O círculo no chão ao subir de nível nasce com tamanho quase zero. Nos gráficos melhorados o jogo lia ali a versão reduzida da
+# textura, que não tem a borda preta, e pintava de claro os 3 x 3 ladrilhos em volta do personagem: um quadrado. O jogo só usa as
+# versões reduzidas nas pastas de Data que ele conhece (Effect, Player...). Com ".\" na frente, o arquivo é o mesmo e o filtro não entra.
+ANEL = "Effect\\Magic_Ground2.jpg"
+
+
+def anel(p: "Programa", dados: bytes, novo: int) -> list[tuple[int, int, bytes]]:
+    """Aponta a carga da textura para o nome novo, que fica no endereço dado."""
+    antigo, chamada = (ANEL + "\0").encode("utf-16le"), 0x1409AEB8A
+    assert dados.count(antigo) == 1
+    casa = p.posicao(chamada)
+    assert dados[casa:casa + 7] == b"\x48\x8d\x0d" + struct.pack("<i", p.endereco(dados.index(antigo)) - (chamada + 7))
+    return [(casa + 3, 4, struct.pack("<i", novo - (chamada + 7)))]
+
+
 def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int, bytes]]:
     p, saida, blocos, tamanho = Programa(dados), [], bytearray(), {}
     rva = -(-p.tamanho_imagem // p.alinha_mem) * p.alinha_mem
@@ -250,6 +265,9 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
     saida += pilhas(p, dados)
     saida += somar(p, dados, do_texto[0][0] + (len(NITIDO) + 15 & ~15), p.base + rva + len(blocos))
     blocos += SOMAR_NOMES
+    blocos += bytes(len(blocos) % 2)
+    saida += anel(p, dados, p.base + rva + len(blocos))
+    blocos += (".\\" + ANEL + "\0").encode("utf-16le")
 
     titulo = b"\0MU Online\0"
     assert dados.count(titulo) == 1

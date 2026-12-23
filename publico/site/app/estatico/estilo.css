@@ -232,6 +232,26 @@ footer { background: var(--grao), linear-gradient(180deg, #14171c, var(--breu));
 footer div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 2rem; }
 footer p { margin: 0; }
 
+/* ---------- novidades ---------- */
+.ultima { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1.2rem; margin-top: 2.2rem; padding: .9rem 0; color: var(--texto-cor); text-decoration: none; border-block: 1px solid var(--junta); }
+.ultima b { font: 700 1.35rem/1.2 var(--titulo); color: var(--ouro-claro); }
+.ultima span { flex: 1 1 20rem; }
+.ultima i { font-style: normal; color: var(--ouro); text-decoration: underline; text-underline-offset: .18em; }
+.ultima:hover i { color: var(--ouro-claro); }
+.versoes article { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: .6rem 3rem; padding: 2rem; }
+.versoes article + article { border-top: 1px solid var(--junta); }
+.versoes .laje { margin-bottom: 1.4rem; }
+.versoes .laje + article { border-top: 0; }
+.versoes time { display: block; margin-top: .3rem; color: var(--texto-suave); }
+.versoes .resumo { font-size: 1.3125rem; line-height: 1.4; color: #eef0f3; margin: 0; }
+.versoes h3 { margin: 1.4rem 0 .4rem; }
+.versoes ul { margin: 0; padding: 0; list-style: none; max-width: 62ch; }
+.versoes li { position: relative; padding: .2rem 0 .2rem 1.5rem; }
+/* Losango de brasa no que é novo, dourado no que melhorou e aço no que foi corrigido. O título do grupo diz o mesmo. */
+.versoes li::before { content: ""; position: absolute; left: .15rem; top: .8rem; width: .5rem; height: .5rem; transform: rotate(45deg); background: var(--aco); }
+.versoes .novo li::before { background: var(--brasa); box-shadow: 0 0 8px rgb(255 110 30 / .8); }
+.versoes .melhorou li::before { background: var(--ouro); }
+
 /* ---------- mercado ---------- */
 .moeda { width: 1.35em; height: 1.35em; object-fit: contain; flex: none; vertical-align: -.3em; margin-right: .35em; filter: drop-shadow(0 1px 1px #000); }
 .carteira { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 2.6rem; padding: 1.2rem 2rem 1.3rem; margin-bottom: 2rem; }
@@ -320,7 +340,9 @@ dialog .peca .preco { margin: 0; }
 /* ---------- telas menores ---------- */
 @media (max-width: 80rem) { .com-fenrir::after { display: none; } }
 @media (max-width: 64rem) {
-  .menu { gap: 1.2rem; }
+  .topo { gap: 1.1rem; }
+  .menu { gap: .9rem; font-size: 1.0625rem; }
+  .menu a:first-child { display: none; } /* a marca já leva ao início */
   .cena { object-position: 84% 100%; }
   .convite { max-width: 32rem; }
   .par { gap: 2.2rem; }
@@ -339,6 +361,8 @@ dialog .peca .preco { margin: 0; }
   .fatos { grid-template-columns: 1fr 1fr; justify-content: normal; }
   .filtros { grid-template-columns: 1fr 1fr; }
   .filtros .busca { grid-column: 1 / -1; }
+  .versoes article { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
+  .versoes article.laje { padding-inline: 1.6rem; }
   .trilha, .par, .dupla, .manifesto, .informes { grid-template-columns: minmax(0, 1fr); }
   .trilha { gap: 1.6rem; }
   .bloco { margin-top: 3.8rem; }

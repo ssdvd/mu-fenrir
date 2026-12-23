@@ -40,6 +40,11 @@ TROCAS = {
     "themes/legacy/login_scene.rcss": [("left: 34%; top: 5.2083%; width: 32%; height: 21.3333%;", "left: 50%; margin-left: -26vh; top: 4%; width: 52vh; height: 26vh;"),
         # O crédito sai da tela de login; continua na tela de créditos do jogo e na página Informações do site.
         (".line--copyright { width", ".line--copyright, .line--rights { display: none; } .line--copyright { width")],
+    # A lista do grupo fica à esquerda do minimapa, alinhada com ele no alto (o minimapa ocupa 101 unidades da borda, ver mini_map.rcss).
+    "themes/legacy/party_list.rcss": [
+        ("left: calc(var(--world-right, 100%) - 79px * var(--dock-scale, 1));", "left: calc(var(--world-right, 100%) - 104px * var(--overlay-scale-y) - 77px * var(--dock-scale, 1));"),
+        ("top: max(calc(var(--workspace-top, 0px) + 14px * var(--dock-scale, 1)), calc(var(--workspace-bottom, 100%) - 418px * var(--dock-scale, 1)));", "top: calc(6px * var(--overlay-scale-y));"),
+    ],
     # Cada número fica dentro do próprio medidor. Os tubos são estreitos, então os deles sobem na vertical.
     # A poção sobe um pouco e a quantidade fica embaixo dela, no canto do espaço.
     "themes/legacy/main_frame.rcss": [
