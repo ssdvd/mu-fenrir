@@ -2,8 +2,9 @@
 # Prova do contador de tempo no jogo de verdade, com servidor e cliente próprios. Uso: prova-contador.sh servidor|cliente|abrir|descer
 #   servidor  sobe banco (em memória) e jogo em 127.127.127.140, sem criar imagem. A primeira vez demora; depois usa a cópia guardada.
 #   cliente   monta cliente/prova-contador/jogo com ligações para cliente/jogo e os arquivos desta branch. Não altera o original.
-#   abrir     faz o que faltar dos dois e abre o jogo. ABRE UMA JANELA NA TELA. Conta e senha: prova / prova1234.
-#   descer    apaga servidor, banco e rede da prova. A pasta do cliente fica.
+#   abrir     faz o que faltar dos dois e abre o jogo em uma área de trabalho invisível, sem usar a tela, o mouse nem o teclado.
+#             Depois, use testes/prova-contador/jogo.py para entrar (prova / prova1234), mexer e fotografar.
+#   descer    fecha o jogo da prova e apaga servidor, banco e rede dela. A pasta do cliente fica.
 # IMAGEM_JOGO: imagem do jogo público já existente, da mesma versão do versao.json. MUMAIN: código do MuMain 1.51.0.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -66,7 +67,7 @@ descer() { docker rm -f mu-prova-jogo mu-prova-db mu-prova-sdk >/dev/null 2>&1 |
 case "${1:-}" in
   servidor) servidor; echo "servidor da prova no ar em $ip" ;;
   cliente) cliente ;;
-  abrir) cliente; servidor; cd "$prova/jogo"; ./Main.exe connect /u$ip /p44406 & echo "entre com prova / prova1234; ao terminar: prova-contador.sh descer" ;;
-  descer) descer ;;
+  abrir) cliente; servidor; PYTHONUTF8=1 python testes/prova-contador/jogo.py $ip abrir ;;
+  descer) PYTHONUTF8=1 python testes/prova-contador/jogo.py $ip fechar; descer ;;
   *) echo "uso: $0 servidor|cliente|abrir|descer"; exit 2 ;;
 esac
