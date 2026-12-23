@@ -29,7 +29,7 @@ async function api(caminho, dados) {
 
 /* ---------- páginas ---------- */
 const paginas = [...document.querySelectorAll("[data-pagina]")];
-const aoAbrir = { inicio: abrirInicio, cadastro: abrirCadastro, rankings: () => abrirRanking("nivel"), conta: abrirConta };
+const aoAbrir = { inicio: abrirInicio, cadastro: abrirCadastro, rankings: () => abrirRanking("nivel"), novidades: abrirNovidades, conta: abrirConta };
 const TITULO = document.title;
 let atual = "";
 
@@ -180,6 +180,7 @@ function linhaLider(nome, detalhe, classe) {
 
 async function abrirInicio() {
   lerEstado();
+  mostrarUltima();
   const lista = $("#lideres");
   try {
     const lideres = (await api("ranking/nivel")).slice(0, 5);
@@ -263,6 +264,55 @@ async function abrirRanking(tipo) {
   }
 }
 document.querySelectorAll("[data-ranking]").forEach((b) => b.addEventListener("click", () => abrirRanking(b.dataset.ranking)));
+
+/* ---------- novidades ---------- */
+// O mesmo arquivo alimenta o launcher. Entrada sem data é a versão que ainda não saiu: não aparece.
+const GRUPOS = { novo: "Novo", melhorou: "Melhorias", corrigido: "Correções" };
+const dia = (iso, mes) => new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: mes, year: "numeric" });
+
+async function lerNovidades() {
+  const r = await fetch("/novidades.json", { cache: "no-cache" });
+  if (!r.ok) throw new Error("novidades: " + r.status);
+  return (await r.json()).filter((v) => v.data);
+}
+
+async function mostrarUltima() {
+  const [v] = await lerNovidades().catch(() => []);
+  const faixa = $("#ultima");
+  faixa.hidden = !v;
+  if (!v) return;
+  faixa.querySelector("b").textContent = `Versão ${v.versao}`;
+  faixa.querySelector("span").textContent = v.resumo;
+}
+
+function desenharVersao(v) {
+  const artigo = el("article"), cabeca = el("header"), data = el("time", dia(v.data, "long")), corpo = el("div");
+  data.dateTime = v.data;
+  cabeca.append(el("h2", `Versão ${v.versao}`), data);
+  corpo.append(el("p", v.resumo, "resumo"));
+  Object.entries(GRUPOS).filter(([g]) => v[g]?.length).forEach(([g, nome]) => {
+    const lista = el("ul", null, g);
+    lista.append(...v[g].map((texto) => el("li", texto)));
+    corpo.append(el("h3", nome), lista);
+  });
+  artigo.append(cabeca, corpo);
+  return artigo;
+}
+
+async function abrirNovidades() {
+  const alvo = $("#versoes-recado");
+  try {
+    const versoes = await lerNovidades();
+    $("#versoes").replaceChildren(...versoes.map(desenharVersao));
+    $("#versoes").firstElementChild?.classList.add("laje");
+    recado(alvo);
+  } catch {
+    const botao = el("button", "Tentar de novo", "botao");
+    botao.type = "button";
+    botao.addEventListener("click", abrirNovidades);
+    recado(alvo, "As novidades não carregaram", "Confira sua internet e tente de novo.", botao);
+  }
+}
 
 /* ---------- formulários ---------- */
 class ErroDeCampo extends Error {
