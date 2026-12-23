@@ -22,16 +22,19 @@
 		<div class="canto se"></div><div class="canto sd"></div><div class="canto ie"></div><div class="canto id"></div>
 	</div>
 	<div id="grande" class="quadro">
-		<div class="hit"></div>
 		<div class="vidro">
-			<div class="lente">
-				<img class="map" data-attr-src="map_source" data-style-transform="map_transform"/>
-				<div class="marker" data-for="marker : markers" data-class-portal="marker.portal"
-				     data-style-width="marker.size + 'px'" data-style-height="marker.size + 'px'"
-				     data-style-transform="marker.transform"></div>
+			<!-- O mouse arrasta o "painel"; o "centro" diz ao programa para onde o mapa foi (MAPA_NOMES). -->
+			<div id="painel">
+				<div id="centro" class="lente">
+					<img class="map" data-attr-src="map_source" data-style-transform="map_transform"/>
+					<div class="marker" data-for="marker : markers" data-class-portal="marker.portal"
+					     data-style-width="marker.size + 'px'" data-style-height="marker.size + 'px'"
+					     data-style-transform="marker.transform"></div>
+				</div>
+				<div class="hero"></div>
 			</div>
-			<div class="hero"></div>
 		</div>
+		<handle class="hit" move_target="painel" edge_margin="none"></handle>
 		<div class="borda"></div>
 		<div class="canto se"></div><div class="canto sd"></div><div class="canto ie"></div><div class="canto id"></div>
 		<div class="close" data-event-click="minimap_close" data-attr-data-hint="close_hint"></div>

@@ -1,0 +1,27 @@
+/* Descrição das habilidades. Só vale quando o título da dica é de uma habilidade ou talento (ver launcher/descricoes.py);
+   itens, botões e avisos usam a mesma tela e continuam com o visual original. */
+.dh-texto, .dh-valores { display: none; }
+
+#tooltip_panel.habilidade { background-color: rgba(10, 8, 7, 240); border-color: #6b4f2a; padding-top: 3px; padding-bottom: 6px; }
+#tooltip_panel.habilidade .tt-line.bold.tt-blue, #tooltip_panel.habilidade .tt-line.bold.tt-yellow { color: #e8b04a; }
+
+#tooltip_panel.habilidade .dh-texto {
+	display: block;
+	margin: 0.5em 0.6em 0 0.6em;
+	padding-top: 0.5em;
+	border-top: 1px #4a3720;
+	white-space: normal;
+	text-align: left;
+	line-height: 1.35em;
+	font-family: "token(font-body)";
+	color: #dccba6;
+}
+#tooltip_panel.habilidade .dh-valores {
+	display: block;
+	margin: 0.4em 0.6em 0 0.6em;
+	white-space: pre-wrap;
+	text-align: center;
+	line-height: 1.35em;
+	font-family: "token(font-body)";
+	color: #b98d4a;
+}

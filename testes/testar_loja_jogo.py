@@ -110,7 +110,7 @@ print(f"ok {len(todos)} itens comprados com W Coin (C) e usados")
 
 efeitos = sql(f"""select string_agg(efeito::text, ',' order by efeito) from loja.efeitos e join data."Character" p on p."Id" = e.personagem where p."Name" = '{LIA}'""")
 de_novo = bot(LIA, comprar("selo-riqueza"), usar("selo-riqueza"), comprar("selo-ascensao"), usar("selo-ascensao"), comprar("fruta-comando"), usar("fruta-comando"))
-ligados = set(re.findall(r"^efeito (\d+): 1", de_novo.split("> ")[0], re.M))
+ligados = set(re.findall(r'"efeito","numero":(\d+),"ligado":true', de_novo.split("> ")[0]))
 assert ligados == set(efeitos.split(",")), (ligados, efeitos)
 assert sql(f"""select round(extract(epoch from ate - now()) / 86400) from loja.efeitos e join data."Character" p on p."Id" = e.personagem where p."Name" = '{LIA}' and efeito = 41""") == "2"
 assert "outro efeito que não soma" in de_novo and "Sua classe não usa" in de_novo, de_novo

@@ -1,0 +1,14 @@
+{
+  "en": ["Graphics preset", "Custom", "Low", "Medium", "High", "Maximum"],
+  "de": ["Grafikvoreinstellung", "Benutzerdefiniert", "Niedrig", "Mittel", "Hoch", "Maximal"],
+  "es": ["Ajuste de gráficos", "Personalizado", "Bajo", "Medio", "Alto", "Máximo"],
+  "id": ["Preset grafis", "Kustom", "Rendah", "Sedang", "Tinggi", "Maksimal"],
+  "ja": ["グラフィック設定", "カスタム", "低", "中", "高", "最高"],
+  "pl": ["Ustawienia grafiki", "Własne", "Niskie", "Średnie", "Wysokie", "Maksymalne"],
+  "pt": ["Preset de gráficos", "Personalizado", "Baixo", "Médio", "Alto", "Máximo"],
+  "ru": ["Настройки графики", "Свои", "Низкие", "Средние", "Высокие", "Максимальные"],
+  "tl": ["Preset ng graphics", "Pasadya", "Mababa", "Katamtaman", "Mataas", "Pinakamataas"],
+  "uk": ["Налаштування графіки", "Власні", "Низькі", "Середні", "Високі", "Максимальні"],
+  "zh-CN": ["画质预设", "自定义", "低", "中", "高", "最高"],
+  "zh-TW": ["畫質預設", "自訂", "低", "中", "高", "最高"]
+}
