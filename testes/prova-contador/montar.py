@@ -14,8 +14,6 @@ from pathlib import Path
 raiz = Path(__file__).resolve().parents[2]
 origem, destino, mumain, ip = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve(), sys.argv[4]
 parcial = destino.with_name("jogo.parcial")
-if parcial.exists():
-    raise SystemExit(f"sobrou uma montagem pela metade: apague {parcial} e rode de novo")
 sys.path.insert(0, str(raiz / "launcher"))
 sys.argv = ["gerar-pacote.py", str(mumain)]
 antes = (raiz / "publico/site/app/estatico/atualizacao/fenrir.tar.gz").read_bytes()
@@ -45,9 +43,11 @@ for pasta, _, arquivos in os.walk(origem):
     for f in arquivos:
         nome = (dentro / f).as_posix()
         if nome.lower() not in existentes and Path(f).suffix.lower() not in (".lib", ".pdb", ".map"):
-            os.link(origem / nome, parcial / nome)
+            if not (parcial / nome).exists():  # já existe quando uma montagem parou no meio: segue de onde estava
+                os.link(origem / nome, parcial / nome)
 for nome, dados in novos.items():
     (parcial / nome).parent.mkdir(parents=True, exist_ok=True)
+    (parcial / nome).unlink(missing_ok=True)  # se for ligação, solta só este nome; o arquivo de origem continua lá
     with open(parcial / nome, "xb") as f:  # "x": falha se já existir, então nunca escreve em uma ligação
         f.write(dados)
 parcial.rename(destino)
