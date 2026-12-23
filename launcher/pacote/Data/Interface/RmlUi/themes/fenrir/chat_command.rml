@@ -4,11 +4,12 @@
 	<link type="text/rcss" href="base.rcss"/>
 	<link type="text/rcss" href="docked_panel_frame.rcss"/>
 	<link type="text/rcss" href="chat_command.rcss"/>
+	<link type="text/rcss" href="saldo.rcss"/>
 </head>
 <body>
 	<!-- Painel de comandos (tecla J). O jogo só conhece o código de cada comando; @NOME(x)@ vira o nome em português, de
 	     launcher/textos/comandos.json, quando o pacote é montado (gerar-pacote.py). Os números de chat_command_hit são do jogo. -->
-	<div id="panel" data-model="chat_command">
+	<div id="panel" data-model="chat_command" data-class-no-saldo="page == 1 &amp;&amp; title.text == '/#saldo'">
 		<div class="fundo"></div>
 		<div class="frame-piece frame-top"></div>
 		<div class="frame-piece frame-left"></div>
@@ -27,7 +28,17 @@
 			<div class="dica"><span class="sharp-text sharp-centre t-dica">Gire a roda do mouse para ver mais</span></div>
 		</div>
 
-		<div class="pagina" data-if="page == 1" data-class-muitos="parameters.size > 5">
+		<div class="saldo scroll-pane" data-if="page == 1 &amp;&amp; title.text == '/#saldo'">
+			<div class="saldo-item" data-for="p : parameters" data-attr-item="p.label" data-class-nenhum="p.value == '0'" data-class-titulo-saldo="p.value == '-'">
+				<div class="saldo-icone"></div>
+				<span class="sharp-text t-saldo">{{p.label}}</span>
+				<span class="sharp-text sharp-right t-quantos">{{p.value}}</span>
+				<div class="saldo-titulo"><div class="fio fio-e"></div><span class="sharp-text sharp-centre t-grupo">{{p.label}}</span><div class="fio fio-d"></div></div>
+			</div>
+		</div>
+		<div class="saldo-nota" data-if="page == 1 &amp;&amp; title.text == '/#saldo'"><span class="sharp-text sharp-centre t-dica">Inventário e todos os baús da conta</span></div>
+
+		<div class="pagina" data-if="page == 1 &amp;&amp; title.text != '/#saldo'" data-class-muitos="parameters.size > 5">
 			<div class="codigo"><span class="sharp-text t-codigo">{{title.text}}</span></div>
 			<div class="descricao">
 				<div class="linha-texto" data-for="l : description_lines"><span class="sharp-text t-descricao">{{l.text}}</span></div>

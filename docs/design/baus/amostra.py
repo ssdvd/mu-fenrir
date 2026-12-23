@@ -10,7 +10,7 @@ def arte(n,caixa=None):  # caixa em unidades de referência; a arte do pacote é
     im=Image.open(A/f'{n}.png'); return uri(im.crop([v*2 for v in caixa]) if caixa else im)
 @functools.cache
 def icone(n):
-    im=Image.open(I/f'{n}.webp').convert('RGBA'); return uri(im.crop(im.getbbox()))
+    q=Path(__file__).parent/f'icones/{n}.webp'; im=Image.open(q if q.exists() else I/f'{n}.webp').convert('RGBA'); return uri(im.crop(im.getbbox()))
 def p(x,y,w,h,src='',cls='',txt='',est=''):
     fundo=f"background-image:url({src});" if src else ''
     return f'<div class="{cls}" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;{fundo}{est}">{txt}</div>'

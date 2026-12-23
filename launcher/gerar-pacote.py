@@ -80,6 +80,27 @@ def sons_parecidos(dados: bytes) -> bytes:
     return dados
 
 
+# O que aparece em cada aba do baú, de 1 a 10. Para usar números comuns: [str(n) for n in range(1, 11)].
+ABAS_DO_BAU = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+
+
+def janela_do_bau() -> list[tuple[str, str]]:
+    """Abas de 1 a 10, título com o número e botão do saldo. O clique usa o do botão de baú expandido, com um número (abas() em programa.py)."""
+    abas = "".join(f"""<div class="aba aba-{chr(96 + n)}" data-event-click="storage_expand_click({n})"><div class="aba-luz"></div>"""
+                   f"""<span class="sharp-text sharp-centre t-aba">{nome}</span>"""
+                   f"""<div class="aba-cadeado" data-hint="Baú {nome} trancado. O Baú Extra, na loja do jogo (X), libera o próximo."><div></div></div></div>"""
+                   for n, nome in enumerate(ABAS_DO_BAU, 1))
+    titulos = "".join(f"""<div class="titulo-bau titulo-{chr(96 + n)}"><span class="sharp-text sharp-centre t-titulo-bau" data-class-trancado="title_locked">"""
+                      f"""Baú {n} ({{{{title_locked ? 'Trancado' : 'Aberto'}}}})</span></div>""" for n in range(1, 11))
+    saldo = """<div id="btn_saldo" class="stor-btn stor-btn-saldo" data-event-click="storage_expand_click(11)" data-hint="Saldo de joias e caixas"></div>"""
+    return [
+        ('href="storage.rcss"/>', 'href="storage.rcss"/><link type="text/rcss" href="baus.rcss"/>'),
+        ("""data-style---text-px="text_px + 'px'">""", """data-style---text-px="text_px + 'px'" data-class-com-parte="expand_visible">"""),
+        ("<!-- The item_grid grid", f'<div id="abas">{abas}</div>{titulos}<!-- The item_grid grid'),
+        ('<div id="btn_expand"', saldo + '<div id="btn_expand"'),
+    ]
+
+
 def somar_pontos() -> list[tuple[str, str]]:
     """Janela de atributos: ao lado do +, um campo para digitar quantos pontos somar.
 
@@ -321,7 +342,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
         lista.append(r)
         prontos[destino] = depois
 
-    for nome, mudancas in {**TROCAS, "character_info.rml": somar_pontos()}.items():
+    for nome, mudancas in {**TROCAS, "character_info.rml": somar_pontos(), "themes/legacy/storage.rml": janela_do_bau()}.items():
         antes = depois = (ORIGINAIS / TELAS / nome).read_bytes()
         for a, b in mudancas:
             assert depois.count(a.encode()) == 1, (nome, a)
