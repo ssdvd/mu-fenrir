@@ -266,10 +266,11 @@ language sql stable security definer set search_path = pg_catalog as $$
   select n.id, n.dados, n.bencao, n.alma, n.coins, n.estado, n.criado, n.fechado, n.comprador_nome
   from mercado.anuncios n join data."Account" a on a."Id" = n.vendedor where a."LoginName" = u order by n.estado = 'aberto' desc, n.id desc limit 100 $$;
 
-create or replace function site.mercado_extrato(u text)
-returns table (quando timestamptz, tipo text, bencao int, alma int, coins int, detalhe text) language sql stable security definer set search_path = pg_catalog as $$
-  select e.quando, e.tipo, e.bencao, e.alma, e.coins, e.detalhe from mercado.extrato e join data."Account" a on a."Id" = e.conta
-  where a."LoginName" = u order by e.id desc limit 100 $$;
+drop function if exists site.mercado_extrato(text);
+create function site.mercado_extrato(u text)
+returns table (quando timestamptz, tipo text, bencao int, alma int, coins int, detalhe text, item jsonb) language sql stable security definer set search_path = pg_catalog as $$
+  select e.quando, e.tipo, e.bencao, e.alma, e.coins, e.detalhe, n.dados from mercado.extrato e join data."Account" a on a."Id" = e.conta
+  left join mercado.anuncios n on n.id = e.anuncio where a."LoginName" = u order by e.id desc limit 100 $$;
 
 create or replace function site.mercado_anunciar(u text, i uuid, b int, a int, f int) returns bigint
 language plpgsql security definer set search_path = pg_catalog as $$ begin return mercado.anunciar(mercado.abrir(u), i, b, a, f); end $$;

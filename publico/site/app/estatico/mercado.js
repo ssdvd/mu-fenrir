@@ -4,6 +4,7 @@
   const MOEDAS = [["bencao", "Joia da Bênção", "Joias da Bênção"], ["alma", "Joia da Alma", "Joias da Alma"], ["coins", "Fenrir Coin", "Fenrir Coins"]];
   const TIPOS = { deposito: "Depósito", saque: "Saque para o jogo", compra: "Compra", venda: "Venda", premio: "Prêmio da equipe" };
   const aviso = $("#mercado-aviso"), janela = $("#janela"), formJanela = $("#janela-form"), filtros = $("#filtros");
+  let nomes = {}; // nome de cada item em português, como no jogo, por grupo-número
   let aba = "vitrine", vitrine = [], conta = null, confirmar = null, carga = Promise.resolve();
 
   function desenho(id, classe) {
@@ -14,6 +15,17 @@
     s.append(u);
     return s;
   }
+  // Imagens feitas dos modelos do jogo por docs/design/gerar-itens.py.
+  function figura(chave, lado, classe) {
+    const i = el("img", null, classe);
+    i.alt = "";
+    i.width = i.height = lado;
+    i.loading = "lazy";
+    i.addEventListener("error", () => i.replaceWith(desenho("g-outro", classe)));
+    i.src = `/itens/${chave}.webp?v=6`;
+    return i;
+  }
+  const moeda = (m) => m === "coins" ? desenho("m-coins", "moeda") : figura(m === "bencao" ? "14-13" : "14-14", 24, "moeda");
   function botao(texto, acao, vazado) {
     const b = el("button", texto, vazado ? "botao vazado" : "botao");
     b.type = "button";
@@ -37,13 +49,17 @@
     const p = el("p", null, "preco");
     MOEDAS.filter(([m]) => v[m]).forEach(([m, um, varios]) => {
       const s = el("span");
-      s.append(desenho("m-" + m, "moeda"), (sinal && v[m] > 0 ? "+" : "") + numero(v[m]) + " " + (m === "coins" ? (Math.abs(v[m]) === 1 ? "Coin" : "Coins") : m === "bencao" ? "Bênção" : "Alma"));
+      s.append(moeda(m), (sinal && v[m] > 0 ? "+" : "") + numero(v[m]) + " " + (m === "coins" ? (Math.abs(v[m]) === 1 ? "Coin" : "Coins") : m === "bencao" ? "Bênção" : "Alma"));
       s.title = Math.abs(v[m]) === 1 ? um : varios;
       p.append(s);
     });
     return p;
   }
-  const nomeDe = (d) => (d.excelentes.length ? "Excelente " : "") + (d.conjunto ? d.conjunto + " " : "") + d.nome;
+  const chaveDe = (d) => `${d.grupo}-${d.numero}`;
+  const nomeDe = (d) => {
+    const nome = nomes[chaveDe(d)] || d.nome;
+    return nome + (d.conjunto ? " " + d.conjunto : "") + (d.excelentes.length ? (/^(Calças|Luvas|Botas|Asas) /.test(nome) ? " Excelentes" : " Excelente") : "");
+  };
 
   function detalhes(d) {
     return [
@@ -59,7 +75,7 @@
   function peca(d, ...resto) {
     const li = el("li", null, "peca" + (d.conjunto ? " antigo" : d.excelentes.length ? " excelente" : "")), cabeca = el("header"), h = el("h3", nomeDe(d)), lista = el("ul");
     if (d.nivel && !d.pacote) h.append(" ", el("span", "+" + d.nivel));
-    cabeca.append(desenho("g-" + d.categoria), h);
+    cabeca.append(figura(chaveDe(d), 80), h);
     lista.append(...detalhes(d).map((t) => el("li", t)));
     li.append(cabeca, lista, ...resto);
     return li;
@@ -129,7 +145,7 @@
     }
     alvo.replaceChildren(...MOEDAS.map(([m, , varios]) => {
       const d = el("div"), b = el("b");
-      b.append(desenho("m-" + m, "moeda"), numero(conta.carteira[m]));
+      b.append(moeda(m), numero(conta.carteira[m]));
       d.append(b, el("span", varios));
       return d;
     }));
@@ -148,7 +164,7 @@
     const f = Object.fromEntries(new FormData(filtros)), busca = simples(f.busca.trim());
     const cabe = filtros.elements.cabe;
     cabe.disabled = !conta;
-    const lista = vitrine.filter((v) => (!busca || simples(nomeDe(v.dados) + " " + v.vendedor).includes(busca))
+    const lista = vitrine.filter((v) => (!busca || simples(`${nomeDe(v.dados)} ${v.dados.nome} ${v.vendedor}`).includes(busca))
       && (!f.tipo || v.dados.categoria === f.tipo) && v.dados.nivel >= Number(f.nivel)
       && (!f.excelente || v.dados.excelentes.length) && (!f.sorte || v.dados.sorte)
       && (!f.cabe || !conta || MOEDAS.every(([m]) => v[m] <= conta.carteira[m]))).sort(ORDENS[f.ordem]);
@@ -221,7 +237,7 @@
     $("#banco-bau").textContent = noBau.length ? `No baú do jogo: ${numero(soma("bencao"))} da Bênção e ${numero(soma("alma"))} da Alma, contando os pacotes. Saia do jogo antes.`
       : "Nenhuma Joia da Bênção ou da Alma no baú do jogo. Guarde as joias no baú e saia do jogo.";
     $("#depositar").hidden = !noBau.length;
-    listar("#extrato", conta.extrato.map((e) => linha(TIPOS[e.tipo] + (e.detalhe ? `: ${e.detalhe}` : ""), quando(e.quando), preco(e, true))), "Nada por aqui ainda.");
+    listar("#extrato", conta.extrato.map((e) => linha(TIPOS[e.tipo] + (e.item ? `: ${nomeDe(e.item)}` : e.detalhe ? `: ${e.detalhe}` : ""), quando(e.quando), preco(e, true))), "Nada por aqui ainda.");
   }
   $("#depositar").addEventListener("click", (ev) => {
     const itens = conta.itens.filter((i) => i.lugar === "bau" && joias(i)).map((i) => i.id);
@@ -261,7 +277,9 @@
   filtros.addEventListener("submit", (ev) => ev.preventDefault());
 
   async function atualizar() {
-    const [praca, minha] = await Promise.all([api("mercado"), api("mercado/conta").catch((e) => { if (e.status === 401) return null; throw e; })]);
+    const lista = Object.keys(nomes).length ? nomes : fetch("/itens/itens.json?v=6").then((r) => r.json()).catch(() => ({})); // sem ela, vale o nome do banco
+    const [praca, minha, traduzidos] = await Promise.all([api("mercado"), api("mercado/conta").catch((e) => { if (e.status === 401) return null; throw e; }), lista]);
+    nomes = traduzidos;
     vitrine = praca.itens;
     conta = minha;
     if (!conta) aba = "vitrine";

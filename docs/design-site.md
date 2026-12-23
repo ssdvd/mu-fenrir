@@ -87,6 +87,7 @@ Estados cobertos: carregando, vazio, erro com nova tentativa, fora do ar, cadast
 ## 6. Arte, fontes e licenças
 
 - **Ilustrações:** a abertura com o lobo e a barra do jogo foram feitas pelo David no Gemini (`docs/design/origem`) e viram as peças do jogo, do site e do launcher em `adaptar-arte.py`. Logo, emblema e faixa das páginas internas são desenhados por código em `telas.html` e fotografados por `gerar-telas.py`.
+- **Itens do mercado:** `docs/design/gerar-itens.py` desenha cada item a partir do modelo 3D do cliente, na posição do inventário, e grava em `estatico/itens`, junto com os nomes em português do jogo (`itens.json`). Rodar de novo quando o pacote de dados do cliente mudar (uns 2 minutos).
 - **Fontes:** Palatino Linotype, que já vem no Windows, no logo, nos títulos do site, no jogo e no launcher. Em aparelhos sem ela o site usa Palatino, Book Antiqua ou Georgia. [Alegreya Sans](https://github.com/google/fonts/tree/main/ofl/alegreyasans) no texto do site, SIL Open Font License 1.1, servida pelo próprio site com a licença em `estatico/fontes/`.
 
 ## 7. Limites
