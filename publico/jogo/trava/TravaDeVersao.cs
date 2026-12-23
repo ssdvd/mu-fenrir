@@ -36,7 +36,7 @@ public class TravaDeVersao : ISubPacketHandlerPlugIn
     {
         if (packet.Length >= TamanhoMinimo && Confere(packet))
         {
-            await this._original.HandlePacketAsync(player, packet).ConfigureAwait(false);
+            await Fila.EntrarAsync(player, () => this._original.HandlePacketAsync(player, packet)).ConfigureAwait(false);
             return;
         }
 
