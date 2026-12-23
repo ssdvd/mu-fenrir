@@ -64,6 +64,12 @@ if (args[2] == "roteiro")
     return;
 }
 
+if (args[2] == "party")
+{
+    await Bot.PartyAsync(ip, porta, args[3], int.Parse(args[4]), args[5..]);
+    return;
+}
+
 var degraus = args[2].Split(',').Select(int.Parse).ToArray();
 var duracao = int.Parse(args[3]);
 var ritmo = args.Length > 4 ? double.Parse(args[4]) : 5;
@@ -355,6 +361,11 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
         if (_roteiro)
         {
             Contar(p, codigo, sub, longo);
+        }
+
+        if (_party)
+        {
+            await VerPartyAsync(p, codigo, sub, longo);
         }
 
         switch (codigo)

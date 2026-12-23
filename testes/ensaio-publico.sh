@@ -21,7 +21,9 @@ case "${1:-}" in
           IP_BOT=$(docker inspect -f '{{(index .NetworkSettings.Networks "mu-ensaio_default").IPAddress}}' "$jogo") \
           REDE_BOT="--network mu-ensaio_default" python3 testes/testar_efeitos.py "$(compor ps -q mu-online-db)"
           IP_BOT=$(docker inspect -f '{{(index .NetworkSettings.Networks "mu-ensaio_default").IPAddress}}' "$jogo") \
-          REDE_BOT="--network mu-ensaio_default" python3 testes/testar_pocoes_reset.py "$(compor ps -q mu-online-db)" ;;
+          REDE_BOT="--network mu-ensaio_default" python3 testes/testar_pocoes_reset.py "$(compor ps -q mu-online-db)"
+          IP_BOT=$(docker inspect -f '{{(index .NetworkSettings.Networks "mu-ensaio_default").IPAddress}}' "$jogo") \
+          REDE_BOT="--network mu-ensaio_default" python3 testes/testar_zen_party.py "$(compor ps -q mu-online-db)" ;;
   descer) compor down -v ;;
   *) compor "$@" ;;
 esac
