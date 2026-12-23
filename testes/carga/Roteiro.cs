@@ -1,7 +1,7 @@
 // Modo "roteiro": um personagem segue passos escritos na linha de comando e mostra o que o servidor respondeu, um evento por linha.
 // Uso: carga <ip> <porta> roteiro <conta> <senha> <personagem> <passo>...
 // Passos: falar:<tipo do NPC>  fechar  comprar:<casa da loja>  vender:<casa>  mover:<de>:<para>  guardar:<de>:<para>  retirar:<de>:<para>
-//         sim  sim3 (três de uma vez)  andar:<direção>  esperar:<segundos>
+//         sim  sim3 (três de uma vez)  andar:<direção>  esperar:<segundos>  entrar (botão da janela do Jerint)
 using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
@@ -48,6 +48,7 @@ sealed partial class Bot
                 case "sim": await c.SendLeoHelperItemRequestAsync(); break;
                 case "sim3": await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => c.SendLeoHelperItemRequestAsync().AsTask())); break;
                 case "andar": await AndarAsync(N(1)); await Task.Delay(1500); break;
+                case "entrar": await c.SendEnterEmpireGuardianEventAsync(1); break;
                 case "esperar": await Task.Delay(1000 * N(1)); break;
                 default: throw new ArgumentException(passo);
             }
@@ -68,6 +69,9 @@ sealed partial class Bot
 
                 break;
             case 0x01: Console.WriteLine("fala: " + Encoding.UTF8.GetString(p, 5, p.Length - 5).Trim('\0')); break;
+            case 0x17 when (((p[3] & 0x7F) << 8) | p[4]) == _id: Console.WriteLine("morreu"); break;
+            case 0x30: Console.WriteLine($"abriu: {p[3]}"); break;
+            case 0xF7: Console.WriteLine($"guardião: {sub}"); break;
             case 0xF3 when sub == 0x40: Console.WriteLine($"janela: {p[4]} {p[5]}"); break;
             case 0x32: Console.WriteLine(p[3] == 0xFF ? "compra: recusada" : $"compra: casa {p[3]}"); break;
             case 0x33: Console.WriteLine($"venda: {p[3]}"); break;

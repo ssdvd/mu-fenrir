@@ -34,6 +34,7 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 - **Entregar Fenrir Coins:** no jogo, com um personagem game master: `/coins personagem quantidade motivo` (negativo corrige um engano), `/coinsmapa quantidade motivo` para todos os jogadores do seu mapa e `/coinsregistro [personagem]` para ver as 10 últimas entregas.
 - **Poções:** toda cidade com NPC tem quem venda (a lista está em `publico/backup/pocoes.sql`) e a pilha vai até 255. A combinação de poções de escudo pede uma pilha de exatamente 3.
 - **Reset no Leo:** o clique abre uma pergunta, e o reset só sai com o sim, em até um minuto e perto dele (`publico/jogo/trava/ResetComPergunta.cs`). O texto da janela fica em `launcher/textos/jogo.json`; número, custo e pontos vão no chat.
+- **Janela do Jerint:** o cliente fecha a janela dele sem avisar, e o servidor recusava qualquer NPC depois disso. `publico/jogo/trava/JanelaDoJerint.cs` corrige; `testes/testar_jerint.py` confere.
 - **Virar game master:** a conta de jogo `admin`, criada no painel, nasce GM, e os personagens dela também. Para outra conta, mude no painel o estado da conta e do personagem, com ela fora do jogo.
 - **Personagens completos da equipe:** `publico/ferramentas/personagens-admin.sql`.
 - **Se criar um usuário próprio no painel**, o OpenMU desativa a chave do site; reinicie o serviço `mu-online-backup` para religar.
