@@ -55,6 +55,25 @@ TROCAS = {
 }
 
 
+# O jogo pede estes sons do Castle Siege, mas nenhum cliente que achamos traz os arquivos. Usa os mais parecidos que existem.
+SONS_PARECIDOS = {
+    "SOUND_BC_SHIELD_SPACE_DIS": ("oProtectionDis", "oGuardStoneDis"),
+    "SOUND_BC_GUARDIAN_ATTACK": ("mGMercAttack", "mSpearMercAttack"),
+    "SOUND_BMS_STUN_REMOVAL": ("sDStunCancel", "sDMagicCancel"),
+    "SOUND_BMS_VISIBLE": ("sDStunCancel", "sDTrans"),
+}
+
+
+def sons_parecidos(dados: bytes) -> bytes:
+    for som, (falta, parecido) in SONS_PARECIDOS.items():
+        inicio = f'"id": "{som}", "file": "Data/Sound/BattleCastle/'
+        antes = f"{inicio}{falta}.wav".encode()
+        assert dados.count(antes) == 1, som
+        dados = dados.replace(antes, f"{inicio}{parecido}.wav".encode())
+    json.loads(dados.decode("utf-8-sig"))
+    return dados
+
+
 def cifrar(dados: bytes) -> bytes:
     return bytes(b ^ CIFRA[i % 3] for i, b in enumerate(dados))
 
@@ -260,6 +279,9 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
     novos = re.sub(rb'("en": )("[^"]*")(.*?"pt": )"[^"]*"', rb"\1\2\3\2", lugares)
     juntar("Data/Maps/Warps.json", "Data/Maps/Warps.json", lugares, derivar.linhas_trocadas(lugares, novos))
 
+    sons = (ORIGINAIS / "Data/Audio/SoundFiles.json").read_bytes()
+    juntar("Data/Audio/SoundFiles.json", "Data/Audio/SoundFiles.json", sons, derivar.linhas_trocadas(sons, sons_parecidos(sons)))
+
     # Textos que ficam em arquivo.
     por = lambda n: (ORIGINAIS / f"Data/Local/Por/{n}_por.bmd").read_bytes()  # noqa: E731
     harmonia = acentos(cifrar(por("JewelOfHarmonyOption")))
@@ -301,9 +323,9 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
 
 
 def main() -> None:
-    if not (ORIGINAIS / "Data/Monsters/Monsters.json").exists():
+    if not all((ORIGINAIS / f).exists() for f in ("Data/Monsters/Monsters.json", "Data/Audio/SoundFiles.json")):
         with tarfile.open(DADOS) as t:
-            t.extractall(ORIGINAIS, [m for m in t if re.search(r"Data/(Interface/RmlUi|Local/(Por|Eng)|Maps/Warps|(Items|Monsters|Buffs)/.*\.json$)", m.name)], filter="data")
+            t.extractall(ORIGINAIS, [m for m in t if re.search(r"Data/(Interface/RmlUi|Local/(Por|Eng)|Maps/Warps|Audio/SoundFiles|(Items|Monsters|Buffs)/.*\.json$)", m.name)], filter="data")
     lista, prontos = receitas(Path(sys.argv[1]))
     arquivos = {str(f.relative_to(AQUI / "pacote")).replace("\\", "/"): f.read_bytes() for f in sorted((AQUI / "pacote").rglob("*")) if f.is_file()}
     for png in sorted((AQUI.parent / "docs/design/mapas").glob("World*.png")):
