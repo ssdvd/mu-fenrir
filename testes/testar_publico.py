@@ -52,10 +52,11 @@ for usuario in ("test0", "testgm", "socket"):
 print("ok contas de fábrica não entram")
 
 usuario, senha, nova = "z" + secrets.token_hex(4), secrets.token_hex(8), secrets.token_hex(8)
-assert pedir("/api/cadastro", {"usuario": usuario, "senha": senha}, "https://outro.exemplo")[0] == 403
-codigo, corpo = pedir("/api/cadastro", {"usuario": usuario, "senha": senha})
+email = usuario + "@exemplo.com"
+assert pedir("/api/cadastro", {"usuario": usuario, "email": email, "senha": senha}, "https://outro.exemplo")[0] == 403
+codigo, corpo = pedir("/api/cadastro", {"usuario": usuario, "email": email, "senha": senha})
 assert codigo == 201, corpo
-assert pedir("/api/cadastro", {"usuario": usuario, "senha": senha})[0] == 409
+assert pedir("/api/cadastro", {"usuario": usuario, "email": email, "senha": senha})[0] == 409
 assert pedir("/api/entrar", {"usuario": usuario, "senha": nova})[0] == 401
 assert pedir("/api/entrar", {"usuario": usuario, "senha": senha})[0] == 200
 assert pedir("/api/conta")[1] == {"usuario": usuario, "personagens": []}

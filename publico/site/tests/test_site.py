@@ -1,4 +1,6 @@
 """Testes do site sem banco nem jogo: as duas dependências são trocadas por dublês."""
+import base64
+import json
 import os
 
 os.environ.update(SITE_ORIGEM="https://mu.teste", SITE_HOST_ANTIGO="antigo.teste", SITE_CHAVE_API="chave", SITE_SEGREDO_SESSAO="segredo", SITE_DB_PW="x")
@@ -21,7 +23,7 @@ class Resposta:
 
 @pytest.fixture
 def site(monkeypatch):
-    contas, chamadas = {"joana": "senha-boa-1"}, []
+    contas, chamadas, emails = {"joana": "senha-boa-1"}, [], {}
 
     def jogo(metodo, caminho, **kw):
         chamadas.append((metodo, caminho))
@@ -32,6 +34,7 @@ def site(monkeypatch):
             if nome in contas:
                 return Resposta(409)
             contas[nome] = kw["json"]["password"]
+            emails[nome] = kw["json"]["eMail"]
             return Resposta(201)
         contas[caminho.split("/")[3]] = kw["json"]["password"]
         return Resposta(200)
@@ -41,6 +44,11 @@ def site(monkeypatch):
             return [{"m": "marca-" + v[1] if contas.get(v[0]) == v[1] else None}]
         if "marca" in sql:
             return [{"m": "marca-" + contas[v[0]] if v[0] in contas else None}]
+        if "doacao_faixas" in sql:
+            return [{"ate": 50, "vezes": 10}, {"ate": 10000, "vezes": 14}]
+        if "doacao_" in sql:
+            chamadas.append(("doacao", v))
+            return [{"numero": 7, "ganho": 250}]
         if "taxas" in sql:
             return [{"experiencia": 1.0, "nivel_maximo": 400, "servidores": 3, "contas": len(contas)}]
         if "pk > 0" in sql or "personagens" in sql:
@@ -54,12 +62,12 @@ def site(monkeypatch):
                    p.negocios, p.senhas_bau):
         limite.usos.clear()
     c = TestClient(p.app, base_url="https://mu.teste", headers=ORIGEM)
-    c.contas, c.chamadas = contas, chamadas
+    c.contas, c.chamadas, c.emails = contas, chamadas, emails
     return c
 
 
 def criar(site, usuario="maria", senha="outra-boa-1", extra=None, **kw):
-    return site.post("/api/cadastro", json={"usuario": usuario, "senha": senha, **(extra or {})}, **kw)
+    return site.post("/api/cadastro", json={"usuario": usuario, "email": "Maria@Exemplo.com", "senha": senha, **(extra or {})}, **kw)
 
 
 def test_pagina_com_cabecalhos_de_seguranca(site):
@@ -89,6 +97,54 @@ def test_usuarios_recusados(site, usuario):
 @pytest.mark.parametrize("senha", ["curta", "x" * 21, "com espaço 1", "maria123"])
 def test_senhas_recusadas(site, senha):
     assert criar(site, "maria123", senha).status_code == 400
+
+
+def test_email_vai_para_o_jogo(site):
+    assert criar(site, "maria", extra={"email": " Maria.S+mu@Exemplo.com.br "}).status_code == 201
+    assert site.emails["maria"] == "maria.s+mu@exemplo.com.br"
+
+
+@pytest.mark.parametrize("email", ["", "maria", "maria@", "@exemplo.com", "maria@exemplo", "ma ria@exemplo.com", "a@b..com", "a@-b.com", "x" * 95 + "@a.com", "a@b.com\n"[:-1] + "\nc"])
+def test_emails_recusados(site, email):
+    r = criar(site, extra={"email": email})
+    assert r.status_code == 400 and "e-mail" in r.json()["detail"]
+    assert not site.chamadas
+
+
+def test_cadastro_sem_email_e_recusado(site):
+    assert site.post("/api/cadastro", json={"usuario": "maria", "senha": "outra-boa-1"}).status_code == 400
+    assert not site.chamadas
+
+
+def test_doacao(site, monkeypatch):
+    assert site.get("/api/doacao").json() == {"aberta": False, "faixas": [{"ate": 50, "vezes": 10}, {"ate": 10000, "vezes": 14}]}
+    assert site.post("/api/doacao", json={"reais": 10}).status_code == 403  # sem chave Pix não abre
+    monkeypatch.setattr(p, "PIX_CHAVE", "chave@exemplo.com")
+    assert site.post("/api/doacao", json={"reais": 10}).status_code == 401
+    assert site.post("/api/doacao/paguei", json={"numero": 7}).status_code == 401
+    assert site.get("/api/doacao/minhas").status_code == 401
+    site.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
+    for ruim in (0, -5, 10_001, 1.5, "x"):
+        assert site.post("/api/doacao", json={"reais": ruim}).status_code == 422
+    r = site.post("/api/doacao", json={"reais": 25}).json()
+    assert (r["numero"], r["coins"]) == (7, 250) and "540525.00" in r["codigo"] and r["qr"].startswith("data:image/svg+xml")
+    assert site.chamadas[-1] == ("doacao", ("joana", 25))
+    assert site.post("/api/doacao/paguei", json={"numero": 7}).status_code == 200
+
+
+def test_pix_no_padrao_do_banco_central(monkeypatch):
+    # Valor de conferência do CRC-16/CCITT-FALSE, o que o BR Code usa.
+    assert f"{p.binascii.crc_hqx(b'123456789', 0xFFFF):04X}" == "29B1"
+    monkeypatch.setattr(p, "PIX_CHAVE", "123e4567-e12b-12d1-a456-426655440000")
+    monkeypatch.setattr(p, "PIX_NOME", "José da Conceição & Filhos Muito Compridos")
+    monkeypatch.setattr(p, "PIX_CIDADE", "São Paulo")
+    codigo, campos = p.pix(12345, 42), {}
+    resto = codigo
+    while resto:
+        campos[resto[:2]], resto = resto[4:4 + int(resto[2:4])], resto[4 + int(resto[2:4]):]
+    assert campos["26"] == "0014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-426655440000"
+    assert (campos["54"], campos["59"], campos["60"], campos["62"]) == ("123.45", "Jose da Conceicao  Filhos", "Sao Paulo", "0508FENRIR42")
+    assert campos["63"] == f"{p.binascii.crc_hqx(codigo[:-4].encode(), 0xFFFF):04X}"
 
 
 def test_campo_isca(site):
@@ -169,6 +225,19 @@ def test_endereco_antigo_leva_ao_novo_e_mantem_as_atualizacoes(site):
     assert antigo.get("/atualizacao/versao.json").status_code == 200
     assert antigo.post("/api/entrar", json={}, headers={"origin": "https://antigo.teste"}).status_code == 403
     assert site.get("/").status_code == 200
+
+
+def test_novidades_contam_cada_versao_lancada(site):
+    versoes = site.get("/novidades.json").json()
+    lancadas = [v for v in versoes if "data" in v]
+    manifesto = json.loads(base64.b64decode(site.get("/atualizacao/versao.json").json()["dados"]))
+    assert (lancadas[0]["versao"], lancadas[0]["data"], lancadas[0]["resumo"]) == (manifesto["versao"], manifesto["data"], manifesto["notas"])
+    numeros = [[*map(int, v["versao"].split("."))] for v in lancadas]
+    assert numeros == sorted(numeros, reverse=True) and versoes[-len(lancadas):] == lancadas and len(versoes) - len(lancadas) <= 1
+    for v in versoes:
+        assert set(v) <= {"versao", "data", "resumo", "novo", "melhorou", "corrigido"} and v["resumo"]
+        itens = [i for g in ("novo", "melhorou", "corrigido") for i in v.get(g, [])]
+        assert itens and all(isinstance(i, str) and i for i in itens)
 
 
 # ---------- mercado ----------

@@ -1,0 +1,75 @@
+[
+  {
+    "resumo": "Loja do jogo renovada, poções em toda cidade, presets de gráficos e descrição de cada habilidade.",
+    "novo": [
+      "Loja do jogo (tecla X) em português, com a explicação de cada item, e selos, pergaminhos, mascotes e poções que agora funcionam.",
+      "Envie W Coin (C) a outro jogador e troque Fenrir Coins por W Coin ou Pontos Goblin, tudo na loja.",
+      "Pontos Goblin por tempo de jogo: 100 a cada hora online.",
+      "Página Doar no site: escolha o valor, pague por Pix e receba Fenrir Coins.",
+      "Toda cidade com NPC tem quem venda poções, em pacotes de até 255.",
+      "Cada habilidade e cada talento de mestre explica o que faz, na barra e na árvore.",
+      "Presets de gráficos nas opções: Baixo, Médio, Alto e Máximo.",
+      "Spots em todos os mapas de caça: os monstros nascem juntos em um ponto, em maior número, e voltam em 1 segundo.",
+      "Na Arena, há spots dentro dos cercados, e quem morre renasce no mesmo lugar."
+    ],
+    "melhorou": [
+      "O mapa do TAB pode ser arrastado com o mouse.",
+      "O Leo pergunta antes de fazer o reset.",
+      "A dica de cada efeito mostra quanto tempo falta para ele acabar.",
+      "A lista do grupo fica ao lado do minimapa, sem cobrir nada."
+    ],
+    "corrigido": [
+      "Ninguém mais fica preso na entrada da Arena.",
+      "Presentes da loja do jogo chegam a quem você escolheu.",
+      "Gelo e veneno de monstro não ficam mais presos na tela.",
+      "O quadrado branco que às vezes aparecia em volta do personagem ao subir de nível não aparece mais.",
+      "Três talentos de mestre faziam menos do que diziam: Reforço: Inferno, a recuperação por monstro morto e Menos Desgaste."
+    ]
+  },
+  {
+    "versao": "1.1.2",
+    "data": "2026-12-23",
+    "resumo": "Some vários pontos de uma vez nos atributos, e sons que faltavam no Cerco ao Castelo.",
+    "novo": [
+      "Na janela de atributos (C), o botão +N soma de uma vez quantos pontos você quiser."
+    ],
+    "corrigido": [
+      "Três sons do Cerco ao Castelo que faltavam agora tocam."
+    ]
+  },
+  {
+    "versao": "1.1.1",
+    "data": "2026-12-23",
+    "resumo": "Sons e músicas, mapas novos, mercado no site e spots nas cidades.",
+    "novo": [
+      "O jogo tem sons e músicas.",
+      "Mercado no site: compre e venda itens por joias ou Fenrir Coins.",
+      "Grupos de monstros nas saídas de Lorencia, Devias, Noria e Elvenland, e na Arena.",
+      "Mapa do TAB e minimapa em todos os mapas."
+    ],
+    "melhorou": [
+      "Quando muita gente entra junto, o login forma uma fila em vez de falhar."
+    ]
+  },
+  {
+    "versao": "1.1.0",
+    "data": "2026-12-22",
+    "resumo": "Agora é MU Fenrir: visual novo e jogo todo em português.",
+    "novo": [
+      "Nome, logo, abertura e launcher novos.",
+      "Jogo todo em português: menus, itens, missões e falas dos NPCs."
+    ],
+    "melhorou": [
+      "Telas do jogo e letras mais nítidas."
+    ]
+  },
+  {
+    "versao": "1.0.0",
+    "data": "2026-12-22",
+    "resumo": "Primeira versão, com os servidores Odin e Thor.",
+    "novo": [
+      "Odin e Thor no ar, a 400x e com PvP.",
+      "Launcher que instala, atualiza e abre o jogo."
+    ]
+  }
+]
