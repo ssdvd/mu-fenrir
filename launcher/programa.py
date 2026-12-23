@@ -108,11 +108,13 @@ def nitidez(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
 
 # Mapa do TAB e minimapa. O jogo só mostrava o mapa com o TAB aberto e o esticava conforme a largura da tela. Agora a tela do
 # mapa fica sempre ligada e ganha a classe "aberto" enquanto o TAB está aberto (o minimapa é a mesma tela, sem a classe).
+# Com o TAB fechado, tira a posição do "painel", que é o que o mouse arrasta: o mapa abre sempre no personagem.
 # Recebe rbx = CMiniMap e rax = tabela de funções dele.
 MAPA_ABERTO = bytes.fromhex(
-    "4883ec48ff50308844244031d2488d8bf85a0000e8000000004889c1"  # pergunta se está aberto e pega o documento
-    "48ba61626572746f0000488954242048c74424300600000048c74424380f000000"  # texto "aberto"
-    "488d542420440fb6442440e8000000004883c448c3"  # SetClass("aberto", está aberto)
+    "4883ec58ff50308844244031d2488d8bf85a0000e80000000048894424484889c148ba61626572746f0000488954242048c74424300600000048"
+    "c74424380f000000488d542420440fb6442440e800000000807c2440007556488b4c244848ba7061696e656c0000488954242048c74424300600"
+    "000048c74424380f000000488d542420e8000000004885c0742148894424484889c1ba17000000e800000000488b4c2448ba1a000000e8000000"
+    "004883c458c3"
 )
 # No lugar de ScreenOverlayTransform nas contas do mapa: a mesma escala na horizontal e na vertical, metade da original,
 # com o desvio que mantém o nome dos pontos embaixo do mouse. Recebe rcx = resultado, edx = largura, r8d = altura.
@@ -121,9 +123,26 @@ MAPA_ESCALA = bytes.fromhex(
     "ba00002044660f6edaf30f59daf30f2a442430f30f5cc3f30f59c4f30f114008"  # desvio x = (largura - 640 * escala) / 2
     "ba0000f043660f6edaf30f59daf30f2a442434f30f5cc3f30f59c4f30f11400c4883c428c3"  # desvio y = (altura - 480 * escala) / 2
 )
+# A mesma escala, para achar o nome debaixo do mouse: o desvio vem de onde o "centro" do mapa está agora na tela, então o
+# nome continua certo com o mapa arrastado. Antes disso, se o arrasto levou o meio do quadro para fora do losango do mapa
+# (|x| + |y| até o centro dele maior que meia diagonal), traz o "painel" de volta para a beirada. Recebe também rsi = CMiniMap.
+MAPA_NOMES = bytes.fromhex(
+    "5357554881ec900000004889cb89542468448944246ce80000000031d2488d8ef85a0000e8000000004885c00f84600200004889c54889c148ba"
+    "63656e74726f0000488954242048c74424300600000048c74424380f000000488d542420e8000000004885c00f84260200004889c74889e948ba"
+    "7061696e656c0000488954242048c74424300600000048c74424380f000000488d542420e8000000004885c00f84ec0100004889c54889f9e800"
+    "000000f30f114424704889f9e800000000f30f11442474488b0500000000f30f2a80b8010000f30f2a88b4010000b8de6b0d40660f6ed0f30f59"
+    "13b800008043660f6ed8f30f5cd8f30f5cd9f30f59daf30f5cc1f30f59c2f30f585c2470f30f58442474b80000003f660f6ee8f30f2a4c2468f3"
+    "0f59cdf30f5cd9f30f2a64246cf30f59e5f30f5cc40f28cb0f28e0660f76ed660f72d5010f54cd0f54e5f30f58ccb800008043660f6ee0f30f59"
+    "e2b800004040660f6ee8f30f58ec0f2fcd0f86e7000000f30f5ee1b80000803f660f6ee8f30f5ce5f30f59dcf30f59c4f30f585c2470f30f115c"
+    "2470f30f58442474f30f11442474f30f2dc38b4c2468d1e929c84189c048c7c0256470784889442460488d542460488d4c2440e8000000004889"
+    "e948c7c26c656674488954242048c74424300400000048c74424380f000000488d5424204c8d442440e800000000f30f2d4424748b4c246cd1e9"
+    "29c84189c048c7c0256470784889442460488d542460488d4c2440e8000000004889e948c7c2746f7000488954242048c74424300300000048c7"
+    "4424380f000000488d5424204c8d442440e800000000b80000a043660f6ec8f30f590bf30f10442470f30f5cc1f30f114308b800007043660f6e"
+    "c8f30f590bf30f10442474f30f5cc1f30f11430c4889d84881c4900000005d5f5bc3"
+)
 
 
-def mapa(p: "Programa", dados: bytes, livre: int) -> list[tuple[int, int, bytes]]:
+def mapa(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
     saida = []
 
     def trocar(endereco: int, antes: str, novo: bytes) -> None:
@@ -135,17 +154,30 @@ def mapa(p: "Programa", dados: bytes, livre: int) -> list[tuple[int, int, bytes]
         return b"\xe8" + struct.pack("<i", para - de - 5)
 
     documento, classe, escala = 0x140265080, 0x14158C780, 0x140227DF0
-    aberto = p.endereco(livre)
+    procurar, tirar, esquerda, topo = 0x141586200, 0x14158B9D0, 0x141585210, 0x1415852B0
+    escrever, mudar, heroi = 0x141545520, 0x14158D0D0, 0x14AE30828  # CreateString, SetProperty e Hero
+    # As funções novas ocupam o lugar de CMiniMap::SyncClips, que calculava recortes que a nossa tela não usa.
+    aberto = 0x1403EB5B0
     uniforme = aberto + (len(MAPA_ABERTO) + 15 & ~15)
-    codigo = bytearray(MAPA_ABERTO.ljust(uniforme - aberto, b"\xcc") + MAPA_ESCALA)
-    for onde, alvo in ((0x14, documento), (0x48, classe), (uniforme - aberto + 0x0D, escala)):
-        assert codigo[onde:onde + 5] == b"\xe8\0\0\0\0"
-        codigo[onde:onde + 5] = desvio(aberto + onde, alvo)
-    saida.append((livre, len(codigo), bytes(codigo)))
+    nomes = uniforme + (len(MAPA_ESCALA) + 15 & ~15)
+    for inicio, funcao, chamadas in (
+        (aberto, MAPA_ABERTO, (documento, classe, procurar, tirar, tirar)),
+        (uniforme, MAPA_ESCALA, (escala,)),
+        (nomes, MAPA_NOMES, (uniforme, documento, procurar, procurar, esquerda, topo, escrever, mudar, escrever, mudar)),
+    ):
+        codigo, onde = bytearray(funcao), -1
+        for alvo in chamadas:
+            onde = codigo.index(b"\xe8\0\0\0\0", onde + 1)
+            codigo[onde:onde + 5] = desvio(inicio + onde, alvo)
+        if (onde := codigo.find(bytes.fromhex("488b0500000000"))) >= 0:
+            struct.pack_into("<i", codigo, onde + 3, heroi - (inicio + onde + 7))
+        assert b"\xe8\0\0\0\0" not in codigo and inicio + len(codigo) < 0x1403EBB70
+        saida.append((p.posicao(inicio), len(codigo), bytes(codigo)))
+    trocar(0x1403ED1F9, "e8b2e3ffff", b"")  # a chamada de SyncClips
 
     trocar(0x1403ED17C, "ff503084c07415", desvio(0x1403ED17C, aberto))  # CMiniMap::Update
     trocar(0x1403EC077, "e874bde3ff", desvio(0x1403EC077, uniforme))  # CMiniMap::SyncMap
-    trocar(0x1403EBC07, "e8e4c1e3ff", desvio(0x1403EBC07, uniforme))  # CMiniMap::SyncHint
+    trocar(0x1403EBC07, "e8e4c1e3ff", desvio(0x1403EBC07, nomes))  # CMiniMap::SyncHint
     # O original desenha cada ponto 25 pixels à direita do lugar certo.
     trocar(0x1403E3522, "f30f5815922d7d01", b"")
     trocar(0x1403E3A5B, "f30f102d59287d01", bytes.fromhex("0f57ed"))
@@ -156,7 +188,7 @@ def mapa(p: "Programa", dados: bytes, livre: int) -> list[tuple[int, int, bytes]
 
 # Pontos por valor na janela de atributos. A tela chama o mesmo clique do botão +, mas com atributo + 8 * quantidade. Do 0 ao 4 o
 # clique segue como sempre; acima disso, esta função manda "/add str 500" ao servidor, que confere os pontos e o limite.
-# Entra na sobra do .text, sem espaço para mais. Recebe edx = número da tela e ecx = quantos atributos a classe tem (4 ou 5).
+# Entra na sobra do .text. Recebe edx = número da tela e ecx = quantos atributos a classe tem (4 ou 5).
 SOMAR = bytes.fromhex(
     "4883c428c3"  # saída: desfaz a pilha da original e volta
     "89d083e00739c873f2c1ea0374ed81faff7f000077e5"  # separa atributo e quantidade (1 a 32.767); inválido sai
@@ -202,10 +234,10 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
                 blocos += (texto + "\0").encode("utf-16le")
             saida.append((tabela + LINHA * chaves.index(chave) + 8 * PORTUGUES, 8, struct.pack("<Q", p.base + rva + tamanho[texto])))
 
-    saida += nitidez(p, dados)
-    do_mapa = mapa(p, dados, saida[-2][0] + (len(NITIDO) + 15 & ~15))
-    saida += do_mapa
-    saida += somar(p, dados, do_mapa[0][0] + do_mapa[0][1] + 15 & ~15, p.base + rva + len(blocos))
+    do_texto = nitidez(p, dados)
+    saida += do_texto
+    saida += mapa(p, dados)
+    saida += somar(p, dados, do_texto[0][0] + (len(NITIDO) + 15 & ~15), p.base + rva + len(blocos))
     blocos += SOMAR_NOMES
 
     titulo = b"\0MU Online\0"
