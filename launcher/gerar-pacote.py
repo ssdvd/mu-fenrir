@@ -14,6 +14,7 @@ import sys
 import tarfile
 from pathlib import Path
 
+import ajuda
 import derivar
 import descricoes
 import loja
@@ -515,6 +516,7 @@ def main() -> None:
     painel = "Data/Interface/RmlUi/themes/fenrir/chat_command.rml"
     arquivos[painel] = painel_de_comandos(arquivos[painel])
     arquivos |= loja.arquivos()
+    arquivos |= ajuda.arquivos()
     arquivos["fenrir/receitas.json"] = json.dumps(lista, separators=(",", ":")).encode()
 
     # Datas fixas: o mesmo conteúdo gera sempre o mesmo pacote.

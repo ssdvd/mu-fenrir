@@ -1,0 +1,455 @@
+[
+{"grupo": "Começo", "categorias": [
+ {"nome": "Primeiros passos", "item": "0-0", "blocos": [
+  ["titulo", "Primeiros passos", "Do primeiro monstro ao primeiro reset."],
+  ["passos", [
+   "Cace logo na saída da cidade. Os spots juntam vários monstros em um ponto só, e eles voltam em 1 segundo.",
+   "A cada nível você ganha pontos. Abra os atributos com a tecla *C* e use o botão *+N* para somar vários de uma vez.",
+   "Compre poções com a Amy, em Lorencia, e ponha nas teclas *Q*, *W*, *E* e *R*. Elas vêm em pacotes de 255.",
+   "Aperte *M* para viajar. Cada mapa pede um nível e um pouco de Zen.",
+   "Ligue o *MU Helper* com a tecla *Home*, e o personagem caça sozinho. Com a tecla *Z* você escolhe as habilidades e o que ele pega.",
+   "Guarde as joias. Elas melhoram o seu equipamento e servem de moeda no mercado.",
+   "No nível *150*, faça a missão da segunda classe com a Sevina, em Devias.",
+   "No nível *400*, faça a terceira classe e o primeiro reset."]],
+  ["h", "Aonde ir em cada nível"],
+  ["tabela", ["Seu nível", "Mapa", "Monstros"], [
+   ["1 a 20", "Lorencia, Noria ou Elvenland", "Nível 2 ao 24"],
+   ["20 a 50", "Devias e Dungeon", "Nível 19 ao 55"],
+   ["50 a 140", "Lost Tower, Atlans e Arena", "Nível 43 ao 148"],
+   ["140 em diante", "Tarkan, Aida, Icarus, Kanturu e Karutan", "Nível 70 para cima"]], 2],
+  ["aviso", "14-53", "O servidor é 400x: nos primeiros níveis, poucos monstros já bastam."]]},
+ {"nome": "Teclas", "item": "14-23", "blocos": [
+  ["titulo", "Teclas", "As janelas e os atalhos do jogo."],
+  ["duas", [
+   ["h", "Janelas"],
+   ["tabela", ["", ""], [["*C*", "Atributos"], ["*I* ou *V*", "Inventário"], ["*M*", "Viajar para outro mapa"], ["*Tab*", "Mapa"], ["*T*", "Missões"], ["*P*", "Grupo"], ["*G*", "Guilda"], ["*F*", "Amigos"], ["*A*", "Árvore de mestre"], ["*D*", "Trocar, convidar e outras ações"], ["*X*", "Loja do jogo"], ["*H*", "Horários dos eventos"], ["*J*", "Lista de comandos"], ["*F1*", "Este guia"], ["*U*", "Menu do jogo"], ["*B*", "Gens"]], 1.2]],
+   [
+   ["h", "Na caçada"],
+   ["tabela", ["", ""], [["*Q W E R*", "Usar poções"], ["*1* a *0*", "Escolher a habilidade"], ["*Ctrl* + número", "Guardar a habilidade no número"], ["*Home*", "Ligar e desligar o MU Helper"], ["*Z*", "Configurar o MU Helper"], ["*Alt*", "Mostrar os itens no chão"], ["*Ctrl* + clique", "Atacar outro jogador"], ["*L*", "Consertar pelo inventário"], ["*F8*", "Vida dos monstros"]], 1.2],
+   ["h", "Conversa e câmera"],
+   ["tabela", ["", ""], [["*Enter*", "Abrir o chat"], ["*~* antes do texto", "Falar com o grupo"], ["*@* antes do texto", "Falar com a guilda"], ["*F9*", "Trocar a câmera"], ["*F11*", "Voltar a câmera ao normal"]], 1.2]]]]},
+ {"nome": "Comandos", "item": "14-101", "blocos": [
+  ["titulo", "Comandos", "Escreva no chat (Enter) ou escolha na lista da tecla J."],
+  ["h", "Personagem"],
+  ["tabela", ["", ""], [["*/add str 100*", "Coloca 100 pontos em Força. Os outros são agi, vit, ene e cmd."], ["*/reset*", "Faz o reset, sem perguntar. Com o Leo, em Lorencia, há confirmação."], ["*/resetinfo*", "Mostra o custo e os pontos do próximo reset."], ["*/resetstats*", "Devolve os pontos para distribuir de novo. Custa 1 milhão de Zen."], ["*/pkclear*", "Limpa o PK. Custa 10 milhões de Zen por morte."], ["*/offlevel*", "Segue caçando com o jogo fechado. Ligue antes o MU Helper."]], 2],
+  ["h", "Viagem"],
+  ["tabela", ["", ""], [["*/move Lorencia*", "Leva você ao mapa, com o mesmo nível e custo da tecla M."]], 2],
+  ["h", "Conversa"],
+  ["tabela", ["", ""], [["*/post Olá!*", "Fala com todos os jogadores do servidor."], ["*/world Olá!*", "Fala com quem está no Odin e no Thor."], ["*/language pt*", "Muda o idioma das mensagens até você sair."]], 2],
+  ["h", "Guilda"],
+  ["tabela", ["", ""], [["*/war Nome*", "Declara guerra a outra guilda."], ["*/battlesoccer Nome*", "Chama outra guilda para uma partida de futebol."]], 2]]}
+]},
+{"grupo": "Personagem", "categorias": [
+ {"nome": "Classes", "item": "7-1", "abas": [
+  {"nome": "Cavaleiro Negro", "detalhe": "livre", "blocos": [
+   ["titulo", "Cavaleiro Negro", "Guerreiro de combate corpo a corpo. Começa em Lorencia."],
+   ["itens", ["7-1", "8-1", "9-1", "10-1", "11-1", "0-16"], "Set do Dragão e Espada da Destruição"],
+   ["h", "Evolução"], ["etapas", [["Cavaleiro Negro", "ao criar"], ["Cavaleiro da Lâmina", "nível 150"], ["Mestre da Lâmina", "nível 400"]]],
+   ["h", "Atributos ao criar"], ["numeros", [["Força", 28], ["Agilidade", 20], ["Vitalidade", 25], ["Energia", 10]]], ["p", "Ganha 5 pontos por nível. Usa espadas, machados, maças e lanças."],
+   ["h", "Sets, com o nível do monstro que já deixa a peça"], ["sets", 4],
+   ["h", "Combo"], ["p", "Só ele tem. No nível 220, a missão da Pedra Negra, com o Marlon, libera o combo de três habilidades."]]},
+  {"nome": "Mago Negro", "detalhe": "livre", "blocos": [
+   ["titulo", "Mago Negro", "Magia à distância e em área. Começa em Lorencia."],
+   ["itens", ["7-3", "8-3", "9-3", "10-3", "11-3", "5-5"], "Set Lendário e Cajado Lendário"],
+   ["h", "Evolução"], ["etapas", [["Mago Negro", "ao criar"], ["Mestre das Almas", "nível 150"], ["Grão-Mestre", "nível 400"]]],
+   ["h", "Atributos ao criar"], ["numeros", [["Força", 18], ["Agilidade", 18], ["Vitalidade", 15], ["Energia", 30]]], ["p", "Ganha 5 pontos por nível. Usa cajados e escudos."],
+   ["h", "Sets, com o nível do monstro que já deixa a peça"], ["sets", 0],
+   ["h", "Magias"], ["p", "Aprende com pergaminhos. O Pasi, em Lorencia, e a Izabel, em Devias, vendem os primeiros; os outros caem de monstros."]]},
+  {"nome": "Elfa", "detalhe": "livre", "blocos": [
+   ["titulo", "Elfa", "Arqueira que cura e fortalece o grupo. Começa em Noria."],
+   ["itens", ["7-14", "8-14", "9-14", "10-14", "11-14", "4-5"], "Set do Guardião e Arco de Prata"],
+   ["h", "Evolução"], ["etapas", [["Elfa", "ao criar"], ["Elfa Musa", "nível 150"], ["Alta Elfa", "nível 400"]]],
+   ["h", "Atributos ao criar"], ["numeros", [["Força", 22], ["Agilidade", 25], ["Vitalidade", 20], ["Energia", 15]]], ["p", "Ganha 5 pontos por nível. Usa arcos e bestas, que gastam flechas e setas."],
+   ["h", "Sets, com o nível do monstro que já deixa a peça"], ["sets", 8],
+   ["h", "Dois caminhos"], ["p", "Com Agilidade ela ataca de longe. Com Energia, cura e aumenta o ataque e a defesa dos amigos. Também invoca monstros para ajudar."]]},
+  {"nome": "Invocadora", "detalhe": "livre", "blocos": [
+   ["titulo", "Invocadora", "Maldições que enfraquecem o inimigo. Começa em Elvenland."],
+   ["itens", ["7-41", "8-41", "9-41", "10-41", "11-41", "5-17"], "Set Antigo e Bastão Antigo"],
+   ["h", "Evolução"], ["etapas", [["Invocadora", "ao criar"], ["Invocadora Sangrenta", "nível 150"], ["Mestra das Dimensões", "nível 400"]]],
+   ["h", "Atributos ao criar"], ["numeros", [["Força", 21], ["Agilidade", 21], ["Vitalidade", 18], ["Energia", 23]]], ["p", "Ganha 5 pontos por nível. Usa bastões e livros de maldição."],
+   ["h", "Sets, com o nível do monstro que já deixa a peça"], ["sets", 20],
+   ["h", "Magias"], ["p", "Tem Dreno de Vida, Corrente de Raios, Sono e Reflexão de Dano, entre outras. A Marce, em Elvenland, vende os primeiros pergaminhos."]]},
+  {"nome": "Lutador da Fúria", "detalhe": "150", "blocos": [
+   ["titulo", "Lutador da Fúria", "Luta com os punhos, em sequência. Começa em Lorencia."],
+   ["itens", ["7-60", "8-60", "9-60", "11-60", "0-33"], "Peças do segundo set dele e a luva do mesmo nível"],
+   ["h", "Evolução"], ["etapas", [["Lutador da Fúria", "ao criar"], ["Mestre do Punho", "nível 400"]]],
+   ["h", "Atributos ao criar"], ["numeros", [["Força", 32], ["Agilidade", 27], ["Vitalidade", 25], ["Energia", 20]]], ["p", "Ganha 7 pontos por nível. Usa luvas de combate no lugar das do set, e entra nos mapas com um terço a menos do nível pedido."],
+   ["h", "Sets, com o nível do monstro que já deixa a peça"], ["sets", 24],
+   ["h", "Como liberar"], ["p", "Tenha um personagem de nível 150 na conta, ou use a carta da loja (tecla X)."]]},
+  {"nome": "Gladiador Mágico", "detalhe": "220", "blocos": [
+   ["titulo", "Gladiador Mágico", "Mistura espada e magia. Começa em Lorencia."],
+   ["itens", ["8-15", "9-15", "10-15", "11-15", "0-14"], "Set do Corvo da Tempestade e Espada do Relâmpago"],
+   ["h", "Evolução"], ["etapas", [["Gladiador Mágico", "ao criar"], ["Mestre do Duelo", "nível 400"]]],
+   ["h", "Atributos ao criar"], ["numeros", [["Força", 26], ["Agilidade", 26], ["Vitalidade", 26], ["Energia", 26]]], ["p", "Ganha 7 pontos por nível. Não usa elmo e entra nos mapas com um terço a menos do nível pedido."],
+   ["h", "Sets, com o nível do monstro que já deixa a peça"], ["sets", 12],
+   ["h", "Como liberar"], ["p", "Tenha um personagem de nível 220 na conta."]]},
+  {"nome": "Lorde das Trevas", "detalhe": "250", "blocos": [
+   ["titulo", "Lorde das Trevas", "Comanda cavalo e corvo de guerra. Começa em Lorencia."],
+   ["itens", ["7-26", "8-26", "9-26", "10-26", "11-26", "2-10"], "Set Adamantino e Grande Cetro"],
+   ["h", "Evolução"], ["etapas", [["Lorde das Trevas", "ao criar"], ["Lorde Imperador", "nível 400"]]],
+   ["h", "Atributos ao criar"], ["numeros", [["Força", 26], ["Agilid.", 20], ["Vital.", 20], ["Energia", 15], ["Comando", 25]]], ["p", "Ganha 7 pontos por nível. Usa cetros e entra nos mapas com um terço a menos do nível pedido."],
+   ["h", "Sets, com o nível do monstro que já deixa a peça"], ["sets", 16],
+   ["h", "Como liberar"], ["p", "Tenha um personagem de nível 250 na conta."]]}
+ ]},
+ {"nome": "Evolução", "item": "14-65", "abas": [
+  {"nome": "Segunda classe", "detalhe": "150", "blocos": [
+   ["titulo", "Segunda classe", "A partir do nível 150, com a Sevina, em Devias (183, 32)."],
+   ["passos", [
+    "Aceite a primeira missão da Sevina. Custa *1 milhão de Zen*.",
+    "Consiga o *Pergaminho do Imperador*. Cai de monstros do nível *45 ao 60*, como os de Lost Tower.",
+    "Entregue o pergaminho e ganhe 10 pontos.",
+    "Aceite a segunda missão. Custa *2 milhões de Zen*.",
+    "Consiga o item da sua classe, na tabela abaixo. Cai de monstros do nível *62 ao 76*, como os de Atlans e Tarkan.",
+    "Entregue à Sevina. Você muda de classe e ganha mais 10 pontos."]],
+   ["tabela", ["", "Sua classe", "Vira", "Item"], [["<i 14-24>", "Cavaleiro Negro", "Cavaleiro da Lâmina", "Espada Quebrada"], ["<i 14-26>", "Mago Negro", "Mestre das Almas", "Fragmento da Alma do Mago"], ["<i 14-25>", "Elfa", "Elfa Musa", "Lágrima do Elfo"], ["<i 14-68>", "Invocadora", "Invocadora Sangrenta", "Olho Abissal"]]],
+   ["aviso", "14-53", "Gladiador, Lorde e Lutador pulam esta etapa."]]},
+  {"nome": "Herói e combo", "detalhe": "220", "blocos": [
+   ["titulo", "Herói e combo", "A partir do nível 220, com o Marlon. Só para quem já tem a segunda classe."],
+   ["h", "Missão do herói"],
+   ["passos", [
+    "Ache o Marlon. Ele muda de lugar entre Lorencia (136, 88), Devias (197, 48), Noria (169, 88) e Atlans (17, 35).",
+    "Aceite a missão. Custa *3 milhões de Zen*.",
+    "Consiga o *Anel da Honra*. Cai de monstros do nível *72 ao 108*.",
+    "Entregue. Você passa a ganhar *mais 1 ponto por nível*, inclusive pelos níveis que já passaram do 220."]],
+   ["h", "Combo do Cavaleiro da Lâmina"],
+   ["passos", [
+    "Depois da missão do herói, aceite a da *Pedra Negra*. Custa *2 milhões de Zen*.",
+    "Consiga a pedra. Cai de monstros do nível *78 ao 108*.",
+    "Entregue ao Marlon para liberar o combo."]],
+   ["aviso", "14-24", "Combo: um golpe da arma e depois duas habilidades diferentes, em sequência rápida."]]},
+  {"nome": "Terceira classe", "detalhe": "380", "blocos": [
+   ["titulo", "Terceira classe", "Três missões com o Devin, em Devias (181, 35) ou Crywolf."],
+   ["passos", [
+    "*Nível 380, 5 milhões de Zen.* Traga um item de cada um dos três monstros abaixo. Rende 20 pontos.",
+    "*Nível 400, 7 milhões de Zen.* Em Barracks of Balgass, derrote 20 Balram, 20 Espíritos da Morte e 20 Soram. A entrada é com o Lobisomem Besteiro, em Crywolf (62, 239). Rende 10 pontos.",
+    "*Nível 400, 10 milhões de Zen.* Em Balgass Refuge, derrote o Elfo Negro. A entrada é com o Porteiro, dentro de Barracks of Balgass. Você muda de classe e ganha 30 pontos."]],
+   ["tabela", ["", "Item da primeira missão", "Quem deixa", ">Chance"], [["<i 14-66>", "Chifre do Maine do Inferno", "Maine do Inferno, em Aida", "4%"], ["<i 14-65>", "Chama do Cavaleiro do Raio", "Cavaleiro do Raio da Morte, em Tarkan", "3%"], ["<i 14-67>", "Pena de Fênix Negra", "Fênix Negra, em Icarus", "5%"]]],
+   ["tabela", ["Sua classe", "Vira"], [["Cavaleiro da Lâmina", "Mestre da Lâmina"], ["Mestre das Almas", "Grão-Mestre"], ["Elfa Musa", "Alta Elfa"], ["Invocadora Sangrenta", "Mestra das Dimensões"], ["Gladiador Mágico", "Mestre do Duelo"], ["Lorde das Trevas", "Lorde Imperador"], ["Lutador da Fúria", "Mestre do Punho"]], 0.8]]},
+  {"nome": "Nível master", "detalhe": "400", "blocos": [
+   ["titulo", "Nível master", "Depois do nível 400, com a terceira classe."],
+   ["passos", [
+    "Com a terceira classe e o nível 400, a experiência passa a contar para o *nível master*, que vai até *200*.",
+    "Só dão experiência de master os monstros do nível *95 para cima*.",
+    "Cada nível master rende *1 ponto* para a árvore de mestre, na tecla *A*.",
+    "Passe o mouse em cada talento da árvore para ver o que ele faz."]],
+   ["h", "Onde caçar"],
+   ["tabela", ["Mapa", ">Nível para entrar", "Monstros"], [["Arena, no fundo", "50", "96 ao 148"], ["Kanturu Relics", "230", "a partir do 95"], ["LaCleon", "280", "a partir do 95"], ["Swamp of Calmness", "400", "a partir do 95"]]]]}
+ ]},
+ {"nome": "Reset e pontos", "item": "13-14", "blocos": [
+  ["titulo", "Reset e pontos", "Volte ao nível 10 mais forte do que antes, até 500 vezes."],
+  ["passos", [
+   "Chegue ao nível *400*.",
+   "Junte o Zen: *1 milhão* vezes o número do reset. O décimo, por exemplo, custa 10 milhões.",
+   "Fale com o Leo, em Lorencia (130, 126), e confirme. O comando /reset faz o mesmo em qualquer lugar, sem perguntar.",
+   "Você volta ao nível 10, com os atributos do começo e *todos os pontos dos resets* para distribuir de novo."]],
+  ["h", "Pontos que cada reset soma"],
+  ["tabela", ["Reset", ">Pontos por reset", ">Total no fim da faixa"], [["1 a 100", "200", "20.000"], ["101 a 200", "250", "45.000"], ["201 a 300", "300", "75.000"], ["301 a 400", "400", "115.000"], ["401 a 500", "470", "162.000"]]],
+  ["h", "Bom saber"],
+  ["p", "Cada atributo vai até *32.767*. A classe, os itens e as habilidades continuam com você."],
+  ["p", "Colocou pontos no lugar errado? O /resetstats devolve todos por 1 milhão de Zen. As frutas somam mais um pouco: veja em Combinações."],
+  ["aviso", "14-53", "O /resetinfo mostra quanto custa e quanto rende o seu próximo reset."]]}
+]},
+{"grupo": "Mundo", "categorias": [
+ {"nome": "Mapas", "item": "14-28", "abas": [
+  {"nome": "Lorencia", "detalhe": 10, "blocos": [["titulo", "Lorencia", "A cidade principal. Spots nas quatro saídas."], ["mapa", 0], ["h", "Spots"], ["spots_em_duas", 0, 1, 12]]},
+  {"nome": "Noria", "detalhe": 10, "blocos": [["titulo", "Noria", "A terra das elfas e do Goblin do Caos."], ["mapa", 3], ["h", "Spots"], ["spots", 3]]},
+  {"nome": "Elvenland", "detalhe": 10, "blocos": [["titulo", "Elvenland", "Onde começa a Invocadora."], ["mapa", 51], ["h", "Spots"], ["spots", 51]]},
+  {"nome": "Devias", "detalhe": 20, "blocos": [["titulo", "Devias", "A cidade de gelo, com a Sevina e o Devin."], ["mapa", 2], ["h", "Spots"], ["spots", 2]]},
+  {"nome": "Dungeon", "detalhe": 30, "blocos": [["titulo", "Dungeon", "Labirinto de três andares embaixo de Lorencia."], ["mapa", 1], ["h", "Spots"], ["spots", 1]]},
+  {"nome": "Vulcanus", "detalhe": 30, "blocos": [["titulo", "Vulcanus", "Território de batalha dos Gens."], ["mapa", 63], ["h", "Spots"], ["spots", 63]]},
+  {"nome": "Arena, dentro", "detalhe": 50, "blocos": [["titulo", "Arena, dentro dos cercados", "Spots de 15 monstros. Quem morre renasce no mesmo lugar."], ["mapa", 6], ["h", "Spots 1 a 14"], ["spots_em_duas", 6, 1, 14]]},
+  {"nome": "Arena, fora", "detalhe": 50, "blocos": [["titulo", "Arena, fora dos cercados", "Spots de 8 monstros. O mapa está em *Arena, dentro*."], ["h", "Spots 15 a 38"], ["spots_em_duas", 6, 15, 38]]},
+  {"nome": "Lost Tower", "detalhe": 50, "blocos": [["titulo", "Lost Tower", "Torre de sete andares. O preço muda com o andar."], ["mapa", 4], ["h", "Spots"], ["spots", 4]]},
+  {"nome": "Atlans", "detalhe": 70, "blocos": [["titulo", "Atlans", "Mapa embaixo d'água, em três partes."], ["mapa", 7], ["h", "Spots"], ["spots", 7]]},
+  {"nome": "Tarkan", "detalhe": 140, "blocos": [["titulo", "Tarkan", "Deserto com monstros de muita vida."], ["mapa", 8], ["h", "Spots"], ["spots", 8]]},
+  {"nome": "Aida", "detalhe": 150, "blocos": [["titulo", "Aida", "Floresta sombria, com o Maine do Inferno."], ["mapa", 33], ["h", "Spots"], ["spots", 33]]},
+  {"nome": "Kanturu Ruins", "detalhe": 160, "blocos": [["titulo", "Kanturu Ruins", "Aqui cai a Pedra Preciosa, que vira Joia da Harmonia."], ["mapa", 37], ["h", "Spots"], ["spots", 37]]},
+  {"nome": "Icarus", "detalhe": 170, "blocos": [["titulo", "Icarus", "Só entra quem voa. Aqui cai a Pena de Loch."], ["mapa", 10, "Use asas, Dinorant, Cavalo Negro ou Fenrir."], ["h", "Spots"], ["spots", 10]]},
+  {"nome": "Karutan 1", "detalhe": 170, "blocos": [["titulo", "Karutan 1", "Terra desértica, com vila e mercadores."], ["mapa", 80], ["h", "Spots"], ["spots", 80]]},
+  {"nome": "Karutan 2", "detalhe": 170, "blocos": [["titulo", "Karutan 2", "A parte mais forte de Karutan."], ["mapa", 81], ["h", "Spots"], ["spots", 81]]},
+  {"nome": "Crywolf", "detalhe": 190, "blocos": [["titulo", "Crywolf", "A fortaleza da batalha contra Balgass."], ["mapa", 34], ["h", "Spots"], ["spots", 34]]},
+  {"nome": "Kanturu Relics", "detalhe": 230, "blocos": [["titulo", "Kanturu Relics", "Caminho para a Torre de Kanturu."], ["mapa", 38], ["h", "Spots"], ["spots", 38]]},
+  {"nome": "LaCleon", "detalhe": 280, "blocos": [["titulo", "LaCleon", "Terra congelada, também chamada de Raklion."], ["mapa", 57], ["h", "Spots"], ["spots", 57]]},
+  {"nome": "Swamp of Calm.", "detalhe": 400, "blocos": [["titulo", "Swamp of Calmness", "Pântano para quem já está no nível 400."], ["mapa", 56], ["h", "Spots"], ["spots", 56]]}
+ ]},
+ {"nome": "Monstros", "item": "14-17", "abas": [
+  {"nome": "Nível 1 a 14", "blocos": [["titulo", "Monstros do nível 1 ao 14", "Onde cada um aparece e quais joias pode deixar."], ["monstros", 1, 14]]},
+  {"nome": "Nível 15 a 29", "blocos": [["titulo", "Monstros do nível 15 ao 29", "Onde cada um aparece e quais joias pode deixar."], ["monstros", 15, 29]]},
+  {"nome": "Nível 30 a 49", "blocos": [["titulo", "Monstros do nível 30 ao 49", "Onde cada um aparece e quais joias pode deixar."], ["monstros", 30, 49]]},
+  {"nome": "Nível 50 a 69", "blocos": [["titulo", "Monstros do nível 50 ao 69", "Onde cada um aparece e quais joias pode deixar."], ["monstros", 50, 69]]},
+  {"nome": "Nível 70 a 79", "blocos": [["titulo", "Monstros do nível 70 ao 79", "Onde cada um aparece e quais joias pode deixar."], ["monstros", 70, 79]]},
+  {"nome": "Nível 80 a 89", "blocos": [["titulo", "Monstros do nível 80 ao 89", "Todos podem deixar as cinco joias: Caos, Bênção, Alma, Vida e Criação."], ["monstros", 80, 89]]},
+  {"nome": "Nível 90 a 94", "blocos": [["titulo", "Monstros do nível 90 ao 94", "Todos podem deixar as cinco joias: Caos, Bênção, Alma, Vida e Criação."], ["monstros", 90, 94]]},
+  {"nome": "Nível 95 a 99", "blocos": [["titulo", "Monstros do nível 95 ao 99", "Todos podem deixar as cinco joias: Caos, Bênção, Alma, Vida e Criação."], ["monstros", 95, 99]]},
+  {"nome": "Nível 100 a 104", "blocos": [["titulo", "Monstros do nível 100 ao 104", "Todos podem deixar as cinco joias: Caos, Bênção, Alma, Vida e Criação."], ["monstros", 100, 104]]},
+  {"nome": "Nível 105 a 109", "blocos": [["titulo", "Monstros do nível 105 ao 109", "Todos podem deixar as cinco joias: Caos, Bênção, Alma, Vida e Criação."], ["monstros", 105, 109]]},
+  {"nome": "Nível 110 a 119", "blocos": [["titulo", "Monstros do nível 110 ao 119", "Todos podem deixar as cinco joias: Caos, Bênção, Alma, Vida e Criação."], ["monstros", 110, 119]]},
+  {"nome": "Nível 120 a 124", "blocos": [["titulo", "Monstros do nível 120 ao 124", "Todos podem deixar as cinco joias: Caos, Bênção, Alma, Vida e Criação."], ["monstros", 120, 124]]},
+  {"nome": "Nível 125 a 129", "blocos": [["titulo", "Monstros do nível 125 ao 129", "Todos podem deixar as cinco joias: Caos, Bênção, Alma, Vida e Criação."], ["monstros", 125, 129]]},
+  {"nome": "Nível 130 a 150", "blocos": [["titulo", "Monstros do nível 130 ao 150", "Todos podem deixar as cinco joias: Caos, Bênção, Alma, Vida e Criação."], ["monstros", 130, 150]]}
+ ]},
+ {"nome": "Eventos", "item": "14-19", "abas": [
+  {"nome": "Devil Square", "blocos": [
+   ["titulo", "Devil Square", "Arena de ondas de monstros. Até 10 jogadores e 20 minutos."],
+   ["passos", ["Fale com o Charon, em Noria (171, 105), com o *Convite do Diabo* do seu nível. A entrada fica aberta por 5 minutos.", "Derrote o máximo de monstros. Cada um vale pontos.", "No fim, todos ganham experiência e Zen. Quem fez mais pontos leva mais."]],
+   ["tabela", ["Arena", ">Seu nível", ">Gladiador, Lorde e Lutador", ">Convite"], [["Devil Square 1", "15 a 130", "10 a 110", "+1"], ["Devil Square 2", "131 a 180", "111 a 160", "+2"], ["Devil Square 3", "181 a 230", "161 a 210", "+3"], ["Devil Square 4", "231 a 280", "211 a 260", "+4"], ["Devil Square 5", "281 a 330", "261 a 310", "+5"], ["Devil Square 6", "331 a 400", "311 a 400", "+6"], ["Devil Square 7", "nível master", "nível master", "+7"]], 2],
+   ["aviso", "14-19", "Horários na *tecla H*. Quem está com PK não entra."]]},
+  {"nome": "Blood Castle", "blocos": [
+   ["titulo", "Blood Castle", "Arena em grupo. Até 10 jogadores e 20 minutos de batalha."],
+   ["passos", ["Fale com o Mensageiro do Arcanjo, em Devias (217, 20), com a *Capa da Invisibilidade* do seu nível. A entrada fica aberta por 5 minutos.", "Derrote os monstros da ponte e quebre o *Portão do Castelo*.", "Derrote os servos de Kundun, derrube a *Estátua de Cristal* e pegue a arma do Arcanjo.", "Devolva a arma ao *Arcanjo*. O prêmio é experiência, Zen e um item."]],
+   ["tabela", ["Castelo", ">Seu nível", ">Gladiador, Lorde e Lutador", ">Capa"], [["Blood Castle 1", "15 a 80", "10 a 60", "+1"], ["Blood Castle 2", "81 a 130", "61 a 110", "+2"], ["Blood Castle 3", "131 a 180", "111 a 160", "+3"], ["Blood Castle 4", "181 a 230", "161 a 210", "+4"], ["Blood Castle 5", "231 a 280", "211 a 260", "+5"], ["Blood Castle 6", "281 a 330", "261 a 310", "+6"], ["Blood Castle 7", "331 a 400", "311 a 400", "+7"], ["Blood Castle 8", "nível master", "nível master", "+8"]], 2],
+   ["aviso", "14-19", "Horários na *tecla H*. Quem está com PK não entra."]]},
+  {"nome": "Chaos Castle", "blocos": [
+   ["titulo", "Chaos Castle", "Todos contra todos. Até 70 participantes e 10 minutos."],
+   ["passos", ["Na hora do evento, clique com o botão direito na *Armadura do Guarda*. A Amy vende.", "Todos ficam com a mesma aparência. Derrube os outros e os monstros.", "O chão vai caindo pelas bordas: fique no meio.", "O último de pé ganha. São *90% de chance de uma joia*."]],
+   ["tabela", ["Castelo", ">Seu nível", ">Gladiador, Lorde e Lutador", ">Zen"], [["Chaos Castle 1", "15 a 49", "15 a 29", "25.000"], ["Chaos Castle 2", "50 a 119", "30 a 99", "80.000"], ["Chaos Castle 3", "120 a 179", "100 a 159", "150.000"], ["Chaos Castle 4", "180 a 239", "160 a 219", "250.000"], ["Chaos Castle 5", "240 a 299", "220 a 279", "400.000"], ["Chaos Castle 6", "300 a 400", "280 a 400", "650.000"], ["Chaos Castle 7", "nível master", "nível master", "1.000.000"]], 2],
+   ["aviso", "14-19", "Horários na *tecla H*. Quem está com PK não entra."]]},
+  {"nome": "Torre de Kanturu", "blocos": [
+   ["titulo", "Torre de Kanturu", "Batalha em grupo contra Maya e o Pesadelo. Até 15 jogadores."],
+   ["passos", ["Tenha nível *350* e o *Pingente da Pedra da Lua* equipado. Ele cai em Kanturu Ruins e Kanturu Relics.", "Entre pela Máquina do Portal, em Kanturu Relics (141, 191), enquanto o evento estiver aberto.", "Derrote os monstros, as duas mãos de Maya e, por fim, o Pesadelo.", "Com a vitória, a torre abre. Lá dentro fica a *Elphis*, que transforma a Pedra Preciosa em Joia da Harmonia."]],
+   ["h", "O que você precisa"], ["tabela", ["", "Item", "Onde conseguir"], [["<i 13-38>", "Pingente da Pedra da Lua", "Monstros de Kanturu, 1 em cada 1.000 mortes"], ["<i 14-41>", "Pedra Preciosa", "Monstros de Kanturu, 1 em cada 500 mortes"]]],
+   ["aviso", "14-19", "Os horários de hoje estão na *tecla H*."]]},
+  {"nome": "Kalima", "blocos": [
+   ["titulo", "Kalima", "O templo de Kundun. Não tem horário: abre com um mapa."],
+   ["passos", ["Junte *5 Símbolos de Kundun* do mesmo nível, um em cima do outro. Eles viram um *Mapa Perdido*.", "Jogue o mapa no chão, fora da cidade, e entre no portal que aparece.", "Atravesse o templo até a *Ilusão de Kundun*, no fim."]],
+   ["h", "Qual símbolo cai de quem"],
+   ["tabela", ["Símbolo e mapa", ">Nível do monstro", "Vai para"], [["+1", "25 a 46", "Kalima 1"], ["+2", "47 a 65", "Kalima 2"], ["+3", "66 a 77", "Kalima 3"], ["+4", "78 a 84", "Kalima 4"], ["+5", "85 a 91", "Kalima 5"], ["+6", "92 a 107", "Kalima 6"], ["+7", "108 para cima", "Kalima 7"]], 2],
+   ["aviso", "14-29", "O símbolo cai em 3 de cada 1.000 mortes."]]},
+  {"nome": "Doppelganger", "blocos": [
+   ["titulo", "Doppelganger", "Defenda o portal. Até 5 jogadores e 10 minutos. Não tem horário."],
+   ["passos", ["Junte *5 Sinais das Dimensões*, um em cima do outro. Eles viram um *Espelho das Dimensões*.", "Leve o espelho ao Lugard, em Devias (233, 66) ou Elvenland (49, 216).", "Não deixe os monstros chegarem ao outro lado do mapa.", "Abra os baús que aparecem no caminho e no fim."]],
+   ["h", "O que vem nos baús"], ["p", "Quase sempre uma joia: Caos, Bênção, Alma, Vida ou Criação. Às vezes vem uma *Pena de Loch* (8%) ou um *Brasão do Monarca* (2%)."],
+   ["itens", ["12-15", "14-13", "14-14", "14-16", "14-22", "13-14"]],
+   ["aviso", "14-110", "O Sinal das Dimensões cai de monstros do nível 32 para cima: 1 em cada 1.000 mortes."]]},
+  {"nome": "Imperial Guardian", "blocos": [
+   ["titulo", "Imperial Guardian", "Fortaleza em grupo. Até 5 jogadores, nível 150 para cima."],
+   ["passos", ["Junte *5 Pedaços de Papel Suspeito*, um em cima do outro. Eles viram uma *Ordem de Gaion*.", "Com o grupo formado, leve a ordem ao Jerinteu, em Devias (229, 221).", "Vença cada zona em até 10 minutos e siga para a próxima.", "No domingo a entrada é outra: o *Secromicon completo*, feito com seis fragmentos no Goblin do Caos."]],
+   ["h", "Um castelo por dia"], ["p", "Cada dia da semana tem monstros e chefe diferentes. Não tem horário: dá para entrar o dia todo."],
+   ["aviso", "14-101", "O Pedaço de Papel cai de monstros do nível 32 para cima: 1 em cada 1.000 mortes."]]},
+  {"nome": "Invasão Dourada", "blocos": [
+   ["titulo", "Invasão Dourada", "Monstros dourados nos mapas por 30 minutos."],
+   ["tabela", ["Monstro", "Mapa", ">Quantos", "O que deixa"], [["Dragão Budge Dourado", "Lorencia", "20", "Caixa da Sorte"], ["Goblin Dourado", "Noria", "20", "Caixa de Kundun +1"], ["Titã Dourado", "Devias", "10", "Caixa de Kundun +2"], ["Dragão Dourado", "Lorencia, Noria ou Devias", "10", "Caixa de Kundun +3"], ["Rei Lagarto Dourado", "Atlans", "10", "Caixa de Kundun +4"], ["Tantallos Dourado", "Tarkan", "10", "Caixa de Kundun +5"]]],
+   ["p", "Também aparecem o Soldado Dourado, em Devias, o Vepar Dourado, em Atlans, e a Roda Dourada, em Tarkan. Eles não deixam caixa."],
+   ["p", "Veja em *Caixas* o que pode vir em cada uma."],
+   ["aviso", "14-19", "O jogo avisa quando começa. Horários na *tecla H*."]]},
+  {"nome": "Dragão Vermelho", "blocos": [
+   ["titulo", "Dragão Vermelho", "Cinco dragões atacam uma cidade por 30 minutos."],
+   ["passos", ["O aviso diz qual é o mapa: Lorencia, Noria ou Devias.", "Procure os dragões fora da cidade. Eles voam pelo mapa inteiro.", "Cada um deixa *sempre uma joia*: Caos, Bênção ou Alma."]],
+   ["itens", ["12-15", "14-13", "14-14"]],
+   ["aviso", "14-19", "O jogo avisa quando começa. Horários na *tecla H*."]]},
+  {"nome": "Mago Branco", "blocos": [
+   ["titulo", "Mago Branco", "Um mago e a tropa de ogros invadem um mapa por 30 minutos."],
+   ["passos", ["O aviso diz qual é o mapa: Lorencia, Noria ou Devias.", "O *Mago Branco* deixa sempre uma Joia da Bênção.", "Os ogros soldados e arqueiros deixam o *Anel do Mago* em 8 de cada 10 mortes."]],
+   ["itens", ["14-13"]],
+   ["aviso", "14-19", "O jogo avisa quando começa. Horários na *tecla H*."]]},
+  {"nome": "Crywolf", "blocos": [
+   ["titulo", "Crywolf", "Quarta e sábado, só no Odin."],
+   ["passos", ["Vá para Crywolf quando os avisos começarem. A batalha vem depois deles.", "As elfas fazem o contrato nos *altares* para proteger a estátua do lobo.", "Os outros defendem a fortaleza do exército de *Balgass*.", "A cidade vence se a estátua resistir até o fim."]],
+   ["aviso", "14-19", "O horário de hoje está na *tecla H*."]]},
+  {"nome": "Hora Feliz", "blocos": [
+   ["titulo", "Hora Feliz", "Uma hora com mais experiência, quatro vezes por dia."],
+   ["p", "Enquanto ela dura, a experiência vale *1,5 vez* em todos os mapas, para todo mundo. Não precisa fazer nada para entrar."],
+   ["aviso", "14-19", "Os horários de hoje estão na *tecla H*."]]}
+ ]},
+ {"nome": "NPCs e lojas", "item": "14-3", "abas": [
+  {"nome": "Lorencia", "blocos": [["titulo", "NPCs de Lorencia", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Leo", "130, 126", "Reset"], ["Amy", "127, 86", "Poções, flechas e Armadura do Guarda"], ["Hanzo", "116, 141", "Armas, escudos e conserto"], ["Alex", "62, 130", "Armas pesadas e lanças"], ["Pasi", "118, 113", "Pergaminhos, cajados e sets de Mago"], ["Harold e Martin", "variam", "Sets de Cavaleiro. Os dois andam pelo mapa"], ["Lumen", "123, 135", "Itens para fazer ingressos de evento"], ["Baz", "146, 110", "Baú"], ["Treinador de Mascotes", "122, 110", "Conserta, revive e faz os pets do Lorde"], ["Arqueiro Dourado", "175, 120", "Troca de Renas"], ["Marlon", "136, 88", "Missões do nível 220. Muda de cidade"], ["Gens Duprian", "141, 143", "Entrada no Gens Duprian"]]]]},
+  {"nome": "Devias", "blocos": [["titulo", "NPCs de Devias", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Sevina", "183, 32", "Segunda classe"], ["Devin", "181, 35", "Terceira classe"], ["Mensageiro do Arcanjo", "217, 20", "Entrada do Blood Castle"], ["Lugard", "233, 66", "Entrada do Doppelganger"], ["Jerinteu", "229, 221", "Entrada do Imperial Guardian"], ["Izabel", "225, 41", "Poções e equipamento de Mago"], ["Zienna", "186, 47", "Armas fortes e set do Dragão"], ["Caren", "226, 25", "Itens para fazer ingressos de evento"], ["Lahap", "193, 13", "Junta e separa pacotes de joias"], ["Mestre da Guilda", "215, 45", "Criação de guilda"], ["Baz", "218, 63", "Baú"], ["Marlon", "197, 48", "Missões do nível 220. Muda de cidade"]]]]},
+  {"nome": "Noria", "blocos": [["titulo", "NPCs de Noria", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Goblin do Caos", "180, 103", "Combinações"], ["Charon", "171, 105", "Entrada da Devil Square"], ["Amy", "169, 109", "Poções, flechas e Armadura do Guarda"], ["Lala", "173, 125", "Poções e orbes de Elfa"], ["Eo", "195, 124", "Arcos, bestas e sets de Elfa"], ["Baz", "172, 96", "Baú"], ["Gens Vanert", "187, 125", "Entrada no Gens Vanert"], ["Marlon", "169, 88", "Missões do nível 220. Muda de cidade"]]]]},
+  {"nome": "Elvenland", "blocos": [["titulo", "NPCs de Elvenland", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Silvia", "44, 229", "Poções e flechas"], ["Rhea", "29, 237", "Bastões e sets de Invocadora"], ["Marce", "37, 218", "Pergaminhos de Invocadora"], ["Lugard", "49, 216", "Entrada do Doppelganger"], ["Lahap", "37, 242", "Junta e separa pacotes de joias"], ["Baz", "51, 229", "Baú"], ["Mestre das Sementes", "45, 243", "Sementes dos itens com encaixe"], ["Pesquisador de Sementes", "49, 243", "Coloca e tira esferas de encaixe"]]]]},
+  {"nome": "Outros mapas", "blocos": [["titulo", "NPCs dos outros mapas"], ["tabela", ["NPC", "Onde", "Para quê"], [["Amy", "Arena, Lost Tower, Atlans, Aida, Kanturu Relics e Vulcanus", "Poções"], ["Baz", "Arena, Lost Tower, Atlans, Crywolf e Karutan 1", "Baú"], ["Osbourne", "Aida (78, 13)", "Pedras de refino"], ["Jerridon", "Aida (86, 14)", "Tira a opção de Harmonia"], ["Elphis", "Torre de Kanturu", "Refina a Pedra Preciosa"], ["Hanzo", "Crywolf (145, 14)", "Armas, escudos, poções e conserto"], ["Devin", "Crywolf (228, 48)", "Terceira classe"], ["Lobisomem Besteiro", "Crywolf (62, 239)", "Entrada de Barracks of Balgass"], ["Treinador de Mascotes", "Crywolf (135, 47)", "Pets do Lorde das Trevas"], ["Bolo", "Karutan 1 (117, 126)", "Cetros, bestas e armas fortes"], ["Leina", "Karutan 1 (121, 102)", "Poções"]]]]}
+ ]},
+ {"nome": "Grupo e PvP", "item": "6-0", "blocos": [
+  ["titulo", "Grupo, guilda e PvP", "Jogar com outras pessoas, a favor ou contra."],
+  ["h", "Grupo"],
+  ["p", "Até *5 jogadores*. Clique em alguém com a tecla *D* e escolha Grupo. Cada pessoa por perto aumenta a experiência do grupo em 5%, dividida conforme o nível. O Zen que cai no chão é dividido em *partes iguais*."],
+  ["h", "Guilda"],
+  ["p", "Crie a sua com o Mestre da Guilda, em Devias (215, 45). Para entrar em uma, use a tecla *D* no mestre dela. A guilda conversa com *@* antes do texto e pode declarar guerra com */war*."],
+  ["h", "PvP e PK"],
+  ["p", "Odin e Thor permitem PvP. Segure *Ctrl* e clique para atacar outro jogador. Quem mata sem ser atacado vira *PK* e não entra na Devil Square, no Blood Castle e no Chaos Castle."],
+  ["p", "O PK passa com o tempo. O comando */pkclear* limpa na hora, por 10 milhões de Zen por morte. Defender-se, guerra de guildas e matar um PK não contam."],
+  ["h", "Gens"],
+  ["p", "No nível 50, escolha um lado: *Duprian*, em Lorencia, ou *Vanert*, em Noria. Em Vulcanus, os dois lados se enfrentam sem virar PK, e cada vitória rende contribuição. A tecla *B* mostra a sua posição."],
+  ["aviso", "6-0", "Nunca passe a sua senha. A equipe não pede."]]}
+]},
+{"grupo": "Itens", "categorias": [
+ {"nome": "Tipos de itens", "item": "0-19", "blocos": [
+  ["titulo", "Tipos de itens", "A cor do nome mostra o tipo. Um item pode juntar mais de um."],
+  ["tabela", ["", "Tipo", "O que tem", "Como conseguir"], [
+   ["<i 0-1>", "Comum", "Sem adicional. É o que mais cai: 30% das mortes deixam um item.", "Qualquer monstro"],
+   ["<i 0-3>", "<az>Com sorte</az>", "Soma 25% de chance na Joia da Alma e nas combinações de +10 a +15.", "Qualquer monstro"],
+   ["<i 0-5>", "<az>Com habilidade</az>", "A arma ou o escudo dá uma habilidade a quem usa.", "Qualquer monstro"],
+   ["<i 14-16>", "<az>Com adicional</az>", "Mais dano, defesa ou recuperação, de +4 a +16.", "Já cai assim, ou com a Joia da Vida"],
+   ["<i 8-1>", "<ve>Excelente</ve>", "Até 2 opções especiais. Anéis e pendentes vão até 3.", "Caixas de Kundun. Raro em monstros"],
+   ["<i 14-42>", "<am>Com Harmonia</am>", "Uma opção amarela a mais, colocada por você.", "Joia da Harmonia"],
+   ["<i 14-31>", "<ro>Com Guardião</ro>", "Uma opção roxa, em itens que aceitam o adicional 380.", "Combinação com o Goblin do Caos"],
+   ["<i 9-16>", "<an>Ancient</an>", "Peças de um conjunto que ficam mais fortes juntas.", "Em uma fase futura"],
+   ["<i 0-26>", "<ro>Com encaixe</ro>", "Recebe esferas com poderes à sua escolha.", "Na última fase"]], 3],
+  ["aviso", "14-53", "Os itens chegam por fases. O que é de uma fase futura ainda não cai no jogo."]]},
+ {"nome": "Joias", "item": "14-13", "blocos": [
+  ["titulo", "Joias", "Para que serve cada uma e onde ela aparece."],
+  ["tabela", ["", "Joia", "Para que serve", "Onde conseguir"], [
+   ["<i 14-13>", "Joia da Bênção", "Sobe o item um nível, até *+6*. Nunca falha.", "Monstros do nível 25 para cima"],
+   ["<i 14-14>", "Joia da Alma", "Sobe um nível, até *+9*. Chance de 50%, ou 75% com sorte. Se falhar, desce um nível; do +7 em diante, volta a +0.", "Monstros do nível 30 para cima"],
+   ["<i 12-15>", "Joia do Caos", "Entra em quase todas as combinações.", "Monstros do nível 12 para cima"],
+   ["<i 14-16>", "Joia da Vida", "Põe ou aumenta o adicional. Chance de 50%. Se falhar, *o adicional some*.", "Monstros do nível 72 para cima"],
+   ["<i 14-22>", "Joia da Criação", "Faz frutas, Cavalo Negro e Corvo Negro.", "Monstros do nível 72 para cima"],
+   ["<i 14-42>", "Joia da Harmonia", "Põe a opção amarela. Chance de 60%.", "Refino da Pedra Preciosa com a Elphis"],
+   ["<i 14-41>", "Pedra Preciosa", "Vira Joia da Harmonia no refino, com 80% de chance.", "Kanturu Ruins e Kanturu Relics"],
+   ["<i 14-31>", "Joia do Guardião", "Põe a opção roxa, junto com a Joia da Harmonia.", "Land of Trials, monstros do nível 75 para cima"]], 3],
+  ["p", "O Lahap, em Devias e Elvenland, junta joias iguais em pacotes de 10, 20 ou 30, para ocupar menos espaço."],
+  ["aviso", "14-53", "Do nível 72 para cima, uma em cada 200 mortes deixa uma joia, em média."]]},
+ {"nome": "Combinações", "item": "12-15", "abas": [
+  {"nome": "Itens +10 a +15", "blocos": [
+   ["titulo", "Itens +10 a +15", "Com o Goblin do Caos, em Noria (180, 103)."],
+   ["passos", ["Leve o item até *+9* com Joias da Bênção e da Alma.", "Fale com o Goblin do Caos e ponha o item e as joias da tabela na máquina.", "Confira a chance na tela e combine. Cada vez sobe um nível."]],
+   ["tabela", ["Até", ">Caos", ">Bênção", ">Alma", "Zen", ">Chance", ">Sorte", ">Exc."], [["+10", "1", "1", "1", "2 milhões", "60%", "*85%*", "50%"], ["+11", "1", "2", "2", "4 milhões", "60%", "*85%*", "50%"], ["+12", "1", "3", "3", "6 milhões", "55%", "*80%*", "45%"], ["+13", "1", "4", "4", "8 milhões", "55%", "*80%*", "45%"], ["+14", "1", "5", "5", "10 milhões", "50%", "*75%*", "40%"], ["+15", "1", "6", "6", "12 milhões", "50%", "*75%*", "40%"]]],
+   ["p", "*Sorte* e *Exc.* são a chance se o item tiver sorte ou for excelente. Caos, Bênção e Alma são as joias."],
+   ["aviso", "14-17", "Se falhar, você *perde o item* e as joias."]]},
+  {"nome": "Armas do Caos", "blocos": [
+   ["titulo", "Armas do Caos", "O primeiro passo para as asas. Com o Goblin do Caos."],
+   ["itens", ["2-6", "4-6", "5-7"], "Machado, Arco e Bastão do Caos. Vem um dos três, por sorteio."],
+   ["h", "O que precisa"],
+   ["tabela", ["", "Item", "Quanto"], [["<i 0-5>", "Itens +4 para cima, com adicional", "1 ou mais"], ["<i 12-15>", "Joia do Caos", "1 ou mais"], ["<i 14-13>", "Joias da Bênção e da Alma", "se quiser mais chance"]]],
+   ["p", "A chance depende do *valor dos itens* que você coloca: quanto mais caros, maior. A tela mostra antes de combinar. O custo é de 10.000 Zen por ponto de chance."],
+   ["aviso", "14-17", "Se falhar, as joias somem e os itens perdem níveis."]]},
+  {"nome": "Asas nível 1", "blocos": [
+   ["titulo", "Asas nível 1", "Com o Goblin do Caos. Vem uma das quatro, por sorteio."],
+   ["itens", ["12-0", "12-1", "12-2", "12-41"], "Asas da Elfa, do Paraíso, de Satã e da Maldição"],
+   ["h", "O que precisa"],
+   ["tabela", ["", "Item", "Quanto"], [["<i 2-6>", "Arma do Caos +4 para cima, com adicional", "1"], ["<i 12-15>", "Joia do Caos", "1 ou mais"], ["<i 0-5>", "Itens +4 para cima, com adicional", "se quiser mais chance"], ["<i 14-13>", "Joias da Bênção e da Alma", "se quiser mais chance"]]],
+   ["p", "A chance depende do valor do que você coloca. Uma Arma do Caos mais alta já ajuda bastante. O custo é de 10.000 Zen por ponto de chance."],
+   ["aviso", "14-17", "Se falhar, as joias somem e a arma perde níveis."]]},
+  {"nome": "Asas nível 2", "blocos": [
+   ["titulo", "Asas nível 2", "Com o Goblin do Caos. Vem uma das cinco, por sorteio."],
+   ["itens", ["12-3", "12-4", "12-5", "12-6", "12-42"], "Asas dos Espíritos, da Alma, do Dragão, da Escuridão e do Desespero"],
+   ["h", "O que precisa"],
+   ["tabela", ["", "Item", "Quanto"], [["<i 12-2>", "Asa de nível 1, de qualquer tipo", "1"], ["<i 13-14>", "Pena de Loch", "1"], ["<i 12-15>", "Joia do Caos", "1"], ["<i 8-1>", "Itens excelentes +4 para cima", "se quiser mais chance"]]],
+   ["p", "Custa *5 milhões de Zen*. A chance vai até *90%* e cresce com o valor da asa e dos excelentes. A asa pode nascer com sorte (20%) ou excelente (20%)."],
+   ["aviso", "14-17", "Se falhar, você *perde tudo*, inclusive a asa."]]},
+  {"nome": "Capas", "blocos": [
+   ["titulo", "Capas", "As asas do Lorde das Trevas e do Lutador da Fúria."],
+   ["itens", ["13-30", "12-49"], "Capa do Lorde e Capa do Lutador. Vem uma das duas, por sorteio."],
+   ["h", "O que precisa"],
+   ["tabela", ["", "Item", "Quanto"], [["<i 12-2>", "Asa de nível 1, de qualquer tipo", "1"], ["<i 13-14>", "Brasão do Monarca", "1"], ["<i 12-15>", "Joia do Caos", "1"], ["<i 8-1>", "Itens excelentes +4 para cima", "se quiser mais chance"]]],
+   ["p", "Custa *5 milhões de Zen*. A chance vai até *90%*. O Brasão do Monarca cai em Icarus, de monstros do nível 82 para cima, 1 em cada 1.000 mortes."],
+   ["aviso", "14-17", "Se falhar, você *perde tudo*, inclusive a asa."]]},
+  {"nome": "Ingressos", "blocos": [
+   ["titulo", "Ingressos de evento", "Os dois itens precisam ser do mesmo nível, mais 1 Joia do Caos."],
+   ["tabela", ["", "Ingresso", "Peças"], [["<i 14-19>", "Convite do Diabo", "Olho do Diabo e Chave do Diabo"], ["<i 13-18>", "Capa da Invisibilidade", "Pergaminho do Arcanjo e Osso de Sangue"]]],
+   ["h", "Que monstro deixa as peças de cada nível"],
+   ["tabela", ["Nível", "Convite do Diabo", "Capa da Invisibilidade"], [["+1", "2 ao 35", "<n>2 ao 31</n>"], ["+2", "36 ao 46", "<n>32 ao 44</n>"], ["+3", "47 ao 59", "<n>45 ao 56</n>"], ["+4", "60 ao 69", "<n>57 ao 67</n>"], ["+5", "70 ao 79", "<n>68 ao 75</n>"], ["+6", "80 ao 89", "<n>76 ao 83</n>"], ["+7", "90 para cima", "<n>84 ao 94</n>"], ["+8", "não tem", "<n>95 para cima</n>"]]],
+   ["p", "A chance de dar certo é de *80%*. Só os convites +5 ao +7 têm 70%."],
+   ["p", "O nível é o do monstro. Cada peça cai em 1 de cada 100 mortes. A Lumen, em Lorencia, e a Caren, em Devias, também vendem parte delas."],
+   ["aviso", "14-19", "Se falhar, você perde as peças e a joia."]]},
+  {"nome": "Frutas", "blocos": [
+   ["titulo", "Frutas", "Com o Goblin do Caos. Somam pontos direto no atributo."],
+   ["itens", ["13-15"]],
+   ["h", "O que precisa"],
+   ["tabela", ["", "Item", "Quanto"], [["<i 12-15>", "Joia do Caos", "1"], ["<i 14-22>", "Joia da Criação", "1"]]],
+   ["p", "Custa *3 milhões de Zen*, com *90%* de chance. A máquina faz a fruta de *Energia*."],
+   ["p", "Para usar, tire todo o equipamento e clique na fruta com o botão direito. Ela soma de 1 a 3 pontos. As dez primeiras sempre dão certo; depois a chance cai aos poucos, até 50%."]]},
+  {"nome": "Dinorant", "blocos": [
+   ["titulo", "Dinorant", "Montaria que voa, para entrar em Icarus sem asas."],
+   ["itens", ["13-3"], "Aumenta o dano em 15% e reduz em 10% o que você recebe. Nível 110."],
+   ["h", "O que precisa"],
+   ["tabela", ["", "Item", "Quanto"], [["<i 13-2>", "Chifre de Uniria, com a vida cheia", "10"], ["<i 12-15>", "Joia do Caos", "1"]]],
+   ["p", "Custa *500 mil Zen*, com *70%* de chance. Em 3 de cada 10 vezes ele vem com uma opção a mais."],
+   ["aviso", "14-17", "Se falhar, você perde os chifres e a joia."]]},
+  {"nome": "Pets do Lorde", "blocos": [
+   ["titulo", "Pets do Lorde", "Com o Treinador de Mascotes, em Lorencia (122, 110) ou Crywolf."],
+   ["itens", ["13-4", "13-5"], "Cavalo Negro e Corvo Negro. Os dois ganham níveis com você."],
+   ["h", "O que precisa"],
+   ["tabela", ["Pet", ">Bênção", ">Alma", ">Caos", ">Criação", "Zen", ">Chance"], [["Cavalo Negro", "5", "5", "1", "1", "5 milhões", "60%"], ["Corvo Negro", "2", "2", "1", "1", "1 milhão", "60%"]]],
+   ["h", "E o espírito de cada um"],
+   ["tabela", ["", "Espírito", "Cai de monstros"], [["<i 13-31>", "do Cavalo Negro", "do nível 102 para cima"], ["<i 13-31>", "do Corvo Negro", "do nível 96 para cima"]]],
+   ["aviso", "14-17", "O espírito cai em 1 de cada 1.000 mortes. Se falhar, você perde tudo."]]},
+  {"nome": "Harmonia", "blocos": [
+   ["titulo", "Harmonia", "A opção amarela, em armas e armaduras."],
+   ["passos", ["Consiga a *Pedra Preciosa* em Kanturu Ruins ou Kanturu Relics.", "Vença a Torre de Kanturu e leve a pedra à *Elphis*. O refino tem 80% de chance e é de graça.", "Use a *Joia da Harmonia* no item. São 60% de chance, e o item não se perde.", "Para aumentar a opção, use as *pedras de refino*. O Osbourne, em Aida (78, 13), faz com itens que você não quer mais."]],
+   ["itens", ["14-41", "14-42", "14-43", "14-44"], "Pedra Preciosa, Joia da Harmonia e as pedras de refino Inferior e Superior"],
+   ["p", "Não gostou da opção? O Jerridon, em Aida (86, 14), tira, e você tenta de novo."],
+   ["aviso", "14-42", "A pedra de refino Superior vem de itens excelentes."]]},
+  {"nome": "Guardião 380", "blocos": [
+   ["titulo", "Guardião 380", "A opção roxa, com o Goblin do Caos."],
+   ["h", "O que precisa"],
+   ["tabela", ["", "Item", "Quanto"], [["<i 14-31>", "Joia do Guardião", "1"], ["<i 14-42>", "Joia da Harmonia", "1"], ["<i 8-1>", "Item que aceita o adicional 380, com adicional", "1"]]],
+   ["p", "Custa *10 milhões de Zen*. A chance depende do nível do item:"],
+   ["tabela", ["Nível do item", ">Chance"], [["+4 a +6", "50%"], ["+7 a +9", "60%"], ["+10 a +15", "70%"]]],
+   ["aviso", "14-31", "Se falhar, você perde as joias, mas *o item fica*."]]},
+  {"nome": "Poções de escudo", "blocos": [
+   ["titulo", "Poções de escudo", "Recuperam o SD, a barra de escudo. Com o Goblin do Caos."],
+   ["tabela", ["", "Poção", "O que precisa", "Zen", ">Chance"], [["<i 14-35>", "Pequena de SD", "3 Grandes Poções de Cura", "100 mil", "50%"], ["<i 14-36>", "Média de SD", "3 Pequenas Poções Complexas", "500 mil", "30%"], ["<i 14-37>", "Grande de SD", "3 Poções Complexas", "1 milhão", "30%"]]],
+   ["p", "A pilha precisa ter *exatamente 3*. Por isso a Grande Poção de Cura também é vendida em pacote de 3."],
+   ["h", "Poções de cerco"],
+   ["p", "Joias da Bênção ou da Alma viram poções de cerco, sempre com sucesso. Servem para o Cerco ao Castelo e custam 100 mil e 50 mil Zen."]]},
+  {"nome": "Asas nível 3", "blocos": [
+   ["titulo", "Asas nível 3", "Chegam em uma fase futura do servidor."],
+   ["h", "Primeiro, a Pena do Condor"],
+   ["tabela", ["", "Item", "Quanto"], [["<i 12-5>", "Asa de nível 2, +9 para cima, com adicional", "1"], ["<i 8-1>", "Item ancient +7 para cima, com adicional", "1 ou mais"], ["<i 12-31>", "Pacote de 10 Joias da Alma", "1"], ["<i 14-22>", "Joia da Criação e Joia do Caos", "1 de cada"]], 1.6],
+   ["p", "A chance vai até *60%*, conforme o valor dos ancients."],
+   ["h", "Depois, a asa"],
+   ["tabela", ["", "Item", "Quanto"], [["<i 13-53>", "Pena do Condor e Chama do Condor", "1 de cada"], ["<i 8-1>", "Excelente +9 para cima, com adicional", "1 ou mais"], ["<i 12-30>", "Pacotes de 10 Bênçãos e de 10 Almas", "1 de cada"], ["<i 14-22>", "Joia da Criação e Joia do Caos", "1 de cada"]], 1.6],
+   ["p", "A chance vai até *40%*. A asa é sorteada entre as sete classes."],
+   ["aviso", "14-17", "Os dois passos custam 200 mil Zen por ponto de chance."]]},
+  {"nome": "Fenrir", "blocos": [
+   ["titulo", "Fenrir", "O lobo que dá nome ao servidor. Chega em uma fase futura."],
+   ["itens", ["13-32", "13-33", "13-34", "13-35", "13-36", "13-37"], "As peças caem em Crywolf"],
+   ["tabela", ["Etapa", "O que precisa", "Zen", ">Chance"], [["Fragmento de Chifre", "20 Estilhaços de Armadura, 20 Bênçãos do Guardião e 1 Joia do Caos", "nada", "70%"], ["Chifre Quebrado", "5 Fragmentos, 10 Garras de Besta e 1 Joia do Caos", "nada", "50%"], ["Chifre de Fenrir", "1 Chifre Quebrado, 3 Joias da Vida e 1 Joia do Caos", "10 milhões", "30%"]]],
+   ["h", "Fenrir preto ou azul"],
+   ["p", "Com o chifre, 5 Joias da Vida, 1 Joia do Caos e itens +4 com adicional: *armas* fazem o preto, de ataque, e *armaduras* fazem o azul, de defesa. A chance vai até 79%, por 10 milhões de Zen."],
+   ["aviso", "13-37", "Pede nível 300 para montar."]]}
+ ]},
+ {"nome": "Asas", "item": "12-5", "abas": [
+  {"nome": "Nível 1", "detalhe": 180, "blocos": [
+   ["titulo", "Asas nível 1", "Pedem nível 180. Aumentam o dano em 12% e reduzem o recebido em 12%."],
+   ["tabela", ["", "Asa", "Quem usa"], [["<i 12-0>", "Asas da Elfa", "Elfa"], ["<i 12-1>", "Asas do Paraíso", "Mago e Gladiador"], ["<i 12-2>", "Asas de Satã", "Cavaleiro e Gladiador"], ["<i 12-41>", "Asas da Maldição", "Invocadora"]]],
+   ["h", "Capas"],
+   ["p", "São as asas do Lorde e do Lutador. Pedem nível 180, aumentam o dano em 20% e reduzem o recebido em 10%."],
+   ["tabela", ["", "Capa", "Quem usa"], [["<i 13-30>", "Capa do Lorde", "Lorde das Trevas"], ["<i 12-49>", "Capa do Lutador", "Lutador da Fúria"]]],
+   ["aviso", "14-53", "Cada nível de + na asa melhora o dano e a proteção. Com asas você entra em Icarus."]]},
+  {"nome": "Nível 2", "detalhe": 215, "blocos": [
+   ["titulo", "Asas nível 2", "Pedem nível 215. Aumentam o dano em 32% e reduzem o recebido em 25%."],
+   ["tabela", ["", "Asa", "Quem usa"], [["<i 12-3>", "Asas dos Espíritos", "Elfa"], ["<i 12-4>", "Asas da Alma", "Mago"], ["<i 12-5>", "Asas do Dragão", "Cavaleiro"], ["<i 12-6>", "Asas da Escuridão", "Gladiador"], ["<i 12-42>", "Asas do Desespero", "Invocadora"]]],
+   ["p", "Veja a receita em *Combinações*. A Pena de Loch cai em Icarus, de monstros do nível 82 para cima, em 1 de cada 1.000 mortes, e nos baús do Doppelganger."],
+   ["aviso", "14-53", "Cada nível de + na asa melhora o dano e a proteção."]]},
+  {"nome": "Nível 3", "detalhe": 400, "blocos": [
+   ["titulo", "Asas nível 3", "Chegam em uma fase futura. Pedem nível 400 e a terceira classe."],
+   ["tabela", ["", "Asa", "Quem usa"], [["<i 12-36>", "Asas da Tempestade", "Mestre da Lâmina"], ["<i 12-37>", "Asas da Eternidade", "Grão-Mestre"], ["<i 12-38>", "Asas da Ilusão", "Alta Elfa"], ["<i 12-39>", "Asas da Ruína", "Mestre do Duelo"], ["<i 12-40>", "Capa do Imperador", "Lorde Imperador"], ["<i 12-43>", "Asas da Dimensão", "Mestra das Dimensões"], ["<i 12-50>", "Capa do Soberano", "Mestre do Punho"]]],
+   ["p", "Aumentam o dano em 39% e reduzem o recebido em 39%. A Capa do Imperador reduz 24%."],
+   ["aviso", "13-52", "A Chama do Condor cai em Barracks of Balgass."]]}
+ ]},
+ {"nome": "Caixas", "item": "14-11", "blocos": [
+  ["titulo", "Caixas", "Jogue a caixa no chão, fora do inventário, para abrir."],
+  ["tabela", ["", "Caixa", "Quem deixa", "Pode vir", "Se não vier"], [["<i 14-11>", "Caixa da Sorte", "Dragão Budge Dourado", "50%: um item +6", "10.000 Zen"], ["<i 14-11>", "Caixa de Kundun +1", "Goblin Dourado", "20%: um <ve>excelente</ve>", "50.000 Zen"], ["<i 14-11>", "Caixa de Kundun +2", "Titã Dourado", "20%: um <ve>excelente</ve>", "100.000 Zen"], ["<i 14-11>", "Caixa de Kundun +3", "Dragão Dourado", "20%: um <ve>excelente</ve>", "150.000 Zen"], ["<i 14-11>", "Caixa de Kundun +4", "Rei Lagarto Dourado", "20%: um <ve>excelente</ve>", "200.000 Zen"], ["<i 14-11>", "Caixa de Kundun +5", "Tantallos Dourado", "20%: um <ve>excelente</ve>", "250.000 Zen"]]],
+  ["h", "Como conseguir"],
+  ["passos", ["Espere a *Invasão Dourada*. Os horários estão na tecla H, e o jogo avisa quando ela começa.", "Procure os monstros dourados. A página Eventos diz em que mapa cada um aparece.", "Derrote o monstro. Ele sempre deixa a caixa da tabela."]],
+  ["h", "Anel do Mago"],
+  ["p", "Os ogros do Mago Branco deixam. Também se abre jogando no chão."],
+  ["aviso", "14-53", "Quanto maior o número da Caixa de Kundun, melhores os itens que podem vir."]]},
+ {"nome": "Onde conseguir", "item": "14-18", "blocos": [
+  ["titulo", "Onde conseguir", "O caminho mais curto para cada coisa."],
+  ["tabela", ["", "O que", "Onde", "Chance por morte"], [
+   ["<i 0-5>", "Itens comuns", "Qualquer monstro. Quanto maior o nível dele, melhor o item", "30%"],
+   ["<i 8-1>", "<ve>Excelentes</ve>", "Caixas de Kundun, na Invasão Dourada", "20% por caixa"],
+   ["<i 14-13>", "Joias", "Monstros do nível 72 para cima, como os da Arena", "1 em 200"],
+   ["<i 13-14>", "Pena de Loch", "Icarus, monstros do nível 82 para cima", "1 em 1.000"],
+   ["<i 14-17>", "Peças de ingresso", "Qualquer mapa de caça", "1 em 100"],
+   ["<i 14-29>", "Símbolo de Kundun", "Monstros do nível 25 para cima", "3 em 1.000"],
+   ["<i 14-110>", "Sinal das Dimensões", "Monstros do nível 32 para cima", "1 em 1.000"],
+   ["<i 14-41>", "Pedra Preciosa", "Kanturu Ruins e Kanturu Relics", "1 em 500"],
+   ["<i 13-38>", "Pingente da Pedra da Lua", "Kanturu Ruins e Kanturu Relics", "1 em 1.000"],
+   ["<i 14-31>", "Joia do Guardião", "Land of Trials, monstros do nível 75 para cima", "1 em 1.000"],
+   ["<i 13-31>", "Espíritos do Lorde", "Monstros do nível 96 para cima", "1 em 1.000"],
+   ["<i 14-21>", "Rena", "Blood Castle", "1 em 100"]], 2.2],
+  ["p", "O que você não achar caçando, procure no *mercado* do site: outros jogadores vendem lá."],
+  ["aviso", "14-53", "Procurando um monstro? A categoria Monstros mostra em que mapas ele aparece."]]},
+ {"nome": "Mercado e loja", "item": "12-30", "blocos": [
+  ["titulo", "Mercado e loja", "Compre de outros jogadores no site, ou direto na loja do jogo."],
+  ["h", "Mercado, no site"],
+  ["passos", ["Entre em *mu-fenrir.ssdvdlab.tech* com a sua conta e abra o Mercado.", "Guarde no baú, com o Baz, o que quer vender. Saia do jogo e passe o item do baú para o Mercado.", "Anuncie. O preço pode ser em Joia da Bênção, Joia da Alma ou Fenrir Coins.", "Comprar e anunciar valem com você dentro do jogo. Para levar ao baú o que comprou, saia do jogo antes."]],
+  ["h", "Loja do jogo, na tecla X"],
+  ["p", "Tem selos de experiência, pergaminhos, mascotes, poções e mais espaço no inventário e no baú. Cada item explica o que faz."],
+  ["tabela", ["Moeda", "Como conseguir"], [["Pontos Goblin", "Jogando: 100 a cada hora online"], ["W Coin", "Trocando Fenrir Coins na própria loja, ou de outro jogador"], ["Fenrir Coins", "Doação, na página Doar do site, ou vendendo no mercado"]]],
+  ["aviso", "14-53", "Troca combinada fora do mercado é por sua conta. No mercado, o site guarda o item e o pagamento."]]}
+]}
+]
