@@ -1,3 +1,4 @@
+// Arena: portas dos cercados e renascimento no lugar da morte.
 // Portas dos cercados da Arena. No desenho do mapa cada cercado tem uma porta aberta, mas o terreno nela é bloqueado, no servidor
 // e no cliente, e ninguém entrava. Aqui o servidor libera as casas da porta e avisa o cliente de cada um que chega ao mapa: o
 // cliente relê o terreno do arquivo a cada entrada e guarda os avisos até terminar de carregar. Os spots estão em spots.sql.
@@ -16,7 +17,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 [Guid("7C0C1E52-54D3-4C0B-9E9E-4D555241524E")]
 public class Arena : IObjectAddedToMapPlugIn
 {
-    private const short Mapa = 6;
+    internal const short Mapa = 6;
 
     private static readonly (byte StartX, byte StartY, byte EndX, byte EndY)[] Portas =
     [
@@ -46,5 +47,24 @@ public class Arena : IObjectAddedToMapPlugIn
 
         await player.InvokeViewPlugInAsync<IChangeTerrainAttributesViewPlugin>(p =>
             p.ChangeAttributesAsync(TerrainAttributeType.Blocked, false, Portas)).ConfigureAwait(false);
+    }
+}
+
+[PlugIn]
+[Display(Name = "Renascer na Arena", Description = "Quem morre na Arena renasce no mesmo lugar, e não na cidade.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D555241524D")]
+public class RenascerNaArena : IPlayerSpawnGateSelectionPlugIn
+{
+    public ValueTask SelectSpawnGateAsync(Player player, SpawnGateSelectionArgs args)
+    {
+        // Duelo e futebol de guilda também passam pela Arena e escolhem o próprio lugar. Vivo, vale o caminho normal para a cidade.
+        if (args.Gate is null && !player.IsAlive && player.DuelRoom is null && player.GuildWarContext is null
+            && player.CurrentMap?.Definition is { Number: Arena.Mapa } mapa)
+        {
+            var (x, y) = (player.Position.X, player.Position.Y);
+            args.Gate = new ExitGate { Map = mapa, X1 = x, Y1 = y, X2 = x, Y2 = y };
+        }
+
+        return ValueTask.CompletedTask;
     }
 }
