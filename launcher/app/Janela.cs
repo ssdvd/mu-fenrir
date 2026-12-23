@@ -177,7 +177,7 @@ internal sealed class Janela : Form
         _principal.Text = instalando ? "Instalar" : "Jogar";
         if (instalando)
         {
-            Dizer($"Vou baixar cerca de 900 MB e usar 1 GB em:\n{_destino}");
+            Dizer($"Vou baixar cerca de 1,1 GB e usar 1,3 GB em:\n{_destino}");
         }
     }
 

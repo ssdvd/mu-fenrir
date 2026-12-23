@@ -60,6 +60,7 @@ conferir("instala ou atualiza", codigo == 0 and serial_no_exe() == dados()["seri
 programa = (PASTA / "Main.exe").read_bytes()
 conferir("textos e título novos no programa", b"MU Fenrir\0" in programa and "Lembrar usuário\0".encode("utf-16le") in programa)
 conferir("tema e texturas no lugar", (PASTA / "Data/Interface/RmlUi/themes/fenrir/main_frame.rcss").exists() and (PASTA / "Data/TexturePacks/fenrir/Logo/MU-logo.OZT").exists())
+conferir("sons no lugar", sum(1 for _ in (PASTA / "Data/Sound").rglob("*.wav")) >= 775)
 modelo = (PASTA / "config.ini.template").read_text(encoding="utf-8-sig")
 conferir("configuração usa o tema", "RmlTheme=fenrir" in modelo and "[Render]\nTexturePack=fenrir" in modelo and "Name=mu-fenrir" in modelo, modelo)
 codigo, log = rodar()

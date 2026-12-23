@@ -8,7 +8,11 @@
      "sha256": "57dd4270e9fdd131993ff3bccb054bdc7d608b5452e5bff8d396a94ae3cf9887", "tamanho": 480617305},
     {"id": "cliente", "nome": "programa do jogo", "url": "https://github.com/Mutizens/MuMain/releases/download/v1.51.0/MuMain-windows-native-x64-release-editor-off-no-data.tar.gz",
      "sha256": "6377ec6a6ad9bc29c493efbd563fdb2ec30bbf78ed1194bbbfc0119f72596156", "tamanho": 430905553, "pular": [".pdb", ".map", ".lib"]},
-    {"id": "fenrir", "nome": "telas e textos do MU Fenrir", "url": "atualizacao/fenrir.tar.gz"}
+    {"id": "fenrir", "nome": "telas e textos do MU Fenrir", "url": "atualizacao/fenrir.tar.gz"},
+    {"id": "sons-1", "nome": "sons, parte 1 de 4", "url": "atualizacao/sons-1.tar.gz"},
+    {"id": "sons-2", "nome": "sons, parte 2 de 4", "url": "atualizacao/sons-2.tar.gz"},
+    {"id": "sons-3", "nome": "sons, parte 3 de 4", "url": "atualizacao/sons-3.tar.gz"},
+    {"id": "sons-4", "nome": "sons, parte 4 de 4", "url": "atualizacao/sons-4.tar.gz"}
   ],
   "arquivos": {"Data/Local/ServerList.json": "ServerList.json"},
   "ajustes": {"arquivo": "config.ini.template", "valores": {"Name": "mu-fenrir", "Language": "Por", "Locale": "pt", "ServerIP": "200.141.19.88", "ServerPort": "44406", "Width": "1280", "Height": "720",
