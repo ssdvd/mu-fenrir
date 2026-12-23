@@ -1,6 +1,6 @@
 // Modo "itens": um personagem segue passos e mostra os itens que caem perto dele, um JSON por linha. Usado por testes/testar_fases_jogo.py.
 // Passos: dizer:<texto>  largar:<casa>  falar:<número do NPC>:<tipo da janela, 3 é a Chaos Machine>  por:<casa do inventário>:<casa da máquina>
-//         misturar:<número da receita>  fechar  esperar:<milissegundos>
+//         misturar:<número da receita>  fechar  kanturu (pede para entrar no evento)  esperar:<milissegundos>
 using System.Collections.Concurrent;
 using System.Net;
 using System.Numerics;
@@ -40,6 +40,7 @@ sealed partial class Bot
                     break;
                 case "por": await _conexao!.SendItemMoveRequestExtendedAsync(ItemStorageKind.Inventory, (byte)n[0], _janela, (byte)n[1]); break;
                 case "misturar": await _conexao!.SendChaosMachineMixRequestAsync((ChaosMachineMixRequest.ChaosMachineMixType)n[0], 0); break;
+                case "kanturu": await _conexao!.SendKanturuEnterRequestAsync(); break;
                 case "fechar": await _conexao!.SendCraftingDialogCloseRequestAsync(); break;
                 case "esperar": await Task.Delay(n[0]); break;
                 default: throw new ArgumentException(passo);
@@ -78,6 +79,7 @@ sealed partial class Bot
 
                 break;
             case 0x17 when (((p[3] & 0x7F) << 8) | p[4]) == _id: Console.WriteLine("morreu"); break;
+            case 0x1C when !longo && p.Length > 8 && p[3] != 0: Console.WriteLine($"mapa: {(p[5] << 8) | p[6]}"); break;
             case 0x86: Console.WriteLine($"mistura: {p[3]}"); break;
         }
     }

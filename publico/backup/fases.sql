@@ -228,37 +228,77 @@ begin
   end loop;
 end $$;
 
+-- Cria ou acerta um grupo com um item só, ligado a estes mapas e a nenhum outro. O tipo 6 (joia) dispensa o item de estar até 12 níveis abaixo do monstro.
+create or replace function fases.grupo_nos_mapas(p_id uuid, p_nome text, p_item uuid, p_chance float8, p_nivel int, p_mapas uuid[]) returns void language plpgsql as $$
+begin
+  insert into config."DropItemGroup" ("Id", "GameConfigurationId", "Description", "Chance", "MinimumMonsterLevel", "ItemType")
+    select p_id, "Id", p_nome, p_chance, p_nivel, 6 from config."GameConfiguration"
+    on conflict ("Id") do update set "Chance" = excluded."Chance", "Description" = excluded."Description", "MinimumMonsterLevel" = excluded."MinimumMonsterLevel",
+      "ItemType" = excluded."ItemType", "ItemLevel" = null;
+  insert into config."DropItemGroupItemDefinition" ("DropItemGroupId", "ItemDefinitionId") values (p_id, p_item) on conflict do nothing;
+  delete from config."GameMapDefinitionDropItemGroup" where "DropItemGroupId" = p_id and "GameMapDefinitionId" <> all (p_mapas);
+  insert into config."GameMapDefinitionDropItemGroup" ("GameMapDefinitionId", "DropItemGroupId") select m, p_id from unnest(p_mapas) m on conflict do nothing;
+end $$;
+
+-- Tira os grupos com este começo de Id que não estão mais no fases.json.
+create or replace function fases.limpar_grupos(p_prefixo text, p_ficam uuid[]) returns void language plpgsql as $$
+begin
+  delete from config."GameMapDefinitionDropItemGroup" where "DropItemGroupId"::text like p_prefixo || '-%' and "DropItemGroupId" <> all (p_ficam);
+  delete from config."DropItemGroupItemDefinition" where "DropItemGroupId"::text like p_prefixo || '-%' and "DropItemGroupId" <> all (p_ficam);
+  delete from config."DropItemGroup" where "Id"::text like p_prefixo || '-%' and "Id" <> all (p_ficam);
+end $$;
+
 -- Itens que caem de qualquer monstro, mas só em alguns mapas. O grupo fica no mapa e não no monstro, então o mesmo monstro em outro mapa não dá o item.
 create or replace function fases.drops_por_mapa() returns void language plpgsql as $$
-declare v jsonb; v_item uuid; v_grupo uuid; v_grupos uuid[] := '{}'; v_mapas int[];
+declare v jsonb; v_item config."ItemDefinition"; v_grupo uuid; v_grupos uuid[] := '{}'; v_numeros int[]; v_mapas uuid[];
 begin
   for v in select jsonb_array_elements(dados->'drops-por-mapa') from fases.lista loop
-    select "Id" into strict v_item from config."ItemDefinition" where "Group" || '-' || "Number" = split_part(v->>'item', ' ', 1);
-    select array_agg(split_part(m, ' ', 1)::int) into v_mapas from jsonb_array_elements_text(v->'mapas') m;
-    if exists (select from unnest(v_mapas) n where not exists (select from config."GameMapDefinition" where "Number" = n)) then
+    select * into strict v_item from config."ItemDefinition" where "Group" || '-' || "Number" = split_part(v->>'item', ' ', 1);
+    select array_agg(split_part(m, ' ', 1)::int) into v_numeros from jsonb_array_elements_text(v->'mapas') m;
+    if exists (select from unnest(v_numeros) n where not exists (select from config."GameMapDefinition" where "Number" = n)) then
       raise exception 'fases.json: mapa que não existe em %', v;
     end if;
+    select array_agg("Id") into v_mapas from config."GameMapDefinition" where "Number" = any (v_numeros);
     v_grupo := ('fa5e0001' || substr(md5(v->>'item'), 9))::uuid;
     v_grupos := v_grupos || v_grupo;
-    insert into config."DropItemGroup" ("Id", "GameConfigurationId", "Description", "Chance", "ItemLevel", "ItemType")
-      select v_grupo, "Id", split_part(v->>'item', ' ', 2) || ' (só em alguns mapas, ver fases.json)', (v->>'chance')::float8, 0, 0 from config."GameConfiguration"
-      on conflict ("Id") do update set "Chance" = excluded."Chance", "Description" = excluded."Description";
-    insert into config."DropItemGroupItemDefinition" ("DropItemGroupId", "ItemDefinitionId") values (v_grupo, v_item) on conflict do nothing;
-    delete from config."GameMapDefinitionDropItemGroup" x using config."GameMapDefinition" m
-      where m."Id" = x."GameMapDefinitionId" and x."DropItemGroupId" = v_grupo and m."Number" <> all (v_mapas);
-    insert into config."GameMapDefinitionDropItemGroup" ("GameMapDefinitionId", "DropItemGroupId")
-      select "Id", v_grupo from config."GameMapDefinition" where "Number" = any (v_mapas) on conflict do nothing;
+    perform fases.grupo_nos_mapas(v_grupo, substr(v->>'item', strpos(v->>'item', ' ') + 1) || ' (só em alguns mapas, ver fases.json)', v_item."Id", (v->>'chance')::float8, null, v_mapas);
     -- O OpenMU não dá item de nível maior que o do monstro, e a Gemstone é de nível 150. Zero é "sem nível": o preço dela é fixo e não muda.
-    update config."ItemDefinition" set "DropLevel" = 0 where "Id" = v_item and "DropLevel" <> 0 and not "DropsFromMonsters";
+    if v_item."DropLevel" >= 150 and not v_item."DropsFromMonsters" then
+      update config."ItemDefinition" set "DropLevel" = 0 where "Id" = v_item."Id";
+    end if;
   end loop;
-  delete from config."GameMapDefinitionDropItemGroup" where "DropItemGroupId"::text like 'fa5e0001-%' and "DropItemGroupId" <> all (v_grupos);
-  delete from config."DropItemGroupItemDefinition" where "DropItemGroupId"::text like 'fa5e0001-%' and "DropItemGroupId" <> all (v_grupos);
-  delete from config."DropItemGroup" where "Id"::text like 'fa5e0001-%' and "Id" <> all (v_grupos);
+  perform fases.limpar_grupos('fa5e0001', v_grupos);
+end $$;
+
+-- Joias que caem de monstro, em todos os mapas em que o OpenMU já dava joias. Cada uma tem o seu grupo, com a chance total dividida por igual:
+-- assim um monstro que só pode dar uma delas não recebe a chance das outras. O grupo de fábrica misturava as joias com Ale, Anjo, Imp, Uniria e Town Portal
+-- a 0,1%; ele fica só com esses cinco e com 0,06%, que mantém a chance que cada um já tinha.
+create or replace function fases.joias_dos_monstros() returns void language plpgsql as $$
+declare
+  v jsonb := (select dados->'joias-dos-monstros' from fases.lista);
+  v_fabrica constant uuid := '00000200-0004-0000-0000-000000000000';
+  v_item config."ItemDefinition"; v_nome text; v_grupo uuid; v_grupos uuid[] := '{}'; v_mapas uuid[];
+begin
+  select array_agg("GameMapDefinitionId") into v_mapas from config."GameMapDefinitionDropItemGroup" where "DropItemGroupId" = v_fabrica;
+  if v_mapas is null then raise exception 'o grupo de joias do OpenMU não foi encontrado'; end if;
+  for v_nome in select jsonb_array_elements_text(v->'itens') loop
+    -- Sem nível máximo: a do Caos parava de cair acima do 66.
+    update config."ItemDefinition" set "MaximumDropLevel" = null where "Group" || '-' || "Number" = split_part(v_nome, ' ', 1) and "MaximumDropLevel" is not null;
+    select * into strict v_item from config."ItemDefinition" where "Group" || '-' || "Number" = split_part(v_nome, ' ', 1);
+    v_grupo := ('fa5e0002' || substr(md5(v_nome), 9))::uuid;
+    v_grupos := v_grupos || v_grupo;
+    perform fases.grupo_nos_mapas(v_grupo, substr(v_nome, strpos(v_nome, ' ') + 1) || ' (ver joias-dos-monstros no fases.json)', v_item."Id",
+      (v->>'chance-por-morte')::float8 / jsonb_array_length(v->'itens'), v_item."DropLevel", v_mapas);
+    delete from config."DropItemGroupItemDefinition" where "DropItemGroupId" = v_fabrica and "ItemDefinitionId" = v_item."Id";
+  end loop;
+  update config."DropItemGroup" set "Chance" = 0.0006 where "Id" = v_fabrica and "Chance" = 0.001;
+  perform fases.limpar_grupos('fa5e0002', v_grupos);
 end $$;
 
 \set lista `cat /usr/local/share/fases.json`
 select fases.ler(:'lista'::jsonb) \g /dev/null
 select fases.limitar_excelentes() \g /dev/null
 select fases.drops_por_mapa() \g /dev/null
+select fases.joias_dos_monstros() \g /dev/null
 select fases.aplicar() as fase \gset
 \echo :fase

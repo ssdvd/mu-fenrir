@@ -4,12 +4,23 @@
     "Para mudar um item de fase, mova a linha dele para outra categoria. Para mudar uma categoria inteira, mova o nome dela em \"fases\".",
     "Cada item é \"grupo-número Nome\". Vale o número; o nome é só para ler. Item que não estiver em nenhuma categoria não cai.",
     "\"substitutos\" diz o que cai no lugar de um item bloqueado que não é equipamento. Só vale se o item da esquerda estiver numa fase futura. Equipamento acha o substituto sozinho.",
+    "\"joias-dos-monstros\" é a chance somada de cair uma joia por morte, dividida por igual entre as da lista. Cada joia só cai de monstro do nível dela para cima, então monstro baixo dá menos: só a parte das joias que ele pode dar.",
     "\"drops-por-mapa\" é o que cai de qualquer monstro só nos mapas da lista, em todas as fases que liberam o item. A chance é por item sorteado: 0.002 dá, em média, um a cada 500 mortes.",
     "A fase em que o jogo está não fica aqui: use /fase no jogo (veja o README)."
   ],
   "limite-de-opcoes-excelentes": {
     "itens": 2,
     "aneis-e-pendentes": 3
+  },
+  "joias-dos-monstros": {
+    "chance-por-morte": 0.005,
+    "itens": [
+      "12-15 Jewel of Chaos",
+      "14-13 Jewel of Bless",
+      "14-14 Jewel of Soul",
+      "14-16 Jewel of Life",
+      "14-22 Jewel of Creation"
+    ]
   },
   "drops-por-mapa": [
     {
@@ -19,6 +30,14 @@
         "37 Kanturu Ruins",
         "38 Kanturu Relics",
         "39 Kanturu Event"
+      ]
+    },
+    {
+      "item": "13-38 Moonstone Pendant",
+      "chance": 0.001,
+      "mapas": [
+        "37 Kanturu Ruins",
+        "38 Kanturu Relics"
       ]
     }
   ],

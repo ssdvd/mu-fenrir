@@ -185,7 +185,7 @@ async Task TestarFase(int fase)
         bool EhOItem(Item? i) => i is not null && $"{i.Definition!.Group}-{i.Definition.Number}" == item.Split(' ')[0];
         foreach (var mapa in config.Maps)
         {
-            foreach (var monstro in monstros.Where(m => m.ObjectKind == NpcObjectKind.Monster && (m.Number is 2 or 350 or 361 || mapasDoMonstro[m.Number].Contains(mapa))))
+            foreach (var monstro in monstros.Where(m => m.ObjectKind == NpcObjectKind.Monster && (m.Number is 39 or 350 or 361 || mapasDoMonstro[m.Number].Contains(mapa))))
             {
                 var caiu = gerador.GruposDe(monstro, mapa).Except(monstro.DropItemGroups).Any(g => Enumerable.Range(0, 20).Any(_ => EhOItem(gerador.Sortear(monstro, g))));
                 Confere(caiu == (mapas.Contains(mapa.Number) && faseDoItem[item.Split(' ')[0]] <= fase),
@@ -200,6 +200,40 @@ async Task TestarFase(int fase)
             var total = Enumerable.Range(0, Mortes).Sum(_ => gerador.Matar(caca, onde).Count(EhOItem));
             Confere(total > 0, $"{item} não caiu em {Mortes} mortes");
             Console.WriteLine($"   {item} em {onde.Name.ValueInNeutralLanguage}: {total} em {Mortes} mortes, uma a cada {Mortes / Math.Max(total, 1)}");
+        }
+    }
+
+    // Joias dos monstros: a chance de cada uma, em mortes sorteadas como no jogo, por faixa de nível.
+    var regraDasJoias = lista.GetProperty("joias-dos-monstros");
+    var joias = regraDasJoias.GetProperty("itens").EnumerateArray().Select(j => config.Items.Single(i => $"{i.Group}-{i.Number}" == j.GetString()!.Split(' ')[0])).ToList();
+    var chanceDeCada = regraDasJoias.GetProperty("chance-por-morte").GetDouble() / joias.Count;
+    foreach (var monstro in monstros.Where(m => m.ObjectKind == NpcObjectKind.Monster))
+    {
+        // Enquanto a soma não passa de 1, um grupo a mais não tira nada dos outros (zen, itens comuns e excelentes).
+        foreach (var mapa in mapasDoMonstro[monstro.Number].Distinct())
+        {
+            var soma = gerador.GruposDe(monstro, mapa).Where(g => g.Chance < 1).Sum(g => g.Chance);
+            Confere(soma <= 1, $"fase {fase}: as chances de {monstro.Designation.ValueInNeutralLanguage} no mapa {mapa.Number} somam {soma:0.000}");
+        }
+    }
+
+    if (fase == 1)
+    {
+        const int Mortes = 400_000;
+        foreach (var (numeroDoMapa, numero) in new[] { (3, 26), (3, 29), (0, 14), (1, 5), (6, 39), (6, 48), (6, 62), (6, 75), (6, 565) })
+        {
+            var (monstro, mapa) = (config.Monsters.Single(m => m.Number == numero), config.Maps.Single(m => m.Number == numeroDoMapa && m.Discriminator == 0));
+            var nivel = (int)monstro[Stats.Level];
+            var caidos = Enumerable.Range(0, Mortes).SelectMany(_ => gerador.Matar(monstro, mapa)).GroupBy(i => i.Definition!).ToDictionary(g => g.Key, g => g.Count());
+            foreach (var joia in joias)
+            {
+                var (vieram, esperado) = (caidos.GetValueOrDefault(joia), joia.DropLevel <= nivel ? Mortes * chanceDeCada : 0);
+                Confere(Math.Abs(vieram - esperado) <= 5 * Math.Sqrt(esperado), $"{joia.Name.ValueInNeutralLanguage} do nível {nivel}: {vieram} em {Mortes} mortes, esperava {esperado:0}");
+            }
+
+            var total = joias.Sum(j => caidos.GetValueOrDefault(j));
+            var comuns = caidos.Where(c => c.Key.Group <= 11).Sum(c => c.Value);
+            Console.WriteLine($"   nível {nivel}: {100.0 * total / Mortes:0.000}% de joias ({string.Join(", ", joias.Select(j => $"{j.Name.ValueInNeutralLanguage[9..]} {caidos.GetValueOrDefault(j)}"))}); equipamento {100.0 * comuns / Mortes:0.0}%");
         }
     }
 

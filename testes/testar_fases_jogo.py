@@ -18,7 +18,7 @@ manifesto = Path(__file__).parent.parent / "publico/site/app/estatico/atualizaca
 SERIAL = json.loads(base64.b64decode(json.loads(manifesto.read_text())["dados"]))["serial"]
 sufixo, SENHA = secrets.token_hex(2), secrets.token_hex(8)
 GM, ZE = "fgm" + sufixo, "fze" + sufixo
-PEDRA = "14-41"
+PEDRA, PENDENTE = "14-41", "13-38"
 
 
 def sql(texto):
@@ -92,7 +92,7 @@ def confere_itens(caidos, fase, origem):
 
 
 # 1. Subir de novo sem mudar nada.
-sql("select fases.drops_por_mapa()")  # se uma rodada anterior parou no meio, a chance ainda está alta
+sql("select fases.drops_por_mapa(); select fases.joias_dos_monstros()")  # se uma rodada anterior parou no meio, a chance ainda está alta
 antes = sql(ESTADO)
 assert sql("select fase from fases.estado") == "1"
 desde = sql("select mudou_em from fases.estado")
@@ -128,8 +128,11 @@ bot("comandos", ZE)
 guardados = sql(DO_ZE)
 assert int(guardados.split()[0]) >= 8, guardados  # os 8 daqui e os que o personagem ganha ao nascer
 
-# 2. Drops, caixas e máquina na fase 1. A chance da Gemstone sobe só aqui, para aparecer em poucas mortes.
-sql(f"""update config."DropItemGroup" set "Chance" = 0.9 where "Id"::text like 'fa5e0001-%'""")
+# 2. Drops, caixas e máquina na fase 1. Só aqui a chance dos itens de Kanturu e das joias sobe, para aparecerem em poucas mortes,
+#    e a torre de Kanturu fica aberta, como depois de vencerem o evento.
+sql("""update config."DropItemGroup" set "Chance" = 0.5 where "Id"::text like 'fa5e0001-%' or "Id"::text like 'fa5e0002-%';
+update config."PlugInConfiguration" set "CustomConfiguration" = regexp_replace("CustomConfiguration", '"TowerOpenUntilUtc": *(null|"[^"]*")',
+  '"TowerOpenUntilUtc": "' || to_char(now() at time zone 'utc' + interval '2 hours', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') || '"') where "TypeId" = 'a8f3c2d1-9e74-4ecb-8963-08a3697278c4'""")
 reiniciar(JOGO)
 matar = [p for _ in range(5) for p in (*["dizer:/createmonster 361"] * 3, "dizer:/createmonster 354", "dizer:/killall", "esperar:4000")]
 lugar(GM, 0, 134, 78)  # fora da cidade: na zona segura monstro não nasce
@@ -138,15 +141,18 @@ confere_itens(em_lorencia, 1, "monstro")
 # Os monstros de Lorencia vão até o nível 20 e pouco: item de nível 60 para cima só pode ser do Nightmare.
 altos = set(sql("""select "Group" || '-' || "Number" from config."ItemDefinition" where "Group" <= 11 and "DropLevel" >= 60""").splitlines())
 assert any(i["item"] in altos for i in em_lorencia), f"o Nightmare (nível 145) não deu equipamento: {em_lorencia}"
-assert not any(i["item"] == PEDRA for i in em_lorencia), "a Gemstone caiu em Lorencia"
+assert not any(i["item"] in (PEDRA, PENDENTE) for i in em_lorencia), "item de Kanturu caiu em Lorencia"
+joias = {i["item"] for i in em_lorencia} & {"12-15", "14-13", "14-14", "14-16", "14-22"}
+assert "12-15" in joias and len(joias) >= 3, f"poucas joias, e a chance estava alta: {joias}"
 x, y = sql("""select s."X1", s."Y1" from config."MonsterSpawnArea" s join config."GameMapDefinition" g on g."Id" = s."GameMapId" join config."MonsterDefinition" m
   on m."Id" = s."MonsterDefinitionId" where g."Number" = 37 and m."Number" = 354 and s."X1" = s."X2" order by s."X1", s."Y1" limit 1""").split("|")
 lugar(GM, 37, x, y)
 em_kanturu = itens(bot("itens", GM, *matar))
 confere_itens(em_kanturu, 1, "monstro")
+assert any(i["item"] == PENDENTE for i in em_kanturu), f"o Moonstone Pendant não caiu em Kanturu: {em_kanturu}"
 pedras = sum(i["item"] == PEDRA for i in em_kanturu)
 assert pedras, f"a Gemstone não caiu em Kanturu: {em_kanturu}"
-print(f"ok monstros: {len(em_lorencia)} itens em Lorencia, nenhuma Gemstone; {len(em_kanturu)} em Kanturu, {pedras} Gemstones; todos da fase 1")
+print(f"ok monstros: {len(em_lorencia)} itens em Lorencia, com {len(joias)} tipos de joia e nada de Kanturu; {len(em_kanturu)} em Kanturu, com o pendente e {pedras} Gemstones; todos da fase 1")
 
 
 def abrir_caixas(fase):
@@ -179,6 +185,24 @@ materiais = sorted(no_inventario(GM))
 saida = bot("itens", GM, "falar:238:3", "por:12:0", "por:32:1", "por:52:2", "misturar:25", "esperar:700")
 assert sorted(no_inventario(GM)) == materiais, (no_inventario(GM), saida)
 print("ok máquina, Fenrir: recusada na fase 1, sem perder os materiais")
+
+# Da Gemstone à Joia da Harmonia: sem o pendente a torre não abre; com ele, a Elphis refina.
+sql(f"""update data."StatAttribute" s set "Value" = 380 from config."AttributeDefinition" a, data."Character" c where a."Id" = s."DefinitionId" and c."Id" = s."CharacterId"
+  and c."Name" = '{GM}' and a."Designation" = 'Level'""")
+lugar(GM, 38, 141, 189)
+encher(GM, (12, 14, 41, 0, 1))
+assert "mapa: 39" not in bot("itens", GM, "falar:367:0", "kanturu", "esperar:2000"), "entrou na torre sem o pendente"
+harmonia = []
+for _ in range(6):  # o refino dá certo em 80% das vezes
+    lugar(GM, 38, 141, 189)
+    encher(GM, (9, 13, 38, 0, 200), (12, 14, 41, 0, 1))
+    saida = bot("itens", GM, "falar:367:0", "kanturu", "esperar:3000", "dizer:/teleport 77 175", "esperar:1500", "falar:368:6", "por:12:0", "misturar:33", "esperar:700")
+    assert "mapa: 39" in saida and "mistura: " in saida, saida
+    harmonia = [i for i in no_inventario(GM) if i[0] == "14-42"]
+    if harmonia:
+        break
+assert harmonia, saida
+print("ok Kanturu: a torre só abre com o Moonstone Pendant, e a Elphis transforma a Gemstone em Joia da Harmonia")
 
 # 3. /fase.
 assert "Fase atual: 1 " in bot("comandos", GM, "/fase")
