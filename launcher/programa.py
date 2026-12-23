@@ -154,6 +154,37 @@ def mapa(p: "Programa", dados: bytes, livre: int) -> list[tuple[int, int, bytes]
     return saida
 
 
+# Pontos por valor na janela de atributos. A tela chama o mesmo clique do botão +, mas com atributo + 8 * quantidade. Do 0 ao 4 o
+# clique segue como sempre; acima disso, esta função manda "/add str 500" ao servidor, que confere os pontos e o limite.
+# Entra na sobra do .text, sem espaço para mais. Recebe edx = número da tela e ecx = quantos atributos a classe tem (4 ou 5).
+SOMAR = bytes.fromhex(
+    "4883c428c3"  # saída: desfaz a pilha da original e volta
+    "89d083e00739c873f2c1ea0374ed81faff7f000077e5"  # separa atributo e quantidade (1 a 32.767); inválido sai
+    "488d0d00000000660f6e4114660f6e0c81660f62c10f57c9660f60c1"  # "/add str" em 16 bits
+    "4883ec404c8d44243e6641832000926a0a5999f7f183c2304983e8026641891085c075ee"  # quantidade em dígitos, de trás para a frente
+    "4983e812410f11006641c740102000"  # junta as duas partes
+    "488b0d00000000488b4910488b15000000004883c25ee8000000004883c440e900000000"  # SendPublicChatMessage e o som do clique
+)
+SOMAR_NOMES = b" str agi vit ene cmd/add"
+
+
+def somar(p: "Programa", dados: bytes, livre: int, nomes: int) -> list[tuple[int, int, bytes]]:
+    virtual, _, tamanho, inicio = struct.unpack_from("<4I", dados, p.tabela + 8)
+    assert inicio + virtual <= livre and livre + len(SOMAR) <= inicio + tamanho and not any(dados[livre:livre + len(SOMAR)])
+    aqui, codigo, clique = p.endereco(livre), bytearray(SOMAR), 0x1405C6951
+    conexao, heroi, enviar, som = 0x14ABF0130, 0x14AE30828, 0x140A72980, 0x1405C6972
+    for antes, alvo in (("488d0d", nomes), ("488b0d", conexao), ("488b15", heroi), ("5ee8", enviar), ("40e9", som)):
+        antes = bytes.fromhex(antes)
+        assert codigo.count(antes + bytes(4)) == 1
+        onde = codigo.index(antes + bytes(4)) + len(antes)
+        struct.pack_into("<i", codigo, onde, alvo - (aqui + onde + 4))
+    casa = p.posicao(clique)
+    assert dados[casa:casa + 28].hex() == "837c2438007c2d394c24387d27488b0dcb97620a8b542438488b4910"
+    # mov edx, [número]; cmp edx, ecx; jae função nova (o negativo, sem sinal, também vai para lá e sai).
+    return [(livre, len(codigo), bytes(codigo)),
+            (casa, 13, bytes.fromhex("8b5424383bd10f83") + struct.pack("<i", aqui + 5 - (clique + 12)) + b"\x90")]
+
+
 def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int, bytes]]:
     p, saida, blocos, tamanho = Programa(dados), [], bytearray(), {}
     rva = -(-p.tamanho_imagem // p.alinha_mem) * p.alinha_mem
@@ -172,7 +203,10 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
             saida.append((tabela + LINHA * chaves.index(chave) + 8 * PORTUGUES, 8, struct.pack("<Q", p.base + rva + tamanho[texto])))
 
     saida += nitidez(p, dados)
-    saida += mapa(p, dados, saida[-2][0] + (len(NITIDO) + 15 & ~15))
+    do_mapa = mapa(p, dados, saida[-2][0] + (len(NITIDO) + 15 & ~15))
+    saida += do_mapa
+    saida += somar(p, dados, do_mapa[0][0] + do_mapa[0][1] + 15 & ~15, p.base + rva + len(blocos))
+    blocos += SOMAR_NOMES
 
     titulo = b"\0MU Online\0"
     assert dados.count(titulo) == 1
