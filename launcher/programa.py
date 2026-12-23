@@ -106,6 +106,52 @@ def nitidez(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
     return [(livre, len(codigo), bytes(codigo)), (casa, 8, struct.pack("<Q", aqui))]
 
 
+# Mapa do TAB e minimapa. O jogo só mostrava o mapa com o TAB aberto e o esticava conforme a largura da tela. Agora a tela do
+# mapa fica sempre ligada e ganha a classe "aberto" enquanto o TAB está aberto (o minimapa é a mesma tela, sem a classe).
+# Recebe rbx = CMiniMap e rax = tabela de funções dele.
+MAPA_ABERTO = bytes.fromhex(
+    "4883ec48ff50308844244031d2488d8bf85a0000e8000000004889c1"  # pergunta se está aberto e pega o documento
+    "48ba61626572746f0000488954242048c74424300600000048c74424380f000000"  # texto "aberto"
+    "488d542420440fb6442440e8000000004883c448c3"  # SetClass("aberto", está aberto)
+)
+# No lugar de ScreenOverlayTransform nas contas do mapa: a mesma escala na horizontal e na vertical, metade da original,
+# com o desvio que mantém o nome dos pontos embaixo do mouse. Recebe rcx = resultado, edx = largura, r8d = altura.
+MAPA_ESCALA = bytes.fromhex(
+    "4883ec28895424304489442434e800000000f30f105004ba0000003f660f6ee2f30f59d4f30f1110f30f115004"
+    "ba00002044660f6edaf30f59daf30f2a442430f30f5cc3f30f59c4f30f114008"  # desvio x = (largura - 640 * escala) / 2
+    "ba0000f043660f6edaf30f59daf30f2a442434f30f5cc3f30f59c4f30f11400c4883c428c3"  # desvio y = (altura - 480 * escala) / 2
+)
+
+
+def mapa(p: "Programa", dados: bytes, livre: int) -> list[tuple[int, int, bytes]]:
+    saida = []
+
+    def trocar(endereco: int, antes: str, novo: bytes) -> None:
+        onde, antes = p.posicao(endereco), bytes.fromhex(antes)
+        assert dados[onde:onde + len(antes)] == antes and len(novo) <= len(antes), hex(endereco)
+        saida.append((onde, len(antes), novo + b"\x90" * (len(antes) - len(novo))))
+
+    def desvio(de: int, para: int) -> bytes:
+        return b"\xe8" + struct.pack("<i", para - de - 5)
+
+    documento, classe, escala = 0x140265080, 0x14158C780, 0x140227DF0
+    aberto = p.endereco(livre)
+    uniforme = aberto + (len(MAPA_ABERTO) + 15 & ~15)
+    codigo = bytearray(MAPA_ABERTO.ljust(uniforme - aberto, b"\xcc") + MAPA_ESCALA)
+    for onde, alvo in ((0x14, documento), (0x48, classe), (uniforme - aberto + 0x0D, escala)):
+        assert codigo[onde:onde + 5] == b"\xe8\0\0\0\0"
+        codigo[onde:onde + 5] = desvio(aberto + onde, alvo)
+    saida.append((livre, len(codigo), bytes(codigo)))
+
+    trocar(0x1403ED17C, "ff503084c07415", desvio(0x1403ED17C, aberto))  # CMiniMap::Update
+    trocar(0x1403EC077, "e874bde3ff", desvio(0x1403EC077, uniforme))  # CMiniMap::SyncMap
+    trocar(0x1403EBC07, "e8e4c1e3ff", desvio(0x1403EBC07, uniforme))  # CMiniMap::SyncHint
+    # O original desenha cada ponto 25 pixels à direita do lugar certo.
+    trocar(0x1403E3522, "f30f5815922d7d01", b"")
+    trocar(0x1403E3A5B, "f30f102d59287d01", bytes.fromhex("0f57ed"))
+    return saida
+
+
 def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int, bytes]]:
     p, saida, blocos, tamanho = Programa(dados), [], bytearray(), {}
     rva = -(-p.tamanho_imagem // p.alinha_mem) * p.alinha_mem
@@ -124,6 +170,7 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
             saida.append((tabela + LINHA * chaves.index(chave) + 8 * PORTUGUES, 8, struct.pack("<Q", p.base + rva + tamanho[texto])))
 
     saida += nitidez(p, dados)
+    saida += mapa(p, dados, saida[-2][0] + (len(NITIDO) + 15 & ~15))
 
     titulo = b"\0MU Online\0"
     assert dados.count(titulo) == 1
