@@ -108,11 +108,13 @@ def nitidez(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
 
 # Mapa do TAB e minimapa. O jogo só mostrava o mapa com o TAB aberto e o esticava conforme a largura da tela. Agora a tela do
 # mapa fica sempre ligada e ganha a classe "aberto" enquanto o TAB está aberto (o minimapa é a mesma tela, sem a classe).
+# Com o TAB fechado, tira a posição do "painel", que é o que o mouse arrasta: o mapa abre sempre no personagem.
 # Recebe rbx = CMiniMap e rax = tabela de funções dele.
 MAPA_ABERTO = bytes.fromhex(
-    "4883ec48ff50308844244031d2488d8bf85a0000e8000000004889c1"  # pergunta se está aberto e pega o documento
-    "48ba61626572746f0000488954242048c74424300600000048c74424380f000000"  # texto "aberto"
-    "488d542420440fb6442440e8000000004883c448c3"  # SetClass("aberto", está aberto)
+    "4883ec58ff50308844244031d2488d8bf85a0000e80000000048894424484889c148ba61626572746f0000488954242048c74424300600000048"
+    "c74424380f000000488d542420440fb6442440e800000000807c2440007556488b4c244848ba7061696e656c0000488954242048c74424300600"
+    "000048c74424380f000000488d542420e8000000004885c0742148894424484889c1ba17000000e800000000488b4c2448ba1a000000e8000000"
+    "004883c458c3"
 )
 # No lugar de ScreenOverlayTransform nas contas do mapa: a mesma escala na horizontal e na vertical, metade da original,
 # com o desvio que mantém o nome dos pontos embaixo do mouse. Recebe rcx = resultado, edx = largura, r8d = altura.
@@ -121,9 +123,26 @@ MAPA_ESCALA = bytes.fromhex(
     "ba00002044660f6edaf30f59daf30f2a442430f30f5cc3f30f59c4f30f114008"  # desvio x = (largura - 640 * escala) / 2
     "ba0000f043660f6edaf30f59daf30f2a442434f30f5cc3f30f59c4f30f11400c4883c428c3"  # desvio y = (altura - 480 * escala) / 2
 )
+# A mesma escala, para achar o nome debaixo do mouse: o desvio vem de onde o "centro" do mapa está agora na tela, então o
+# nome continua certo com o mapa arrastado. Antes disso, se o arrasto levou o meio do quadro para fora do losango do mapa
+# (|x| + |y| até o centro dele maior que meia diagonal), traz o "painel" de volta para a beirada. Recebe também rsi = CMiniMap.
+MAPA_NOMES = bytes.fromhex(
+    "5357554881ec900000004889cb89542468448944246ce80000000031d2488d8ef85a0000e8000000004885c00f84600200004889c54889c148ba"
+    "63656e74726f0000488954242048c74424300600000048c74424380f000000488d542420e8000000004885c00f84260200004889c74889e948ba"
+    "7061696e656c0000488954242048c74424300600000048c74424380f000000488d542420e8000000004885c00f84ec0100004889c54889f9e800"
+    "000000f30f114424704889f9e800000000f30f11442474488b0500000000f30f2a80b8010000f30f2a88b4010000b8de6b0d40660f6ed0f30f59"
+    "13b800008043660f6ed8f30f5cd8f30f5cd9f30f59daf30f5cc1f30f59c2f30f585c2470f30f58442474b80000003f660f6ee8f30f2a4c2468f3"
+    "0f59cdf30f5cd9f30f2a64246cf30f59e5f30f5cc40f28cb0f28e0660f76ed660f72d5010f54cd0f54e5f30f58ccb800008043660f6ee0f30f59"
+    "e2b800004040660f6ee8f30f58ec0f2fcd0f86e7000000f30f5ee1b80000803f660f6ee8f30f5ce5f30f59dcf30f59c4f30f585c2470f30f115c"
+    "2470f30f58442474f30f11442474f30f2dc38b4c2468d1e929c84189c048c7c0256470784889442460488d542460488d4c2440e8000000004889"
+    "e948c7c26c656674488954242048c74424300400000048c74424380f000000488d5424204c8d442440e800000000f30f2d4424748b4c246cd1e9"
+    "29c84189c048c7c0256470784889442460488d542460488d4c2440e8000000004889e948c7c2746f7000488954242048c74424300300000048c7"
+    "4424380f000000488d5424204c8d442440e800000000b80000a043660f6ec8f30f590bf30f10442470f30f5cc1f30f114308b800007043660f6e"
+    "c8f30f590bf30f10442474f30f5cc1f30f11430c4889d84881c4900000005d5f5bc3"
+)
 
 
-def mapa(p: "Programa", dados: bytes, livre: int) -> list[tuple[int, int, bytes]]:
+def mapa(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
     saida = []
 
     def trocar(endereco: int, antes: str, novo: bytes) -> None:
@@ -135,17 +154,30 @@ def mapa(p: "Programa", dados: bytes, livre: int) -> list[tuple[int, int, bytes]
         return b"\xe8" + struct.pack("<i", para - de - 5)
 
     documento, classe, escala = 0x140265080, 0x14158C780, 0x140227DF0
-    aberto = p.endereco(livre)
+    procurar, tirar, esquerda, topo = 0x141586200, 0x14158B9D0, 0x141585210, 0x1415852B0
+    escrever, mudar, heroi = 0x141545520, 0x14158D0D0, 0x14AE30828  # CreateString, SetProperty e Hero
+    # As funções novas ocupam o lugar de CMiniMap::SyncClips, que calculava recortes que a nossa tela não usa.
+    aberto = 0x1403EB5B0
     uniforme = aberto + (len(MAPA_ABERTO) + 15 & ~15)
-    codigo = bytearray(MAPA_ABERTO.ljust(uniforme - aberto, b"\xcc") + MAPA_ESCALA)
-    for onde, alvo in ((0x14, documento), (0x48, classe), (uniforme - aberto + 0x0D, escala)):
-        assert codigo[onde:onde + 5] == b"\xe8\0\0\0\0"
-        codigo[onde:onde + 5] = desvio(aberto + onde, alvo)
-    saida.append((livre, len(codigo), bytes(codigo)))
+    nomes = uniforme + (len(MAPA_ESCALA) + 15 & ~15)
+    for inicio, funcao, chamadas in (
+        (aberto, MAPA_ABERTO, (documento, classe, procurar, tirar, tirar)),
+        (uniforme, MAPA_ESCALA, (escala,)),
+        (nomes, MAPA_NOMES, (uniforme, documento, procurar, procurar, esquerda, topo, escrever, mudar, escrever, mudar)),
+    ):
+        codigo, onde = bytearray(funcao), -1
+        for alvo in chamadas:
+            onde = codigo.index(b"\xe8\0\0\0\0", onde + 1)
+            codigo[onde:onde + 5] = desvio(inicio + onde, alvo)
+        if (onde := codigo.find(bytes.fromhex("488b0500000000"))) >= 0:
+            struct.pack_into("<i", codigo, onde + 3, heroi - (inicio + onde + 7))
+        assert b"\xe8\0\0\0\0" not in codigo and inicio + len(codigo) < 0x1403EBB70
+        saida.append((p.posicao(inicio), len(codigo), bytes(codigo)))
+    trocar(0x1403ED1F9, "e8b2e3ffff", b"")  # a chamada de SyncClips
 
     trocar(0x1403ED17C, "ff503084c07415", desvio(0x1403ED17C, aberto))  # CMiniMap::Update
     trocar(0x1403EC077, "e874bde3ff", desvio(0x1403EC077, uniforme))  # CMiniMap::SyncMap
-    trocar(0x1403EBC07, "e8e4c1e3ff", desvio(0x1403EBC07, uniforme))  # CMiniMap::SyncHint
+    trocar(0x1403EBC07, "e8e4c1e3ff", desvio(0x1403EBC07, nomes))  # CMiniMap::SyncHint
     # O original desenha cada ponto 25 pixels à direita do lugar certo.
     trocar(0x1403E3522, "f30f5815922d7d01", b"")
     trocar(0x1403E3A5B, "f30f102d59287d01", bytes.fromhex("0f57ed"))
@@ -156,7 +188,7 @@ def mapa(p: "Programa", dados: bytes, livre: int) -> list[tuple[int, int, bytes]
 
 # Pontos por valor na janela de atributos. A tela chama o mesmo clique do botão +, mas com atributo + 8 * quantidade. Do 0 ao 4 o
 # clique segue como sempre; acima disso, esta função manda "/add str 500" ao servidor, que confere os pontos e o limite.
-# Entra na sobra do .text, sem espaço para mais. Recebe edx = número da tela e ecx = quantos atributos a classe tem (4 ou 5).
+# Entra na sobra do .text. Recebe edx = número da tela e ecx = quantos atributos a classe tem (4 ou 5).
 SOMAR = bytes.fromhex(
     "4883c428c3"  # saída: desfaz a pilha da original e volta
     "89d083e00739c873f2c1ea0374ed81faff7f000077e5"  # separa atributo e quantidade (1 a 32.767); inválido sai
@@ -185,6 +217,66 @@ def somar(p: "Programa", dados: bytes, livre: int, nomes: int) -> list[tuple[int
             (casa, 13, bytes.fromhex("8b5424383bd10f83") + struct.pack("<i", aqui + 5 - (clique + 12)) + b"\x90")]
 
 
+# Tempo que falta no pé de cada ícone de efeito. Fica no lugar de BuildIconDecorator em CBuffStrip::SyncRmlModel: chama a original,
+# que devolve image(atlas1-55), e acrescenta o fecho do ícone e o tempo, se houver: "></i><b class="n4">0:08</b>. O buff_strip.rml
+# do tema monta a tela com isso. Fonte comentada em launcher/codigo/contador.s. Recebe rcx = retorno, edx = efeito.
+CONTADOR = bytes.fromhex(
+    "5356574883ec704889cb89d6e800000000e8000000004889c1488d5424204189f0e800000000807c2428000f84b3000000488b4424204885c00f"
+    "84a50000004805e703000031d2b9e803000048f7f1488d7c24604989f9c7073c2f623e41bb0a0000006a02415a31d26a3c5948f7f14989c089d0"
+    "31d241f7f3043080c2304883ef03c6073a8847018857024c89c041ffca75d44885c0750d48ffc7803f30751748ffc7eb1231d249f7f380c23048"
+    "ffcf88174885c075ee4489c829f804300f10053d0000008b0d470000004883ef140f1107894f108847114889fa4d8d41044929f8eb0b488d1517"
+    "0000006a0641584889d9e8000000004889d84883c4705f5e5bc3223e3c2f693e3c6220636c6173733d226e30223e"
+)
+# Como desfazer a pilha do CONTADOR se algo falhar dentro dele: três registradores guardados e 0x70 bytes reservados.
+CONTADOR_PILHA = bytes.fromhex("0107040007d2037002600130")
+
+
+def contador(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+    """Devolve o código para o endereço dado, a troca no programa original e a pilha."""
+    icone, chamada, onde, codigo = 0x1404553D0, 0x1404570FA, -1, bytearray(CONTADOR)
+    # Começo de cada função chamada, para nunca chamar o lugar errado: controle, falta e juntar.
+    for alvo, comeco in ((icone, "48895c24184889742420555741544156"), (0x140E09D00, "488b0521598f0a488b4018c3"),
+                         (0x140994300, "48895c2408574883ec20488bfa488b51"), (0x1400F14D0, "4889742418574883ec30488bf9498bf0")):
+        assert dados[p.posicao(alvo):][:len(comeco) // 2].hex() == comeco, hex(alvo)
+        onde = codigo.index(b"\xe8\0\0\0\0", onde + 1)
+        struct.pack_into("<i", codigo, onde + 1, alvo - (aqui + onde + 5))
+    assert b"\xe8\0\0\0\0" not in codigo
+    casa = p.posicao(chamada)
+    assert dados[casa - 7:casa + 9].hex() == "8b5310488d4dc7e8d1e2ffff488d4de7"
+    return bytes(codigo), [(casa + 1, 4, struct.pack("<i", aqui - (chamada + 5)))], CONTADOR_PILHA
+
+
+# Funções novas que não cabem na sobra do .text. Todas ficam na seção .fcodigo, que o jogo pode ler e executar, nunca escrever.
+# Cada função daqui recebe (programa, dados, endereço) e devolve (código, trocas no programa, informação da pilha ou b"").
+CODIGO_NOVO = [contador]
+
+
+def secao_de_codigo(p: "Programa", dados: bytes, rva: int) -> tuple[bytes, list[tuple[int, int, bytes]]]:
+    secao, saida, pilhas = bytearray(), [], []
+    for funcao in CODIGO_NOVO:
+        secao += b"\xcc" * (-len(secao) % 16)
+        inicio = rva + len(secao)
+        codigo, trocas_dela, pilha = funcao(p, dados, p.base + inicio)
+        secao += codigo
+        saida += trocas_dela
+        if pilha:
+            secao += b"\xcc" * (-len(secao) % 4)
+            pilhas.append((inicio, inicio + len(codigo), rva + len(secao)))
+            secao += pilha
+
+    # A tabela .pdata diz ao Windows como desfazer a pilha de cada função. É em ordem de endereço, e as nossas são as últimas.
+    if pilhas:
+        i = next(i for i in range(p.n_secoes) if dados[p.tabela + 40 * i:][:8] == b".pdata\0\0")
+        (virtual, va, bruto, inicio), diretorio = p.secoes[i], p.opcional + 112 + 8 * 3
+        assert struct.unpack_from("<II", dados, diretorio) == (va, virtual) and virtual % 12 == 0
+        novas = b"".join(struct.pack("<III", *x) for x in pilhas)
+        assert virtual + len(novas) <= bruto and not any(dados[inicio + virtual:inicio + bruto])
+        assert struct.unpack_from("<I", dados, inicio + virtual - 12)[0] < pilhas[0][0]
+        novo_tamanho = struct.pack("<I", virtual + len(novas))
+        saida += [(inicio + virtual, len(novas), novas), (diretorio + 4, 4, novo_tamanho), (p.tabela + 40 * i + 8, 4, novo_tamanho)]
+    return bytes(secao), saida
+
+
 def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int, bytes]]:
     p, saida, blocos, tamanho = Programa(dados), [], bytearray(), {}
     rva = -(-p.tamanho_imagem // p.alinha_mem) * p.alinha_mem
@@ -202,26 +294,33 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
                 blocos += (texto + "\0").encode("utf-16le")
             saida.append((tabela + LINHA * chaves.index(chave) + 8 * PORTUGUES, 8, struct.pack("<Q", p.base + rva + tamanho[texto])))
 
-    saida += nitidez(p, dados)
-    do_mapa = mapa(p, dados, saida[-2][0] + (len(NITIDO) + 15 & ~15))
-    saida += do_mapa
-    saida += somar(p, dados, do_mapa[0][0] + do_mapa[0][1] + 15 & ~15, p.base + rva + len(blocos))
+    do_texto = nitidez(p, dados)
+    saida += do_texto
+    saida += mapa(p, dados)
+    saida += somar(p, dados, do_texto[0][0] + (len(NITIDO) + 15 & ~15), p.base + rva + len(blocos))
     blocos += SOMAR_NOMES
 
     titulo = b"\0MU Online\0"
     assert dados.count(titulo) == 1
     saida.append((dados.index(titulo) + 1, 9, b"MU Fenrir"))
 
-    # Cabeçalho da seção nova, logo depois das existentes.
+    # Duas seções novas, logo depois das existentes: .fenrir com os textos (só leitura) e .fcodigo com as funções (leitura e execução).
+    paginas = lambda n: -(-n // p.alinha_mem) * p.alinha_mem  # noqa: E731
+    codigo, do_codigo = secao_de_codigo(p, dados, rva + paginas(len(blocos)))
+    saida += do_codigo
     livre = p.tabela + 40 * p.n_secoes
-    assert livre + 40 <= p.cabecalho and not any(dados[livre:livre + 40])
+    assert livre + 80 <= p.cabecalho and not any(dados[livre:livre + 80])
     assert len(dados) % p.alinha_arq == 0
-    blocos_n = len(blocos)
-    blocos += bytes(-blocos_n % p.alinha_arq)
+    cabecalhos, corpo = b"", b""
+    for nome, conteudo, acesso in ((b".fenrir", bytes(blocos), 0x40000040), (b".fcodigo", codigo, 0x60000020)):
+        cheio = conteudo + bytes(-len(conteudo) % p.alinha_arq)
+        cabecalhos += struct.pack("<8sIIIIIIHHI", nome, len(conteudo), rva, len(cheio), len(dados) + len(corpo), 0, 0, 0, 0, acesso)
+        corpo += cheio
+        rva += paginas(len(conteudo))
     saida += [
-        (p.pos_n_secoes, 2, struct.pack("<H", p.n_secoes + 1)),
-        (p.opcional + 56, 4, struct.pack("<I", rva + -(-blocos_n // p.alinha_mem) * p.alinha_mem)),
-        (livre, 40, struct.pack("<8sIIIIIIHHI", b".fenrir", blocos_n, rva, len(blocos), len(dados), 0, 0, 0, 0, 0x40000040)),
-        (len(dados), 0, bytes(blocos)),
+        (p.pos_n_secoes, 2, struct.pack("<H", p.n_secoes + 2)),
+        (p.opcional + 56, 4, struct.pack("<I", rva)),
+        (livre, 80, cabecalhos),
+        (len(dados), 0, corpo),
     ]
     return sorted(saida)

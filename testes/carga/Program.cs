@@ -61,6 +61,18 @@ if (args[2] == "bau")
     return;
 }
 
+if (args[2] == "efeitos")
+{
+    // Fica parado apanhando e mostra, um JSON por linha, os pacotes de magia e de efeito que o servidor manda sobre o personagem.
+    // Lança em si a magia dada aos 3 e aos 9 segundos, para ver o tempo ser renovado. Argumentos: conta senha personagem magia segundos
+    var unico = new Bot(0, args[3], args[4], args[5]);
+    using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+    await unico.EntrarAsync(ip, porta, prazo.Token);
+    await unico.ApanharAsync(ushort.Parse(args[6]), int.Parse(args[7]));
+    await unico.SairAsync();
+    return;
+}
+
 var degraus = args[2].Split(',').Select(int.Parse).ToArray();
 var duracao = int.Parse(args[3]);
 var ritmo = args.Length > 4 ? double.Parse(args[4]) : 5;
@@ -231,6 +243,26 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
         {
             await _conexao!.SendPublicChatMessageAsync(personagem!, comando);
             await Task.Delay(1000);
+        }
+    }
+
+    public async Task ApanharAsync(ushort magia, int segundos)
+    {
+        if (!NoJogo)
+        {
+            throw new InvalidOperationException(Falha);
+        }
+
+        foreach (var espera in new[] { 3, 6 })
+        {
+            await Task.Delay(TimeSpan.FromSeconds(espera));
+            await _conexao!.SendTargetedSkillAsync(magia, _id);
+        }
+
+        await Task.Delay(TimeSpan.FromSeconds(segundos - 9));
+        if (!NoJogo || _morto)
+        {
+            throw new InvalidOperationException(Falha ?? "o personagem morreu durante o teste");
         }
     }
 
@@ -542,6 +574,13 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
                 break;
             case 0x24 or 0x30 or 0x31 or 0x81 when personagem is not null:
                 await BauAsync(p, codigo);
+                break;
+            case 0x19 when personagem is not null && p.Length >= 9 && (((p[7] & 0x7F) << 8) | p[8]) == _id: // magia contra este personagem
+                var atacante = ((p[5] & 0x7F) << 8) | p[6];
+                Console.WriteLine(JsonSerializer.Serialize(new { ms = Environment.TickCount64, tipo = "magia", numero = (p[3] << 8) | p[4], minha = atacante == _id, pegou = (p[7] & 0x80) != 0 }));
+                break;
+            case 0x07 when personagem is not null && p.Length >= 7 && (((p[4] & 0x7F) << 8) | p[5]) == _id: // efeito neste personagem
+                Console.WriteLine(JsonSerializer.Serialize(new { ms = Environment.TickCount64, tipo = "efeito", numero = (int)p[6], ligado = p[3] == 1, segundos = p.Length >= 12 ? BitConverter.ToInt32(p, 7) : -1 }));
                 break;
             case 0x11:
                 Interlocked.Increment(ref Metricas.GolpesVistos);
