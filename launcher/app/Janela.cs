@@ -177,7 +177,7 @@ internal sealed class Janela : Form
         _principal.Text = instalando ? "Instalar" : "Jogar";
         if (instalando)
         {
-            Dizer($"Vou baixar cerca de 1,1 GB e usar 1,3 GB em:\n{_destino}");
+            Dizer($"Vou baixar cerca de 1,2 GB e usar 1,4 GB em:\n{_destino}");
         }
     }
 
@@ -268,7 +268,7 @@ internal sealed class Janela : Form
 
             _principal.Text = "Jogar";
             _acao = Jogar;
-            Dizer($"Versão {_nucleo!.VersaoInstalada}, em dia." + (_nucleo.Notas.Length > 0 ? "\n" + _nucleo.Notas : ""));
+            Dizer($"Versão {_nucleo!.VersaoInstalada}, em dia." + (_nucleo.AvisoDoSom.Length > 0 ? "\n" + _nucleo.AvisoDoSom : _nucleo.Notas.Length > 0 ? "\n" + _nucleo.Notas : ""));
             _barra.Visible = false;
         }
         catch (OperationCanceledException)

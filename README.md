@@ -1,6 +1,8 @@
-# mu-online
+# mu-fenrir
 
 Servidor de MU Online (Season 6) para testes, com o [OpenMU](https://github.com/MUnique/OpenMU), que é open source (MIT).
+O projeto se chamava `mu-online`. Serviços do compose, volumes, banco, rede `br-mu` e a pasta `/srv/mu-online` mantêm esse nome de propósito: renomear volume ou banco em uso perde os dados. Os endereços `mu-online.*` levam aos novos, e `/atualizacao/` do antigo segue no ar para os launchers já instalados.
+
 Tem duas versões: a do PC (`docker-compose.yml`), em que só este computador acessa, e a **pública** (`docker-compose.vps.yml`), na VPS.
 
 ## Servidor público
@@ -27,7 +29,8 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 - **Painel de comandos:** a tecla J abre a lista de comandos no jogo. O personagem game master vê os de admin primeiro, por assunto (`publico/jogo/trava/Painel.cs`); o jogador comum só vê os dele. Os comandos de admin que o OpenMU traz desligados foram ligados uma vez pelo `preparo.sql`. Os títulos dos assuntos são linhas que não fazem nada.
 - **Mercado:** em `#mercado`, os jogadores vendem itens por Joia da Bênção, Joia da Alma e Fenrir Coins. As regras, os saldos e o extrato ficam no esquema `mercado` do banco (`publico/backup/mercado.sql`). Item à venda fica em custódia: é a mesma linha do banco que troca de depósito, nunca uma cópia. Comprar e anunciar o que está guardado vale com o jogador online; mexer no baú passa por `publico/jogo/mercado`, que reserva o login da conta, então ela precisa estar fora do jogo. Contas da equipe não compram nem vendem. As imagens dos itens saem dos modelos do cliente (`docs/design/gerar-itens.py`).
 - **Entregar Fenrir Coins:** no jogo, com um personagem game master: `/coins personagem quantidade motivo` (negativo corrige um engano), `/coinsmapa quantidade motivo` para todos os jogadores do seu mapa e `/coinsregistro [personagem]` para ver as 10 últimas entregas.
-- **Virar game master:** crie a conta no site, entre no jogo, crie o personagem, saia e mude o estado da conta e do personagem no painel.
+- **Virar game master:** a conta de jogo `admin`, criada no painel, nasce GM, e os personagens dela também. Para outra conta, mude no painel o estado da conta e do personagem, com ela fora do jogo.
+- **Personagens completos da equipe:** `publico/ferramentas/personagens-admin.sql`.
 - **Se criar um usuário próprio no painel**, o OpenMU desativa a chave do site; reinicie o serviço `mu-online-backup` para religar.
 - **Idioma do painel:** português quando o navegador está em português; dá para trocar no seletor do menu. Os textos ficam em `publico/jogo/trava/idioma`, uma pasta por biblioteca do OpenMU, um arquivo `chave=texto` por grupo; o que faltar sai em inglês. A versão do PC (`docker-compose.yml`) usa a imagem original, sem essa tradução.
 - **Variáveis no Coolify:** `DB_ADMIN_PW`, `OPENMU_ADMIN_USER`, `OPENMU_ADMIN_PASSWORD`, `IP_PUBLICO`, `SITE_DB_PW`, `SITE_CHAVE_API`, `SITE_SEGREDO_SESSAO`, `SITE_CADASTRO_ABERTO`.
@@ -38,6 +41,7 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 `MU-Fenrir.exe` (fontes em `launcher/app`) instala, atualiza e abre o jogo em `%LOCALAPPDATA%\Programs\MU Fenrir`. O cliente original vem do GitHub do MuMain. Do nosso site vêm o launcher, o `ServerList.json`, o manifesto e o `fenrir.tar.gz`.
 
 - **Pacote `fenrir.tar.gz`:** texturas, textos em português (`launcher/textos`) e receitas. As texturas das telas são a arte original ampliada, então derivam da arte da Webzen: o David decidiu publicar assim em 22/12/2026, ciente do risco. O MuMain não tem licença publicada, e os arquivos dele não vão no pacote: cada receita (`launcher/derivar.py`, `programa.py`) diz o que trocar no arquivo que o jogador já baixou, e o launcher aplica no PC dele, conferindo o sha256 antes e depois.
+- **Sons e músicas:** o cliente do MuMain vem sem nenhum. O launcher busca 907 arquivos (290 MB) direto no zip do cliente oficial da Webzen, só os trechos listados em `atualizacao/audio.json`, e confere o sha256 de cada um. Nada disso fica no repo nem no nosso site. É a última etapa: se a Webzen tirar o arquivo do ar, o launcher avisa, deixa jogar e tenta de novo na próxima abertura.
 - **Telas do jogo:** o tema `fenrir` herda as telas originais (`legacy`) e troca a letra, os números da barra e o tamanho do logo. As texturas ficam em `Data/TexturePacks/fenrir`.
 - **Manifesto** `publico/site/app/estatico/atualizacao/versao.json`: assinado com a chave `%USERPROFILE%\.munin\assinatura.pem`, que **não está no repo**. A pasta guarda o nome antigo do projeto de propósito. Sem a chave não dá para publicar atualização que os launchers instalados aceitem: guarde uma cópia.
 - **Trava:** cada versão tem um serial novo, que o launcher grava no `Main.exe`. O plugin `Fenrir.Trava.dll` (fontes em `publico/jogo/trava`) recusa no login quem tiver outro serial. O login original do OpenMU fica desligado: se o plugin falhar, ninguém entra.
@@ -49,6 +53,7 @@ tailnet ──► Traefik (tailscale-only) ─► mu-online-painel ─► mu-onl
 2. Mudou a arte? Rode, nesta ordem: `gerar-telas.py` (logo, ícone e faixa do site, precisa do Chrome), `ampliar-telas.py <realesrgan> <parte> <partes>` (todas as telas, em etapas) e `adaptar-arte.py <realesrgan>` (abertura e barra que o David fez no Gemini, em `docs/design/origem`). Ficam em `docs/design` e usam o [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) ncnn-vulkan.
    Mapas do TAB e do minimapa: `gerar-mapas.py <pasta Data do cliente> docs/design/mapas` desenha os que o cliente não tem (precisa de numpy e Pillow). NPCs e portais deles ficam em `launcher/textos/pontos-dos-mapas.json`.
 3. Mudou arte, texto ou tema? `python launcher/gerar-pacote.py <pasta do MuMain v1.51.0>` refaz o `fenrir.tar.gz`. A pasta é o código-fonte do MuMain nessa versão, e o pacote de dados precisa estar em `cliente/downloads`.
+   Mudou a lista de áudios que o jogo pede? `python launcher/gerar-audio.py <pasta de um cliente> <pasta com os áudios já baixados>` refaz o `audio.json`.
 4. Mudou o launcher, inclusive o fundo ou o ícone que o passo 2 gera? Suba `launcher_versao` em `launcher/fontes.json` e rode `bash launcher/compilar.sh`.
 5. Sempre por último: `python launcher/publicar.py 1.1.1 "O que mudou"`. Ele assina o tamanho e o sha256 do pacote e do launcher. Se um dos dois for refeito depois, o launcher recusa o arquivo até você publicar de novo, com número maior.
 6. Commit e push. O deploy troca o site e o servidor juntos e derruba quem estiver jogando.

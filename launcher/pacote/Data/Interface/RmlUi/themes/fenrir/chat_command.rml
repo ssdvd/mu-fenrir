@@ -1,0 +1,67 @@
+<rml>
+<head>
+	<title>Comandos</title>
+	<link type="text/rcss" href="base.rcss"/>
+	<link type="text/rcss" href="docked_panel_frame.rcss"/>
+	<link type="text/rcss" href="chat_command.rcss"/>
+</head>
+<body>
+	<!-- Painel de comandos (tecla J). O jogo só conhece o código de cada comando; @NOME(x)@ vira o nome em português, de
+	     launcher/textos/comandos.json, quando o pacote é montado (gerar-pacote.py). Os números de chat_command_hit são do jogo. -->
+	<div id="panel" data-model="chat_command">
+		<div class="fundo"></div>
+		<div class="frame-piece frame-top"></div>
+		<div class="frame-piece frame-left"></div>
+		<div class="frame-piece frame-right"></div>
+		<div class="frame-piece frame-bottom"></div>
+		<div class="titulo"><span class="sharp-text sharp-centre t-titulo">{{@NOME(title.text)@}}</span></div>
+		<div class="vazio"><span class="sharp-text sharp-centre t-dica">{{empty_message.text}}</span></div>
+
+		<div class="lista" data-if="page == 0">
+			<div class="linha" data-for="r, i : command_rows" data-attr-cmd="r.text" data-class-favorito="r.favourite" data-event-click="chat_command_hit(1, i)">
+				<div class="marca"></div>
+				<span class="sharp-text t-nome">{{@NOME(r.text)@}}</span>
+				<span class="sharp-text sharp-right t-seta">›</span>
+				<div class="grupo"><div class="fio fio-e"></div><span class="sharp-text sharp-centre t-grupo">{{@NOME(r.text)@}}</span><div class="fio fio-d"></div></div>
+			</div>
+			<div class="dica"><span class="sharp-text sharp-centre t-dica">Gire a roda do mouse para ver mais</span></div>
+		</div>
+
+		<div class="pagina" data-if="page == 1" data-class-muitos="parameters.size > 5">
+			<div class="codigo"><span class="sharp-text t-codigo">{{title.text}}</span></div>
+			<div class="descricao">
+				<div class="linha-texto" data-for="l : description_lines"><span class="sharp-text t-descricao">{{l.text}}</span></div>
+			</div>
+			<div class="campos">
+				<div class="cc-parameter" data-for="p, i : parameters" data-class-oculto="p.label == 'Confirmar'" data-class-falta="p.missing" data-class-editando="p.edited">
+					<span class="sharp-text t-rotulo">{{p.label}}</span>
+					<div class="meu" data-if="p.has_own_value" data-event-click="chat_command_hit(7, i)"><span class="sharp-text sharp-centre t-meu">usar o meu</span></div>
+					<div class="caixa" data-if="!p.edited" data-event-click="chat_command_hit(2, i)"></div>
+					<span class="sharp-text t-valor" data-if="!p.edited" data-class-exemplo="p.placeholder">{{@VALOR(p)@}}</span>
+					<span class="sharp-text sharp-right t-significado" data-if="!p.edited">{{p.value_name}}</span>
+					<div class="caixa" data-if="p.edited"></div>
+					<input data-if="p.edited" data-value="edit_value" type="text" class="text-field sharp-text t-campo"/>
+				</div>
+			</div>
+			<div class="extras">
+				<div class="extra" data-event-click="chat_command_hit(3, 0)"><span class="sharp-text sharp-centre sharp-middle t-extra">{{favourite_action.text == 'Tirar dos favoritos' ? 'Desfavoritar' : 'Favoritar'}}</span></div>
+				<div class="extra" data-event-click="chat_command_hit(4, 0)"><span class="sharp-text sharp-centre sharp-middle t-extra">Salvar modelo</span></div>
+			</div>
+		</div>
+
+		<div class="lista" data-if="page == 2">
+			<div class="linha modelo" data-for="r, i : template_rows">
+				<div class="abre" data-event-click="chat_command_hit(5, i)"></div>
+				<div class="marca"></div>
+				<span class="sharp-text t-nome">{{r.text}}</span>
+				<div class="apaga" data-event-click="chat_command_hit(6, i)"><span class="sharp-text sharp-centre t-apaga">x</span></div>
+			</div>
+		</div>
+
+		<div class="botao" id="btn_left" data-if="has_left_button" data-event-click="chat_command_left"><span class="sharp-text sharp-centre sharp-middle t-botao">{{left_text}}</span></div>
+		<div class="botao" id="btn_right" data-if="has_right_button" data-event-click="chat_command_right"><span class="sharp-text sharp-centre sharp-middle t-botao">{{right_text}}</span></div>
+		<div id="btn_exit" data-event-click="chat_command_exit" data-attr-data-hint="exit_tooltip"></div>
+		<div id="frame_corner_close" data-event-click="chat_command_exit"></div>
+	</div>
+</body>
+</rml>

@@ -209,6 +209,30 @@ def imagem_do_mapa(png: Path) -> bytes:
     return tga[:4] + tga + im.transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes("raw", "BGRA")
 
 
+def painel_de_comandos(tela: bytes) -> bytes:
+    """Troca @NOME(x)@ e @VALOR(p)@ por expressões que mostram o nome do comando e do valor em português."""
+    def escolher(casos: dict[str, list[str]], senao: str) -> str:
+        assert not any(c in t for t in casos for c in "'\"<&")
+        return " : ".join(" || ".join(cond) + f" ? '{nome}'" for nome, cond in casos.items()) + f" : {senao}"
+
+    def nome(m: re.Match) -> str:
+        x, casos = m[1], {}
+        for comando, n in textos("comandos").items():
+            # O jogo põe "* " antes dos favoritos e " ..." depois dos que têm campos.
+            casos[n] = [f"{x} == '{antes}{comando}{depois}'" for antes in ("", "* ") for depois in ("", " ...")]
+        for grupo in re.findall(r'\("([^"]+)", \[|Juntar\(lista, "([^"]+)"', (AQUI.parent / "publico/jogo/trava/Painel.cs").read_text(encoding="utf-8")):
+            grupo = grupo[0] or grupo[1]
+            casos[grupo] = [f"{x} == '/ --- {grupo} ---'"]
+        return escolher(casos, x)
+
+    texto = re.sub(r"@NOME\(([\w.]+)\)@", nome, tela.decode())
+    valores = {"Sim": ["p.value == '1' && (p.label == 'Com habilidade' || p.label == 'Com sorte')"], "Não": ["p.value == '0' && (p.label == 'Com habilidade' || p.label == 'Com sorte')"],
+               "escolher": ["p.placeholder && p.value != '' && (p.label == 'Com habilidade' || p.label == 'Com sorte' || p.label == 'Atributo' || p.label == 'Atributo *')"],
+               **{n: [f"p.value == '{v}' && (p.label == 'Atributo' || p.label == 'Atributo *')"] for v, n in
+                  {"str": "Força", "agi": "Agilidade", "vit": "Vitalidade", "ene": "Energia", "cmd": "Comando"}.items()}}
+    return texto.replace("@VALOR(p)@", escolher(valores, "p.value")).encode()
+
+
 def missoes_de_classe(dados: bytes) -> bytes:
     """Registro de 744 bytes com o nome da missão nos 32 a partir do sexto."""
     nomes, regs = textos("arquivos")["missoes_de_classe"], por_registro(dados, 744)
@@ -336,6 +360,8 @@ def main() -> None:
         arquivos[f"Data/{png.stem}/mini_map.OZT"] = imagem_do_mapa(png)
     for mundo, pontos in textos("pontos-dos-mapas").items():
         arquivos[f"Data/Local/Por/Minimap/Minimap_World{mundo}_por.bmd"] = pontos_do_mapa(pontos)
+    painel = "Data/Interface/RmlUi/themes/fenrir/chat_command.rml"
+    arquivos[painel] = painel_de_comandos(arquivos[painel])
     arquivos["fenrir/receitas.json"] = json.dumps(lista, separators=(",", ":")).encode()
 
     # Datas fixas: o mesmo conteúdo gera sempre o mesmo pacote.

@@ -1,6 +1,6 @@
 """Testa o launcher de verdade (só no Windows), numa pasta descartável e contra um site local.
 
-Uso: python testes/testar_launcher.py <pasta de teste>. Na primeira vez baixa cerca de 900 MB do GitHub.
+Uso: python testes/testar_launcher.py <pasta de teste>. Na primeira vez baixa cerca de 900 MB do GitHub e 290 MB da Webzen.
 """
 import base64
 import functools
@@ -60,6 +60,8 @@ conferir("instala ou atualiza", codigo == 0 and serial_no_exe() == dados()["seri
 programa = (PASTA / "Main.exe").read_bytes()
 conferir("textos e título novos no programa", b"MU Fenrir\0" in programa and "Lembrar usuário\0".encode("utf-16le") in programa)
 conferir("tema e texturas no lugar", (PASTA / "Data/Interface/RmlUi/themes/fenrir/main_frame.rcss").exists() and (PASTA / "Data/TexturePacks/fenrir/Logo/MU-logo.OZT").exists())
+AUDIO = json.loads((SITE / "atualizacao/audio.json").read_text(encoding="utf-8"))
+conferir("sons e músicas no lugar", all((PASTA / a[0]).stat().st_size == a[4] for a in AUDIO["arquivos"]) and "Parte dos sons" not in log, log)
 modelo = (PASTA / "config.ini.template").read_text(encoding="utf-8-sig")
 conferir("configuração usa o tema", "RmlTheme=fenrir" in modelo and "[Render]\nTexturePack=fenrir" in modelo and "Name=mu-fenrir" in modelo, modelo)
 codigo, log = rodar()
@@ -75,10 +77,31 @@ conferir("arquivo e serial mexidos voltam ao certo", codigo == 0 and "Baixando" 
 
 antigo, serial_antigo = MANIFESTO.read_text(), serial_no_exe()
 novo_env = {**os.environ, "FENRIR_PUBLICO": str(SITE)}
-maior = ".".join([*dados()["versao"].split(".")[:2], str(int(dados()["versao"].split(".")[2]) + 1)])
-subprocess.run([sys.executable, str(RAIZ / "launcher/publicar.py"), maior, "teste"], env=novo_env, check=True, stdout=subprocess.DEVNULL)
+
+
+def publicar():
+    maior = ".".join([*dados()["versao"].split(".")[:2], str(int(dados()["versao"].split(".")[2]) + 1)])
+    subprocess.run([sys.executable, str(RAIZ / "launcher/publicar.py"), maior, "teste"], env=novo_env, check=True, stdout=subprocess.DEVNULL)
+    return maior
+
+
+maior = publicar()
 codigo, log = rodar()
 conferir("versão nova troca só o necessário", codigo == 0 and "Baixando" not in log and f"ok {maior}" in log and serial_no_exe() != serial_antigo, log)
+
+som = PASTA / "Data/Sound/iButtonClick.wav"
+som.unlink()
+lista = (SITE / "atualizacao/audio.json").read_bytes()
+(SITE / "atualizacao/audio.json").write_text(json.dumps({**AUDIO, "url": "http://127.0.0.1:9/fora.zip"}), encoding="utf-8")
+publicar()
+codigo, log = rodar()
+conferir("fonte dos sons fora do ar não impede o jogo", codigo == 0 and "Parte dos sons" in log and not som.exists() and serial_no_exe() == dados()["serial"], log)
+(SITE / "atualizacao/audio.json").write_bytes(lista)
+publicar()
+codigo, log = rodar()
+conferir("som que faltou volta depois", codigo == 0 and som.exists() and "Parte dos sons" not in log, log)
+codigo, log = rodar()
+conferir("com o som completo, não baixa de novo", codigo == 0 and "Baixando" not in log and "Conferindo sons" not in log, log)
 
 certo = MANIFESTO.read_text()
 MANIFESTO.write_text(antigo)
