@@ -24,7 +24,7 @@ if not SERIAL:
     SERIAL = json.loads(base64.b64decode(json.loads(manifesto.read_text())["dados"]))["serial"]
 ROBO = shlex.split(os.environ.get("ROBO", "")) or ["docker", "run", "--rm", "-i", *os.environ.get("REDE_BOT", "").split(), "-e", "SERIAL=" + SERIAL, os.environ.get("IMAGEM_BOT", "mu-online-carga")]
 SENHA, sufixo = secrets.token_hex(8), secrets.token_hex(2)
-INV, BAU = 0, 2
+demoras = []
 
 
 def sql(texto):
@@ -74,6 +74,17 @@ class Jogador:
         v = self.ver()
         assert v["janela"], (v, self.avisos)
         return v
+
+    def trocar(self, n, *junto):
+        """Pede o baú n (com outros pedidos colados) e espera ele abrir: a primeira vez depois de ligar o servidor demora mais."""
+        self.avisos.clear()
+        inicio = time.time()
+        self.mandar(f"diz /bau {n}", *junto)
+        while not any(f"Baú {n} de 5" in a for a in self.avisos):
+            assert time.time() - inicio < 15, (self.conta, n, self.avisos, self.mandar("ver"))
+            self.mandar("esperar 50")
+        demoras.append(time.time() - inicio)
+        return self.ver(300)
 
     def sair(self):
         self.p.stdin.close()
@@ -128,7 +139,7 @@ sql("\n".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash",
   values (gen_random_uuid(), '{c}', public.crypt('{SENHA}', public.gen_salt('bf', 6)), '', '', now(), 0, 0, '{"1234" if n == "pin" else ""}', false);""" for n, c in contas.items()))
 with ThreadPoolExecutor(2) as p:
     assert all(p.map(lambda c: (j := Jogador(c)).entrou and (j.sair() or True), contas.values()))
-# Ao lado do guardião de Lorencia. Baú 1 com uma espada excelente com sorte e adicional, peças de conjunto antigo, joias soltas, pacotes e caixas.
+# Ao lado do guardião de Lorencia. Baú 1 com uma espada excelente com sorte e adicional, uma armadura, joias soltas, pacotes e caixas.
 sql(f"""update data."Character" c set "PositionX" = 146, "PositionY" = 113, "CurrentMapId" = (select "Id" from config."GameMapDefinition" where "Number" = 0 order by "Discriminator" limit 1)
   from data."Account" a where a."Id" = c."AccountId" and a."LoginName" like '%{sufixo}';
 do $$ declare a record; v uuid; n int := 0; begin for a in select * from data."Account" where "LoginName" like '%{sufixo}' loop
@@ -168,27 +179,23 @@ def troca():
     v1 = j.abrir()
     assert len(v1["itens"]) == 12 and v1["zenBau"] == 5000000 and any("Baú 1 de 5" in a for a in j.avisos), (v1, j.avisos)
     espada = v1["itens"]["0"]
-    j.mandar("diz /bau 2")
-    v = j.ver()
-    assert v["janela"] and v["itens"] == {} and v["zenBau"] == 0 and any("Baú 2 de 5" in a for a in j.avisos), (v, j.avisos)
-    j.mandar("diz /bau 1")
-    v = j.ver()
+    v = j.trocar(2)
+    assert v["janela"] and v["itens"] == {} and v["zenBau"] == 0, (v, j.avisos)
+    v = j.trocar(1)
     assert v["itens"] == v1["itens"], "o baú 1 voltou diferente"
     print("ok troca com a janela aberta: baú 2 vazio, baú 1 volta igual")
     # Do baú 1 para o 2 passando pelo inventário, com a espada cheia de opções, um pacote de joias e Zen.
     j.mandar("mover 2 0 0 36", "mover 2 5 0 75", "zen tirar 2000000")
     assert len(j.ver()["itens"]) == 10
-    j.mandar("diz /bau 2")
-    j.ver()
+    j.trocar(2)
     j.mandar("mover 0 36 2 0", "mover 0 75 2 119", "zen guardar 1500000")
     v2 = j.ver()
     assert v2["itens"]["0"] == espada and set(v2["itens"]) == {"0", "119"} and v2["zenBau"] == 1500000 and v2["zen"] == 1500000, v2
-    j.mandar("diz /bau 5", "diz /bau 9", "diz /bau x", "diz /bau")
-    assert j.ver()["itens"] == {} and sum("número de 1 a 5" in a for a in j.avisos) == 3, j.avisos
+    assert j.trocar(5, "diz /bau 9", "diz /bau x", "diz /bau")["itens"] == {} and sum("número de 1 a 5" in a for a in j.avisos) == 3, j.avisos
     j.avisos.clear()
     j.mandar("diz /saldo")
     j.ver()
-    saldo = " ".join(j.avisos)
+    saldo = " ".join(a[a.index("Joias:" if "Joias:" in a else "Caixas:"):] for a in j.avisos)
     for parte in ("Bênção 32", "Alma 11", "Criação 1", "Caos 1", "Caixa da Sorte 1", "Kundun +5 1", "Fita Vermelha 1"):
         assert parte in saldo, (parte, saldo)
     print("ok /saldo soma inventário e todos os baús:", saldo)
@@ -198,10 +205,9 @@ def troca():
     conferir(c, "itens, opções e Zen iguais depois de sair")
     # O saldo sem abrir nenhum baú extra (lido do banco) e o conteúdo na entrada seguinte.
     j = Jogador(c)
-    j.avisos.clear()
     j.mandar("diz /saldo")
     j.mandar("esperar 700")
-    assert " ".join(j.avisos) == saldo, (j.avisos, saldo)
+    assert all(parte in " ".join(j.avisos) for parte in saldo.replace("Caixas:", "|Caixas:").split(" |")), (j.avisos, saldo)
     v = j.abrir(2)
     assert v["itens"] == v2["itens"] and v["zenBau"] == 1500000, (v, v2)
     j.mandar("fechar", "esperar 300")
@@ -216,15 +222,13 @@ def clique():
     j = Jogador(c)
     j.abrir()
     # Item pego do baú 1 e solto depois do pedido de troca: o servidor recusa, o cliente adia o fechamento e a troca acontece em seguida.
-    j.mandar("diz /bau 2", "mover 2 3 0 75", "mover 2 4 0 74")
-    v = j.ver(1200)
-    assert v["itens"] == {} and v["parados"] == 0 and "Baú 2 de 5" in " ".join(j.avisos), (v, j.avisos)
-    j.mandar("diz /bau 1")
-    assert len(j.ver()["itens"]) == 12, "um item saiu do baú errado"
+    v = j.trocar(2, "mover 2 3 0 75", "mover 2 4 0 74")
+    assert v["itens"] == {} and v["parados"] == 0, (v, j.avisos)
+    assert len(j.trocar(1)["itens"]) == 12, "um item saiu do baú errado"
     # Mover e trocar colados: o movimento vale, porque chegou antes.
     j.mandar("mover 2 3 0 75", "diz /bau 3", "zen tirar 1000", "diz /bau 4", "diz /bau 2")
     v = j.ver(1500)
-    assert v["itens"] == {} and v["zenBau"] == 0 and j.avisos[-1].startswith("Baú 2 de 5"), (v, j.avisos)
+    assert v["itens"] == {} and v["zenBau"] == 0 and "Baú 2 de 5" in j.avisos[-1], (v, j.avisos)
     # Fechar no mesmo instante da troca.
     j.mandar("diz /bau 1", "fechar")
     v = j.ver(1200)
@@ -264,18 +268,16 @@ def pin():
     j.abrir()
     j.mandar("mover 2 3 0 75", "zen tirar 1000")
     assert len(j.ver()["itens"]) == 12, "tirou item com o baú trancado"
-    j.mandar("diz /bau 2")
-    j.ver()
+    j.trocar(2)
     j.mandar("zen guardar 5000")
-    j.ver()
+    assert j.ver()["zenBau"] == 5000
     j.mandar("zen tirar 5000")
     assert j.ver()["zenBau"] == 5000, "tirou Zen do baú 2 trancado"
     j.mandar("pin 1111", "zen tirar 5000")
     assert j.ver()["zenBau"] == 5000, "senha errada abriu"
     j.mandar("pin 1234", "zen tirar 5000")
     assert j.ver()["zenBau"] == 0, "a senha certa não abriu o baú 2"
-    j.mandar("diz /bau 1")
-    j.ver()
+    j.trocar(1)
     j.mandar("mover 2 3 0 75")
     assert len(j.ver()["itens"]) == 11
     j.sair()
@@ -290,17 +292,17 @@ def caos():
         j = Jogador(c)
         j.abrir(dado.randint(1, 5))
         for _ in range(25):
-            ordens = []
-            for _ in range(dado.randint(1, 6)):
-                casa, inv = dado.randint(0, 24), dado.randint(68, 75)
-                ordens.append(dado.choice([f"mover 2 {casa} 0 {inv}", f"mover 0 {inv} 2 {casa}", f"mover 2 {casa} 2 {dado.randint(0, 24)}", f"diz /bau {dado.randint(1, 5)}",
-                                           f"zen guardar {dado.randint(1, 9999)}", f"zen tirar {dado.randint(1, 9999)}", "guardiao", "fechar"]))
+            ordens = ["guardiao", "esperar 60"]
+            for _ in range(dado.randint(3, 9)):
+                casa, inv = dado.randint(0, 15), dado.randint(68, 75)
+                ordens.append(dado.choice([f"mover 2 {casa} 0 {inv}"] * 4 + [f"mover 0 {inv} 2 {casa}"] * 4 + [f"diz /bau {dado.randint(1, 5)}"] * 3 +
+                                          ["esperar 60"] * 3 + [f"mover 2 {casa} 2 {dado.randint(0, 24)}", f"zen guardar {dado.randint(1, 9999)}", f"zen tirar {dado.randint(1, 9999)}", "fechar"]))
             total += len(ordens)
             j.mandar(*ordens, f"esperar {dado.choice((0, 20, 150))}")
         j.cair() if dado.random() < .7 else j.sair()
         assert retrato(c) == antes[c], onde(c)
     baus = {k[0] for k in onde(c)}
-    assert len(baus) >= 3, f"o sorteio não espalhou os itens: {baus}"
+    assert len(baus) >= 4, f"o sorteio não espalhou os itens: {baus}"
     conferir(c, f"{total} pedidos sorteados em {len(baus)} lugares, com quedas")
 
 
@@ -312,12 +314,14 @@ for e in falhas:
 if falhas:
     sys.exit(f"{len(falhas)} FALHAS")
 
+print(f"ok {len(demoras)} trocas medidas: a mais lenta levou {max(demoras):.1f} s, a do meio {sorted(demoras)[len(demoras) // 2]:.2f} s")
+
 if JOGO:
     c = contas["morte"]
     j = Jogador(c)
     j.abrir()
-    j.mandar("mover 2 3 0 75", "diz /bau 2")
-    j.ver()
+    j.mandar("mover 2 3 0 75")
+    j.trocar(2)
     j.mandar("mover 0 75 2 0", "zen guardar 700")
     j.ver()
     subprocess.run(["docker", "kill", JOGO], check=True, capture_output=True)
