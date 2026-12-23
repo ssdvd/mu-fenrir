@@ -34,6 +34,14 @@ public class Painel(RemotePlayer player) : IChatCommandListViewPlugIn
     // Estes recebem um texto livre, mas o OpenMU não conta isso ao cliente, que os mandaria vazios.
     private static readonly HashSet<string> ComMensagem = ["/goldnotice", "/slidenotice", "/post", "/world"];
 
+    // Sem campos, o cliente executaria no primeiro clique. Com um campo opcional ele abre antes a explicação e o botão Executar;
+    // a tela do tema esconde o campo, e estes comandos ignoram o que vem depois do nome.
+    private static readonly HashSet<string> ComConfirmacao =
+        ["/killall", "/startbc", "/startcc", "/startds", "/startkanturu", "/crywolf", "/skipwait", "/reset", "/resetstats", "/offlevel"];
+
+    // Limites reais do /item; o OpenMU só informa o tamanho do número.
+    private static readonly Dictionary<string, long> MaximosDoItem = new() { ["Level"] = 15, ["ExcellentNumber"] = 63, ["Opt"] = 4 };
+
     // O nome só aparece na tela: quem identifica o campo na hora de enviar é a ordem ou o nome curto. No máximo 32 bytes.
     private static readonly Dictionary<string, string> Campos = new()
     {
@@ -91,8 +99,11 @@ public class Painel(RemotePlayer player) : IChatCommandListViewPlugIn
         Description = c.Command == "/showids" ? "Mostra o número de cada monstro e NPC em volta, para usar no /removenpc e no /movemonster." : c.Description,
         Parameters = ComMensagem.Contains(c.Command) && c.Parameters.Count == 0
             ? [new ChatCommandParameterInfo("Mensagem", null, nameof(String), true, [])]
+            : ComConfirmacao.Contains(c.Command) && c.Parameters.Count == 0
+            ? [new ChatCommandParameterInfo("Confirmar", null, nameof(String), false, [])]
             : c.Parameters.Select(p => p with
             {
+                Maximum = c.Command == "/item" && MaximosDoItem.TryGetValue(p.Name, out var maximo) ? maximo : p.Maximum,
                 Name = Campos.GetValueOrDefault(p.Name, p.Name),
                 ValueReferenceGroupWith = p.ValueReferenceGroupWith is { } g ? Campos.GetValueOrDefault(g, g) : null,
             }).ToList(),
