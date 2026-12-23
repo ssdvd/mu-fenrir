@@ -14,7 +14,7 @@
 .sharp-text { display: block; position: absolute; white-space: nowrap; pointer-events: none; }
 
 .titulo { position: absolute; left: 0; right: 0; top: 11px; height: 14px; }
-.t-titulo { font-size: calc(11.5px * var(--root-scale)); font-weight: bold; color: #ffdc78; font-effect: outline(1px #000000c0); }
+.t-titulo { font-size: calc(10px * var(--root-scale)); font-weight: bold; color: #ffdc78; font-effect: outline(1px #000000c0); }
 .vazio { position: absolute; left: 0; right: 0; top: 60px; height: 14px; }
 
 /* Lista: 20 linhas. */
@@ -46,7 +46,7 @@
 
 /* Um comando: código, explicação, campos e botões. */
 .pagina { display: block; position: absolute; left: 16px; top: 37px; width: 158px; height: 346px; }
-.codigo { position: relative; height: 15px; }
+.codigo { display: block; position: relative; height: 15px; }
 .t-codigo { left: 0; top: 0; font-size: calc(9px * var(--root-scale)); color: #a07c48; }
 .linha-texto { display: block; position: relative; height: 14px; }
 .t-descricao { left: 0; top: 0; font-size: calc(10px * var(--root-scale)); color: #d8d0c0; }
