@@ -25,7 +25,7 @@ if not SERIAL:
 ROBO = shlex.split(os.environ.get("ROBO", "")) or ["docker", "run", "--rm", "-i", *os.environ.get("REDE_BOT", "").split(), "-e", "SERIAL=" + SERIAL, os.environ.get("IMAGEM_BOT", "mu-online-carga")]
 SENHA, sufixo = secrets.token_hex(8), secrets.token_hex(2)
 demoras = []
-W, PRECO, BAU_EXTRA = 100000, 1990, "9900 9901 508"  # Baú Extra de testes/baus-loja.sql: pacote, opção e moeda (W Coin C)
+W, BAU_EXTRA, EXPANSAO = 100000, "9900 9901 508", "9910 9911 508"  # de testes/baus-loja.sql: pacote, opção e moeda (W Coin C)
 
 
 def sql(texto):
@@ -136,7 +136,7 @@ create or replace view baus_teste.depositos as
   select a."LoginName" conta, 0 numero, c."InventoryId" id from data."Account" a join data."Character" c on c."AccountId" = a."Id"
   union all select "LoginName", 1, "VaultId" from data."Account" where "VaultId" is not null
   union all select a."LoginName", b.numero, b.deposito from baus.baus b join data."Account" a on a."Id" = b.conta""")
-contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "raro", "loja", "corrida", "morte")}
+contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "raro", "loja", "junto", "morte")}
 sql("\n".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
   values (gen_random_uuid(), '{c}', public.crypt('{SENHA}', public.gen_salt('bf', 6)), '', '', now(), 0, 0, '{"1234" if n == "pin" else ""}', {str(n == "raro").lower()});""" for n, c in contas.items()))
 with ThreadPoolExecutor(2) as p:
@@ -176,8 +176,13 @@ tipos = sql(f"""select string_agg(x, ' ') from (select i."ItemSlot" || ':' || co
   from data."Item" i join data."Account" a on a."VaultId" = i."ItemStorageId" left join data."ItemOptionLink" l on l."ItemId" = i."Id" where a."LoginName" = '{contas["raro"]}' and i."ItemSlot" >= 120 group by i."Id" order by 1) y""")
 assert tipos == "120:1/1 121:4/0 122:1/0 123:2/0", tipos
 # Os testes de troca usam 5 baús; os da loja começam com os 2 de toda conta.
-sql(f"""insert into baus.contas select "Id", 5 from data."Account" where "LoginName" like '%{sufixo}' and "LoginName" not in ('{contas["loja"]}', '{contas["corrida"]}');
-update data."Account" set "WCoinC" = {W} where "LoginName" in ('{contas["loja"]}', '{contas["corrida"]}')""")
+PRECO, PRECO_EXPANSAO = (int(sql(f"""select coalesce(max("Price"), 0) from config."CashShopProduct" where "PriceSequence" = {n}""")) for n in (9901, 9911))
+sql(f"""insert into baus.contas select "Id", 5 from data."Account" where "LoginName" like '%{sufixo}' and "LoginName" not in ('{contas["loja"]}', '{contas["junto"]}');
+update data."Account" set "WCoinC" = {W} where "LoginName" in ('{contas["loja"]}', '{contas["junto"]}')""")
+# A conta "raro" já tinha a expansão antiga, da conta inteira: a rotina do servidor a mantém no baú 1. Ela também tem um item embaixo do baú 3.
+from pathlib import Path  # noqa: E402
+sql((Path(__file__).parent.parent / "publico/backup/baus.sql").read_text(encoding="utf-8"))
+assert sql(f"""select string_agg(numero::text, ',') from baus.expandidos e join data."Account" a on a."Id" = e.conta where a."LoginName" = '{contas["raro"]}'""") == "1"
 antes = {c: retrato(c) for c in contas.values()}
 assert len(antes[contas["troca"]][0]) >= 12 and any("," in i for i in antes[contas["troca"]][0]), antes[contas["troca"]]
 print(f"ok preparo: {len(contas)} contas com 12 itens no baú de sempre")
@@ -203,6 +208,9 @@ def troca():
     espada = v1["itens"]["0"]
     v = j.trocar(2)
     assert v["janela"] and v["itens"] == {} and v["zenBau"] == 0, (v, j.avisos)
+    j.mandar("mover 2 0 2 0", "zen guardar 1", "zen tirar 1")
+    v = j.ver()
+    assert v["janela"] and v["zen"] == 1000000, "o segundo aviso de fechamento fechou o baú novo no servidor"
     v = j.trocar(1)
     assert v["itens"] == v1["itens"], "o baú 1 voltou diferente"
     print("ok troca com a janela aberta: baú 2 vazio, baú 1 volta igual")
@@ -324,7 +332,8 @@ def especiais():
     assert [bool(int(raros[n][8:10], 16) & bit) for n, bit in enumerate((0x10, 0x80, 0x20, 0x40))] == [True] * 4, raros
     j.mandar(*[f"mover 2 {120 + n} 0 {36 + n}" for n in raros])
     assert not {str(120 + n) for n in raros} & set(j.ver()["itens"])
-    j.trocar(3)
+    sql(f"""insert into baus.expandidos select "Id", 3 from data."Account" where "LoginName" = '{c}'""")
+    assert j.trocar(3)["expandido"]
     j.mandar("mover 0 36 2 0", "mover 0 37 2 1", "mover 0 38 2 200", "mover 0 39 2 215")  # nas duas metades do baú 3
     esperado = {"0": raros[0], "1": raros[1], "200": raros[2], "215": raros[3]}
     assert j.ver()["itens"] == esperado, (j.ver(), esperado)
@@ -339,10 +348,12 @@ def especiais():
 
 
 def contas_da_loja(c):
-    """(liberados, comprados sem usar, W Coin). A regra que nunca pode falhar: cada W Coin gasto virou um baú liberado ou um item guardado."""
-    r = tuple(int(x) for x in sql(f"""select baus.liberados(a."Id"), (select count(*) from data."CashShopStorageItem" s where s."AccountId" = a."Id"), a."WCoinC" from data."Account" a
-      where "LoginName" = '{c}'""").split("|"))
-    assert W - r[2] == PRECO * (r[0] - 2 + r[1]), ("cobrou e liberou diferente", r)
+    """(liberados, Baú Extra sem usar, expandidos, Expansão sem usar, W Coin). A regra que nunca pode falhar: todo W Coin gasto virou um baú
+    liberado, um baú expandido ou um item guardado, e nada disso apareceu sem ser pago."""
+    guardado = """(select count(*) from data."CashShopStorageItem" s where s."AccountId" = a."Id" and s."PriceSequence" = %d)"""
+    r = tuple(int(x) for x in sql(f"""select baus.liberados(a."Id"), {guardado % 9901}, (select count(*) from baus.expandidos e where e.conta = a."Id"), {guardado % 9911}, a."WCoinC"
+      from data."Account" a where "LoginName" = '{c}'""").split("|"))
+    assert W - r[4] == PRECO * (r[0] - 2 + r[1]) + PRECO_EXPANSAO * (r[2] + r[3]), ("cobrou e entregou diferente", r)
     return r
 
 
@@ -350,7 +361,7 @@ def loja():
     c = contas["loja"]
     j = Jogador(c)
     v = j.abrir()
-    assert (v["aberto"], v["liberados"]) == (1, 2), v
+    assert (v["aberto"], v["liberados"], v["expandido"]) == (1, 2, False), v
     j.mandar("diz /bau 3")
     v = j.ver()
     assert any("baú 3 está trancado" in a and "loja" in a for a in j.avisos) and len(v["itens"]) == 12 and v["aberto"] == 1, (v, j.avisos)
@@ -362,25 +373,47 @@ def loja():
     j.mandar("fechar", "loja", "esperar 500")
     # Presente recusado sem cobrar; compra cobrada uma vez; o mesmo item usado cinco vezes juntas libera um só.
     j.avisos.clear()
-    j.mandar(f"presente {BAU_EXTRA} {contas['corrida']}", "esperar 700")
-    assert any("não pode ser dado de presente" in a for a in j.avisos) and contas_da_loja(c) == (2, 0, W), j.avisos
+    j.mandar(f"presente {BAU_EXTRA} {contas['junto']}", f"presente {EXPANSAO} {contas['junto']}", "esperar 900")
+    assert sum("de presente" in a for a in j.avisos) == 2 and contas_da_loja(c) == (2, 0, 0, 0, W), j.avisos
     j.mandar(f"comprar {BAU_EXTRA}", "esperar 700")
-    assert contas_da_loja(c) == (2, 1, W - PRECO)
+    assert contas_da_loja(c)[:4] == (2, 1, 0, 0)
     j.mandar(*["usar 0 9901"] * 5, "esperar 900")
-    assert contas_da_loja(c) == (3, 0, W - PRECO) and any("Baú 3 liberado" in a for a in j.avisos), j.avisos
+    assert contas_da_loja(c)[:4] == (3, 0, 0, 0) and any("Baú 3 liberado" in a for a in j.avisos), j.avisos
     j.mandar("diz /bau 3", "guardiao")
     v = j.ver()
-    assert (v["aberto"], v["liberados"], v["itens"]) == (3, 3, {}), v
+    assert (v["aberto"], v["liberados"], v["expandido"], v["itens"]) == (3, 3, False, {}), v
     print("ok toda conta começa com 2, baú trancado não abre, e o Baú Extra libera o 3 na hora, uma vez só, mesmo com 5 cliques juntos")
+    # Expansão: uma por baú, de I a X. Com 3 liberados só cabem 3, por mais que se compre junto.
+    j.mandar("fechar", "esperar 300", *[f"comprar {EXPANSAO}"] * 6, "esperar 1200")
+    assert contas_da_loja(c)[:4] == (3, 0, 0, 3), contas_da_loja(c)
+    j.mandar("usar 0 9911", "esperar 700")
+    assert contas_da_loja(c)[:4] == (3, 0, 1, 2) and any("Baú I expandido" in a for a in j.avisos), j.avisos
+    j.mandar("diz /bau 1", "guardiao")
+    v = j.ver()
+    assert v["expandido"] and v["aberto"] == 1, v
+    j.mandar("mover 2 4 2 200")
+    assert "200" in j.ver()["itens"], "a parte de baixo do baú 1 não abriu"
+    v = j.trocar(2)
+    assert not v["expandido"], v
+    j.mandar("mover 2 0 2 130")
+    assert set(j.ver()["itens"]) == {"0"}, "o baú 2 aceitou item na parte de baixo sem ter a expansão"
+    assert "200" in j.trocar(1)["itens"]
+    j.mandar("fechar", "esperar 300", *["usar 0 9911"] * 6, "esperar 1200", f"comprar {EXPANSAO}", "esperar 700")
+    assert contas_da_loja(c)[:4] == (3, 0, 3, 0) and any("já estão expandidos" in a for a in j.avisos), j.avisos
+    j.mandar("diz /bau 2", "guardiao")
+    assert j.ver()["expandido"]
+    j.mandar("mover 2 0 2 130")
+    assert set(j.ver()["itens"]) == {"130"}
+    print("ok a Expansão vale para um baú por compra, na ordem, e a parte de baixo aparece só nos expandidos")
     # Doze compras coladas: só cabem as que levam a 10, contando as não usadas. As outras não cobram.
     j.mandar("fechar", "esperar 300", *[f"comprar {BAU_EXTRA}"] * 12, "esperar 1500")
-    assert contas_da_loja(c) == (3, 7, W - 8 * PRECO), contas_da_loja(c)
+    assert contas_da_loja(c)[:4] == (3, 7, 3, 0), contas_da_loja(c)
     j.mandar(*["usar 0 9901"] * 9, "esperar 1500", f"comprar {BAU_EXTRA}", "esperar 700")
-    assert contas_da_loja(c) == (10, 0, W - 8 * PRECO) and any("Você já tem os 10 baús" in a for a in j.avisos), j.avisos
+    assert contas_da_loja(c)[:4] == (10, 0, 3, 0) and any("Você já tem os 10 baús" in a for a in j.avisos), j.avisos
     for n in (10, 7):
         j.mandar(f"diz /bau {n}", "guardiao")
         v = j.ver()
-        assert (v["aberto"], v["liberados"]) == (n, 10), v
+        assert (v["aberto"], v["liberados"], v["expandido"]) == (n, 10, False), v
         j.mandar("fechar", "esperar 300")
     j.sair()
     conferir(c, "12 compras juntas param em 10 baús sem cobrar a mais, e os itens seguem iguais")
@@ -388,22 +421,22 @@ def loja():
 
 def corrida():
     """O banco recusa a gravação bem na hora do uso: nada pode valer pela metade. Depois, quedas em pontos sorteados de compra e uso."""
-    c, dado = contas["corrida"], random.Random(int(os.environ.get("SEMENTE", "7")))
+    c, dado = contas["junto"], random.Random(int(os.environ.get("SEMENTE", "7")))
     j = Jogador(c)
     j.mandar("loja", "esperar 500", f"comprar {BAU_EXTRA}", "esperar 700")
-    assert contas_da_loja(c) == (2, 1, W - PRECO)
+    assert contas_da_loja(c)[:2] == (2, 1)
     sql(f"""create function baus_teste.falhar{sufixo}() returns trigger language plpgsql as 'begin raise exception ''falha de propósito''; end';
 create trigger falhar{sufixo} before delete on data."CashShopStorageItem" for each row when (old."AccountId" = '{sql(f"""select "Id" from data."Account" where "LoginName" = '{c}'""")}')
   execute function baus_teste.falhar{sufixo}()""")
     j.mandar("usar 0 9901", "esperar 900", "usar 0 9901", "esperar 300")
-    assert contas_da_loja(c) == (2, 1, W - PRECO)
+    assert contas_da_loja(c)[:2] == (2, 1)
     sql(f'drop trigger falhar{sufixo} on data."CashShopStorageItem"')
     j.sair()
-    assert contas_da_loja(c) == (3, 0, W - PRECO)
+    assert contas_da_loja(c)[:2] == (3, 0)
     print("ok com o banco falhando no uso, nada vale pela metade; quando ele volta, libera uma vez")
     for _ in range(4):
         j = Jogador(c)
-        ordens = [dado.choice([f"comprar {BAU_EXTRA}", "usar 0 9901", "usar 1 9901", f"diz /bau {dado.randint(1, 10)}", "guardiao", "fechar", "loja", "esperar 30"]) for _ in range(25)]
+        ordens = [dado.choice([f"comprar {BAU_EXTRA}", f"comprar {EXPANSAO}", "usar 0 9901", "usar 1 9901", "usar 0 9911", "usar 1 9911", f"diz /bau {dado.randint(1, 10)}", "guardiao", "fechar", "loja", "esperar 30"]) for _ in range(25)]
         j.mandar("loja", "esperar 400", *ordens)
         j.cair()
         contas_da_loja(c)
@@ -419,7 +452,12 @@ create trigger falhar{sufixo} before delete on data."CashShopStorageItem" for ea
     with ThreadPoolExecutor(12) as p:
         r = list(p.map(liberar, range(12)))
     assert sorted(x for x in r if x) == list(range(4, 11)) and r.count(None) == 5, r
-    conferir(c, "quedas no meio de compras e usos, e 12 liberações simultâneas param em 10")
+    sql(f"delete from baus.expandidos where conta = '{conta}'; update baus.contas set liberados = 5 where conta = '{conta}'")
+    with ThreadPoolExecutor(12) as p:
+        r = list(p.map(lambda _: subprocess.run(["docker", "exec", BANCO, "psql", "-qXAt", "-U", "postgres", "-d", "openmu", "-c", f"select baus.expandir('{conta}')"],
+                                                capture_output=True, text=True, encoding="utf-8").stdout.strip(), range(12)))
+    assert sorted(x for x in r if x) == ["1", "2", "3", "4", "5"], r
+    conferir(c, "quedas no meio de compras e usos; 12 liberações simultâneas param em 10 e 12 expansões param nos liberados")
 
 
 def caos():

@@ -88,7 +88,10 @@ internal static class Baus
             De(player).Carregados[numero] = deposito;
         }
 
-        return new Storage(conta.IsVaultExtended ? InventoryConstants.WarehouseSize * 2 : InventoryConstants.WarehouseSize, deposito);
+        // A marca da conta (IsVaultExtended) só diz que algum baú é expandido; quem manda no tamanho é o banco, baú por baú.
+        var expandido = await ExpandidoAsync(player, numero).ConfigureAwait(false);
+        conta.IsVaultExtended |= expandido;
+        return new Storage(expandido ? InventoryConstants.WarehouseSize * 2 : InventoryConstants.WarehouseSize, deposito);
     }
 
     // Pelo caminho que o OpenMU 0.10.1 usa para a conta inteira (AccountRepository.GetByIdAsync), só que a partir do depósito. O GetByIdAsync comum
@@ -140,13 +143,25 @@ internal static class Baus
     public static async ValueTask<int> LiberadosAsync(Player player)
         => (int)(await PerguntarAsync("select baus.liberados($1)", player.Account!.GetId()).ConfigureAwait(false))!;
 
-    /// <summary>Diz ao jogador e à janela dele qual baú está aberto e quantos estão liberados.</summary>
+    public static async ValueTask<bool> ExpandidoAsync(Player player, int numero)
+        => (bool)(await PerguntarAsync("select exists (select from baus.expandidos where conta = $1 and numero = $2)", player.Account!.GetId(), numero).ConfigureAwait(false))!;
+
+    /// <summary>O próximo baú que uma expansão abriria, ou nulo se não falta nenhum.</summary>
+    public static async ValueTask<int?> AExpandirAsync(Player player)
+        => await PerguntarAsync("select baus.a_expandir($1)", player.Account!.GetId()).ConfigureAwait(false) as int?;
+
+    public static async ValueTask<int> ExpandidosAsync(Player player)
+        => (int)(await PerguntarAsync("select count(*)::int from baus.expandidos where conta = $1", player.Account!.GetId()).ConfigureAwait(false))!;
+
+    /// <summary>Diz ao jogador e à janela dele qual baú está aberto, quantos estão liberados e se este tem a parte de baixo.</summary>
     public static async ValueTask AvisarAsync(Player player, int numero)
     {
         var liberados = numero;
+        var expandido = false;
         try
         {
             liberados = await LiberadosAsync(player).ConfigureAwait(false);
+            expandido = await ExpandidoAsync(player, numero).ConfigureAwait(false);
         }
         catch (Exception e)
         {
@@ -154,7 +169,7 @@ internal static class Baus
             player.Logger.LogError(e, "Não deu para contar os baús liberados.");
         }
 
-        await MandarATelaAsync(player, (byte)numero, (byte)liberados).ConfigureAwait(false);
+        await MandarATelaAsync(player, (byte)numero, (byte)liberados, (byte)(expandido ? 1 : 0)).ConfigureAwait(false);
         await player.ShowBlueMessageAsync($"Baú {numero} de {liberados}. Para trocar, digite /bau e o número.").ConfigureAwait(false);
     }
 
@@ -198,6 +213,12 @@ internal static class Baus
 
         /// <summary>Gets or sets a troca que espera o cliente fechar a janela.</summary>
         public (int Numero, IStorage Bau)? Troca { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether falta o segundo aviso de fechamento. O cliente manda dois a cada vez que fecha o baú, um da
+        /// grade normal e outro da expandida, mesmo com ela escondida: o segundo não pode fechar o baú que o primeiro acabou de abrir.
+        /// </summary>
+        public bool FaltaOSegundo { get; set; }
 
         public Dictionary<int, ItemStorage> Carregados { get; } = [];
     }
@@ -297,6 +318,13 @@ public class FechamentoDoBau : IPacketHandlerPlugIn
     public async ValueTask HandlePacketAsync(Player player, Memory<byte> packet)
     {
         var estado = Baus.De(player);
+        if (estado.FaltaOSegundo)
+        {
+            // Se por acaso o segundo não veio e este já é outro fechamento, o par dele chega logo atrás e fecha.
+            estado.FaltaOSegundo = false;
+            return;
+        }
+
         var troca = estado.Troca;
         estado.Troca = null;
         if (troca is not { } nova || !Baus.JanelaAberta(player))
@@ -306,6 +334,7 @@ public class FechamentoDoBau : IPacketHandlerPlugIn
         }
 
         // A janela nova já está aberta e vazia no cliente.
+        estado.FaltaOSegundo = true;
         estado.Atual = nova.Numero;
         player.Vault = nova.Bau;
         await player.InvokeViewPlugInAsync<IShowMerchantStoreItemListPlugIn>(p => p.ShowMerchantStoreItemListAsync(nova.Bau.ItemStorage.Items, StoreKind.Normal)).ConfigureAwait(false);
@@ -354,18 +383,16 @@ public class AberturaDoBau(RemotePlayer player) : IShowVaultPlugIn
     {
         var estado = Baus.De(player);
         estado.Troca = null;
-        if (estado.Atual != 1)
+        estado.FaltaOSegundo = false;
+        try
         {
-            try
-            {
-                player.Vault = await Baus.CarregarAsync(player, estado.Atual).ConfigureAwait(false);
-            }
-            catch (Exception e)
-            {
-                // O OpenMU já deixou o baú 1 pronto: abre ele.
-                player.Logger.LogError(e, "Não deu para abrir o baú {Numero}.", estado.Atual);
-                estado.Atual = 1;
-            }
+            player.Vault = await Baus.CarregarAsync(player, estado.Atual).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            // O OpenMU já deixou o baú 1 pronto, no tamanho da marca da conta: abre ele.
+            player.Logger.LogError(e, "Não deu para abrir o baú {Numero}.", estado.Atual);
+            estado.Atual = 1;
         }
 
         await this._original.ShowVaultAsync().ConfigureAwait(false);
@@ -385,6 +412,45 @@ public class ZenDoBau(RemotePlayer player) : IUpdateVaultMoneyPlugIn
         var zen = bau?.ItemStorage.Money ?? player.Account?.Vault?.Money ?? 0;
         await Pontos.Conexao(player).SendVaultMoneyUpdateAsync(success, success ? (uint)zen : 0, success ? (uint)player.Money : 0).ConfigureAwait(false);
     }
+}
+
+/// <summary>
+/// A Expansão do Baú da loja: cada uma abre a parte de baixo de um baú, o primeiro liberado que ainda não tem, para sempre. Como no Baú
+/// Extra, quem expande é o gatilho de baus.sql, na mesma gravação em que o item some.
+/// </summary>
+[PlugIn]
+[Display(Name = "Loja: Expansão do Baú, uso", Description = "Expande o próximo baú da conta. No lugar da entrega do OpenMU, que valia para a conta inteira.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB8")]
+public class UsoDaExpansao : ICashShopProductDeliveryPlugIn
+{
+    /// <summary>Item 14, 163. Em baus.sql o gatilho usa o mesmo.</summary>
+    public static readonly ItemIdentifier Expansao = new(163, 14);
+
+    private static readonly string[] Romanos = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
+    // Uma entrega atende todos os jogadores: o baú de cada um fica aqui entre as duas etapas.
+    private static readonly ConditionalWeakTable<Player, StrongBox<int>> Escolhidos = new();
+
+    public ItemIdentifier Key => Expansao;
+
+    public bool CanDeliver(CashShopProduct product) => product.Duration == TimeSpan.Zero;
+
+    public async ValueTask<CashShopUseResult> DeliverAsync(Player player, CashShopProduct product)
+    {
+        if (player.Account is not { } conta || await Baus.AExpandirAsync(player).ConfigureAwait(false) is not { } numero)
+        {
+            return CashShopUseResult.CannotUse;
+        }
+
+        Escolhidos.AddOrUpdate(player, new StrongBox<int>(numero));
+        conta.IsVaultExtended = true;
+        return CashShopUseResult.Success;
+    }
+
+    public ValueTask DeliveredAsync(Player player, CashShopProduct product)
+        => Escolhidos.TryGetValue(player, out var numero)
+            ? player.ShowBlueMessageAsync($"Baú {Romanos[numero.Value - 1]} expandido! Com ele aberto, a tecla H mostra a parte de baixo.")
+            : ValueTask.CompletedTask;
 }
 
 /// <summary>
@@ -414,43 +480,64 @@ public class UsoDoBauExtra : ICashShopProductDeliveryPlugIn
 }
 
 [PlugIn]
-[Display(Name = "Loja: Baú Extra, compra", Description = "Recusa, sem cobrar, a compra que passaria de 10 baús e o presente.")]
+[Display(Name = "Loja: baús, compra", Description = "Recusa, sem cobrar, o Baú Extra e a Expansão que o jogador não poderia usar, e os dois como presente.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB7")]
-public class CompraDoBauExtra : ICashShopPackageBuyingPlugIn
+public class CompraDosBaus : ICashShopPackageBuyingPlugIn
 {
     public async ValueTask PackageBuyingAsync(Player player, CashShopPackage package, IReadOnlyCollection<CashShopProduct> products, string? giftRecipientName, CancelEventArgs eventArgs)
     {
-        var novos = products.Count(EhBauExtra);
-        if (novos == 0 || eventArgs.Cancel)
+        var (extras, expansoes) = (products.Count(p => Eh(p, UsoDoBauExtra.BauExtra)), products.Count(p => Eh(p, UsoDaExpansao.Expansao)));
+        if (extras + expansoes == 0 || eventArgs.Cancel)
         {
             return;
         }
 
+        string? recusa = null;
         if (giftRecipientName is not null)
         {
-            // Quem recebe pode já ter os 10, ou estar comprando no mesmo instante: não há como garantir que o presente sirva.
-            eventArgs.Cancel = true;
-            await player.ShowBlueMessageAsync("O Baú Extra não pode ser dado de presente.").ConfigureAwait(false);
-            return;
+            // Quem recebe pode não ter mais o que liberar, ou estar comprando no mesmo instante: não há como garantir que o presente sirva.
+            recusa = extras > 0 ? "O Baú Extra não pode ser dado de presente." : "A Expansão do Baú não pode ser dada de presente.";
+        }
+        else
+        {
+            // Contam também os comprados e ainda não usados: senão alguém pagaria por um que nunca poderia usar.
+            var guardados = await player.PersistenceContext.GetCashShopStorageItemsAsync(player.Account!.GetId()).ConfigureAwait(false);
+            var liberados = await Baus.LiberadosAsync(player).ConfigureAwait(false);
+            if (extras > 0)
+            {
+                var semUsar = Guardados(player, guardados, UsoDoBauExtra.BauExtra);
+                if (liberados + semUsar + extras > Baus.Maximo)
+                {
+                    recusa = semUsar > 0 ? $"Você tem {liberados} baús e {semUsar} Baú Extra para usar. O máximo é {Baus.Maximo}." : $"Você já tem os {Baus.Maximo} baús.";
+                }
+            }
+
+            if (recusa is null && expansoes > 0)
+            {
+                var semUsar = Guardados(player, guardados, UsoDaExpansao.Expansao);
+                if (await Baus.ExpandidosAsync(player).ConfigureAwait(false) + semUsar + expansoes > liberados)
+                {
+                    recusa = semUsar > 0 ? "Você já tem uma expansão guardada para cada baú que falta expandir." : "Todos os seus baús liberados já estão expandidos.";
+                }
+            }
         }
 
-        // Contam também os comprados e ainda não usados: senão alguém pagaria por um que nunca poderia usar.
-        var guardados = await player.PersistenceContext.GetCashShopStorageItemsAsync(player.Account!.GetId()).ConfigureAwait(false);
-        var daLoja = player.GameContext.Configuration.CashShopConfiguration!.Packages.SelectMany(p => p.Products).Where(EhBauExtra)
-            .Select(p => (p.PriceSequence, p.ProductSequence)).ToHashSet();
-        var semUsar = guardados.Count(g => daLoja.Contains((g.PriceSequence, g.ProductSequence)));
-        var liberados = await Baus.LiberadosAsync(player).ConfigureAwait(false);
-        if (liberados + semUsar + novos > Baus.Maximo)
+        if (recusa is not null)
         {
             eventArgs.Cancel = true;
-            await player.ShowBlueMessageAsync(semUsar > 0
-                ? $"Você tem {liberados} baús e {semUsar} Baú Extra para usar. O máximo é {Baus.Maximo}."
-                : $"Você já tem os {Baus.Maximo} baús.").ConfigureAwait(false);
+            await player.ShowBlueMessageAsync(recusa).ConfigureAwait(false);
         }
     }
 
-    private static bool EhBauExtra(CashShopProduct produto)
-        => produto.ItemDefinition is { } item && new ItemIdentifier(item.Number, item.Group) == UsoDoBauExtra.BauExtra;
+    private static int Guardados(Player player, IReadOnlyList<CashShopStorageItem> guardados, ItemIdentifier item)
+    {
+        var opcoes = player.GameContext.Configuration.CashShopConfiguration!.Packages.SelectMany(p => p.Products).Where(p => Eh(p, item))
+            .Select(p => (p.PriceSequence, p.ProductSequence)).ToHashSet();
+        return guardados.Count(g => opcoes.Contains((g.PriceSequence, g.ProductSequence)));
+    }
+
+    private static bool Eh(CashShopProduct produto, ItemIdentifier item)
+        => produto.ItemDefinition is { } definicao && new ItemIdentifier(definicao.Number, definicao.Group) == item;
 }
 
 public class SaldoArgs : ArgumentsBase;

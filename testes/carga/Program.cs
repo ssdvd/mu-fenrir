@@ -288,7 +288,8 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
     private ushort _guardiao;
     private bool _janela;
     private uint _zenBau, _zen;
-    private int _erros, _aberto, _liberados; // os dois últimos chegam no pacote 0x82, para as abas
+    private int _erros, _aberto, _liberados; // os dois últimos e o de baixo chegam no pacote 0x82, para as abas e a parte de baixo
+    private bool _expandido;
     private Dictionary<string, string>? _saldo, _saldoNaLista;
 
     public async Task OrdemAsync(string[] o)
@@ -340,7 +341,7 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
             case "ver":
                 lock (_bau)
                 {
-                    Console.WriteLine(JsonSerializer.Serialize(new { janela = _janela, itens = _bau, zenBau = _zenBau, zen = _zen, aberto = _aberto, liberados = _liberados, saldo = _saldo, erros = _erros, parados = _movimentos.Count, guardiao = _guardiao, x = _x, y = _y }));
+                    Console.WriteLine(JsonSerializer.Serialize(new { janela = _janela, itens = _bau, zenBau = _zenBau, zen = _zen, aberto = _aberto, liberados = _liberados, expandido = _expandido, saldo = _saldo, erros = _erros, parados = _movimentos.Count, guardiao = _guardiao, x = _x, y = _y }));
                 }
 
                 break;
@@ -363,6 +364,8 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
             _janela = false;
         }
 
+        // São dois avisos a cada vez: um da grade normal e outro da expandida, mesmo escondida.
+        await _conexao!.SendVaultClosedAsync();
         await _conexao!.SendVaultClosedAsync();
     }
 
@@ -412,8 +415,8 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
                 }
 
                 break;
-            case 0x82 when p[1] == 5:
-                (_aberto, _liberados) = (p[3], p[4]);
+            case 0x82 when p[1] == 6:
+                (_aberto, _liberados, _expandido) = (p[3], p[4], p[5] != 0);
                 break;
             case 0x82 when p[1] == 4 && p[3] == 16: // o cliente abre a janela na última linha da lista de comandos
                 _saldo = _saldoNaLista ?? throw new InvalidOperationException("mandou abrir o saldo sem a lista");

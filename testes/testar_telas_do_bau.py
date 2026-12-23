@@ -112,17 +112,17 @@ def clicar(*argumentos):
     return list(feito)
 
 
-for n in range(1, 6):
+for n in range(1, 11):
     assert clicar(n) == [(0x7770, "Heroi", f"/bau {n}")], feito
-assert clicar(6) == [(0x7770, "Heroi", "/saldo")], feito
-for n in (0, 7, -1, 2**31 - 1, -2**31):
+assert clicar(11) == [(0x7770, "Heroi", "/saldo")], feito
+for n in (0, 12, -1, 2**31 - 1, -2**31):
     assert clicar(n) == [], (n, feito)
 for expandido in (0, 1):  # sem argumento, o clique original: só abre a parte de baixo de quem tem o baú expandido
     atributos[0x19] = expandido
     assert clicar() == clicar(1, 2) == [("original", True, 9)] * expandido, feito
 u64(real(0x14ABF0130)).value = 0
 assert clicar(1) == []
-print("ok abas: 1 a 5 pedem o baú, 6 pede o saldo, o resto não faz nada, e o botão de baú expandido continua igual")
+print("ok abas: 1 a 10 pedem o baú, 11 pede o saldo, o resto não faz nada, e o botão de baú expandido continua igual")
 
 # 2. Pacote 0x82, a partir do ponto em que ProcessPacket o trata. O fim do caso vira um "ret", só neste teste.
 pacote = c.create_string_buffer(16)
@@ -142,10 +142,18 @@ def aviso(*corpo):
 
 
 u64(c.addressof(sistema) + 0xA0).value, u64(c.addressof(sistema) + 0x168).value = c.addressof(bau), c.addressof(comandos)
-for n in range(1, 6):
-    assert aviso(n) == [("tela", 0x58, 0)] + [(tela, f"bau-{i}", i == n) for i in range(1, 6)], feito
-assert aviso() == aviso(0) == aviso(6) == aviso(15) == aviso(17) == aviso(255) == [], feito
-print("ok aviso: o baú aberto ganha a classe e os outros perdem; o pacote comum, de 3 bytes, continua sem efeito")
+for n in range(1, 11):
+    for liberados, expandido in ((2, 0), (n, 1), (10, 0)):
+        atributos[0x19] = 7
+        esperado = [(tela, "bau-" + chr(96 + i), i == n) for i in range(1, 11)] + [(tela, "tem-" + chr(96 + i), i == liberados) for i in range(1, 11)]
+        assert aviso(n, liberados, expandido) == [("tela", 0x58, 0)] + esperado, feito
+        assert atributos[0x19] == bytes((expandido,)), "a marca de baú expandido não acompanhou"
+atributos[0x19] = 7
+assert aviso() == aviso(0) == aviso(6) == aviso(1, 2) == aviso(11, 10, 1) == aviso(15, 1, 1) == aviso(17) == aviso(255, 1, 1) == [] and atributos[0x19] == b"\7", feito
+u64(real(0x14AE30810)).value = 0
+assert aviso(1, 2, 1) == []  # sem personagem carregado, nada
+u64(real(0x14AE30810)).value = c.addressof(atributos)
+print("ok aviso: a tela sabe o baú aberto, quantos estão liberados e se este é expandido; o pacote comum continua sem efeito")
 
 
 def lista(*nomes):
@@ -160,7 +168,7 @@ for nomes in ((), ("/reset",), ("/#saldo", "/reset"), ("/#saldx",), ("/#sald",),
     lista(*nomes)
     assert aviso(16) == [ABRIR], (nomes, feito)  # nunca escolhe outra linha: escolher executaria o comando
 u64(c.addressof(sistema) + 0x168).value = u64(c.addressof(sistema) + 0xA0).value = 0
-assert aviso(16) == [ABRIR] and aviso(2) == []
+assert aviso(16) == [ABRIR] and aviso(2, 2, 0) == []
 print("ok saldo: abre a janela só na linha do saldo e nunca executa outro comando")
 
 # 3. A pilha se desenrola no meio dos dois blocos, na volta de cada chamada.
@@ -169,10 +177,10 @@ nt.RtlVirtualUnwind.argtypes, nt.RtlVirtualUnwind.restype = [w.DWORD, c.c_uint64
 imagem, bruta, pilha = c.c_uint64(), c.create_string_buffer(1232 + 16), (c.c_uint64 * 64)()
 contexto, topo = c.addressof(bruta) + 15 & ~15, c.addressof(pilha) + 15 & ~15
 RSP, RIP = 0x98, 0xF8
-for inicio, reserva, guardados in ((destino(real(CLIQUE)), 0x38, ()), (destino(real(CASO) + 3), 0x40, (0xB0, 0xA8, 0x90))):
-    corpo = c.string_at(inicio, 0xF9 if guardados else 0x67)
+for inicio, reserva, guardados in ((destino(real(CLIQUE)), 0x38, ()), (destino(real(CASO) + 3), 0x48, (0xB0, 0xA8, 0xA0, 0x90))):
+    corpo = c.string_at(inicio, 0x138 if guardados else 0x72)
     voltas = [i + 5 for i in range(len(corpo) - 4) if corpo[i] == 0xE8 and p.secoes[0][1] <= destino(inicio + i) - base < p.secoes[0][1] + p.secoes[0][0]]
-    assert len(voltas) == (6 if guardados else 2), voltas
+    assert len(voltas) == (7 if guardados else 2), voltas
     for ponto in voltas:
         for i in range(len(guardados)):
             u64(topo + reserva + 8 * i).value = 0xD0 + i
@@ -183,5 +191,5 @@ for inicio, reserva, guardados in ((destino(real(CLIQUE)), 0x38, ()), (destino(r
         nt.RtlVirtualUnwind(0, base, inicio + ponto, funcao, contexto, c.byref(c.c_void_p()), c.byref(c.c_uint64()), None)
         assert u64(contexto + RIP).value == real(0x1404570FF) and u64(contexto + RSP).value == topo + reserva + 8 * len(guardados) + 8
         assert [u64(contexto + r).value for r in guardados] == [0xD0 + i for i in range(len(guardados))]
-print("ok a pilha se desenrola certo na volta das 8 chamadas")
+print("ok a pilha se desenrola certo na volta das 9 chamadas")
 print("TUDO OK")
