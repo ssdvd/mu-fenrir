@@ -32,23 +32,23 @@ JOGADORES = sorted(({"nome": n, "classe": sorte.choice(CLASSES), "nivel": sorte.
                    key=lambda j: (-j["resets"], -j["nivel"]))
 
 
-def item(nome, categoria, nivel=0, exc=(), **mais):
-    return {"nome": nome, "categoria": categoria, "nivel": nivel, "grupo": 0, "numero": 0, "excelentes": list(exc), "asa": [], "adicional": None, "sorte": False,
+def item(nome, grupo, numero, categoria, nivel=0, exc=(), **mais):
+    return {"nome": nome, "categoria": categoria, "nivel": nivel, "grupo": grupo, "numero": numero, "excelentes": list(exc), "asa": [], "adicional": None, "sorte": False,
             "habilidade": False, "conjunto": None, "harmonia": False, "guardiao": False, "fenrir": None, "pacote": None, "sockets": 0, "sockets_usados": 0, **mais}
 
 
 # Mercado: nome do vendedor, item e preço (Bênção, Alma, Fenrir Coins).
 VIDA, REDUZ, DANO, VELOZ = "Mais vida máxima", "Reduz o dano recebido", "Chance de dano excelente", "Mais velocidade de ataque"
 PRACA = [
-    ("Sigrun", item("Dragon Armor", "armadura", 13, (VIDA, REDUZ), sorte=True, adicional="+16"), 30, 30, 0),
-    ("Torvald", item("Bone Blade", "arma", 15, (DANO, VELOZ), sorte=True, habilidade=True, adicional="+16", harmonia=True), 120, 0, 0),
-    ("Astrid", item("Horn of Fenrir", "montaria", 0, fenrir="azul", habilidade=True), 0, 0, 50),
-    ("Eirik", item("Wings of Dragon", "asa", 11, asa=["Ignora a defesa"], sorte=True, adicional="+12"), 80, 45, 10),
-    ("Yrsa", item("Legendary Staff", "arma", 9, habilidade=True, sorte=True, adicional="+8"), 0, 25, 0),
-    ("Knut", item("Plate Helm", "elmo", 5, conjunto="Hyon", sorte=True), 60, 0, 0),
-    ("Freydis", item("Ring of Ice", "anel", 0, (VIDA,)), 0, 15, 0),
-    ("Bragi", item("Packed Jewel of Chaos", "outro", 1, pacote=20), 12, 0, 0),
-    ("Leif", item("Grand Soul Boots", "bota", 7, (REDUZ,), adicional="+12"), 18, 10, 0),
+    ("Sigrun", item("Dragon Armor", 8, 1, "armadura", 13, (VIDA, REDUZ), sorte=True, adicional="+16"), 30, 30, 0),
+    ("Torvald", item("Bone Blade", 0, 22, "arma", 15, (DANO, VELOZ), sorte=True, habilidade=True, adicional="+16", harmonia=True), 120, 0, 0),
+    ("Astrid", item("Horn of Fenrir", 13, 37, "montaria", 0, fenrir="azul", habilidade=True), 0, 0, 50),
+    ("Eirik", item("Wings of Dragon", 12, 5, "asa", 11, asa=["Ignora a defesa"], sorte=True, adicional="+12"), 80, 45, 10),
+    ("Yrsa", item("Legendary Staff", 5, 5, "arma", 9, habilidade=True, sorte=True, adicional="+8"), 0, 25, 0),
+    ("Knut", item("Plate Helm", 7, 9, "elmo", 5, conjunto="Hyon", sorte=True), 60, 0, 0),
+    ("Freydis", item("Ring of Ice", 13, 8, "anel", 0, (VIDA,)), 0, 15, 0),
+    ("Bragi", item("Packed Jewel of Chaos", 12, 141, "outro", 1, pacote=20), 12, 0, 0),
+    ("Leif", item("Grand Soul Boots", 11, 18, "bota", 7, (REDUZ,), adicional="+12"), 18, 10, 0),
 ]
 VITRINE = [{"id": 90 - i, "vendedor": n, "dados": d, "bencao": b, "alma": a, "coins": c, "criado": f"2026-12-22T{20 - i:02}:10:00Z"}
            for i, (n, d, b, a, c) in enumerate(PRACA)]
@@ -62,16 +62,16 @@ def mercado_de_mentira(sql):
     if "carteira" not in sql:
         return [{"anuncio": 1}]
     linha = {"bencao": 0, "alma": 0, "recusa": None}
-    ouro = [{**linha, "id": "i1", "lugar": "bau", "dados": item("Dark Phoenix Pants", "calca", 9, (REDUZ,), sorte=True)},
-            {**linha, "id": "i2", "lugar": "bau", "dados": item("Elemental Shield", "escudo", 7, sorte=True, adicional="+8")},
-            {**linha, "id": "i3", "lugar": "bau", "bencao": 30, "dados": item("Packed Jewel of Bless", "outro", 2, pacote=30)},
-            {**linha, "id": "i4", "lugar": "bau", "alma": 10, "dados": item("Packed Jewel of Soul", "outro", 0, pacote=10)},
-            {**linha, "id": "i5", "lugar": "guardado", "dados": item("Storm Crow Gloves", "luva", 11, (VIDA,), adicional="+16")}]
+    ouro = [{**linha, "id": "i1", "lugar": "bau", "dados": item("Dark Phoenix Pants", 9, 17, "calca", 9, (REDUZ,), sorte=True)},
+            {**linha, "id": "i2", "lugar": "bau", "dados": item("Elemental Shield", 6, 16, "escudo", 7, sorte=True, adicional="+8")},
+            {**linha, "id": "i3", "lugar": "bau", "bencao": 30, "dados": item("Packed Jewel of Bless", 12, 30, "outro", 2, pacote=30)},
+            {**linha, "id": "i4", "lugar": "bau", "alma": 10, "dados": item("Packed Jewel of Soul", 12, 31, "outro", 0, pacote=10)},
+            {**linha, "id": "i5", "lugar": "guardado", "dados": item("Storm Crow Gloves", 10, 15, "luva", 11, (VIDA,), adicional="+16")}]
     dia = "2026-12-22T1{}:00:00Z"
     return [{"carteira": {"bencao": 84, "alma": 37, "coins": 25, "tem_pin": False}, "itens": ouro,
              "vendas": [{**VITRINE[0], "estado": "aberto", "fechado": None, "comprador": None},
                         {**VITRINE[6], "id": 12, "estado": "vendido", "fechado": dia.format(8), "comprador": "Gudrun"}],
-             "extrato": [{"quando": dia.format(8), "tipo": "venda", "bencao": 0, "alma": 15, "coins": 0, "detalhe": "Ring of Ice"},
+             "extrato": [{"quando": dia.format(8), "tipo": "venda", "bencao": 0, "alma": 15, "coins": 0, "detalhe": "Ring of Ice", "item": VITRINE[6]["dados"]},
                          {"quando": dia.format(5), "tipo": "premio", "bencao": 0, "alma": 0, "coins": 25, "detalhe": "vencedor do evento"},
                          {"quando": dia.format(1), "tipo": "deposito", "bencao": 84, "alma": 22, "coins": 0, "detalhe": None}]}]
 

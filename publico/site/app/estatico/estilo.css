@@ -233,7 +233,7 @@ footer div { display: flex; flex-wrap: wrap; justify-content: space-between; gap
 footer p { margin: 0; }
 
 /* ---------- mercado ---------- */
-.moeda { width: 1.35em; height: 1.35em; flex: none; vertical-align: -.3em; margin-right: .35em; filter: drop-shadow(0 1px 1px #000); }
+.moeda { width: 1.35em; height: 1.35em; object-fit: contain; flex: none; vertical-align: -.3em; margin-right: .35em; filter: drop-shadow(0 1px 1px #000); }
 .carteira { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 2.6rem; padding: 1.2rem 2rem 1.3rem; margin-bottom: 2rem; }
 .carteira p { margin: 0; flex: 1 1 18rem; }
 .carteira .botao { margin-left: auto; }
@@ -251,14 +251,15 @@ select { font: inherit; color: #eef0f3; background: #060709; border: 1px solid v
 .vitrine > .recado { grid-column: 1 / -1; }
 .peca { display: flex; flex-direction: column; border: 1px solid #000; background: var(--grao), linear-gradient(170deg, #1b1f26, #0c0e12); box-shadow: 0 0 0 1px var(--junta), 0 6px 16px rgb(0 0 0 / .45); padding: 1.1rem 1.2rem 1.2rem; }
 .peca header { display: flex; gap: .9rem; align-items: center; }
-.peca header svg { flex: none; width: 3.4rem; height: 3.4rem; padding: .45rem; background: #060709; border: 1px solid var(--junta); fill: none; stroke: var(--prata); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.peca header :is(img, svg) { flex: none; width: 5.2rem; height: 5.2rem; padding: .3rem; background: radial-gradient(closest-side, #20252e, #08090c); border: 1px solid var(--junta); }
+.peca header svg { fill: none; stroke: var(--aco); stroke-width: 2; stroke-linejoin: round; }
 .peca h3 { font-size: 1.25rem; overflow-wrap: anywhere; }
 .peca h3 span { color: var(--brasa-clara); white-space: nowrap; }
 /* Verde de item excelente e azul de conjunto antigo, como no jogo. O nome também diz, para não depender da cor. */
 .peca.excelente h3 { color: var(--vivo); }
-.peca.excelente header svg { stroke: var(--vivo); }
+.peca.excelente header img { border-color: #3f7a54; }
 .peca.antigo h3 { color: #8fc0ee; }
-.peca.antigo header svg { stroke: #8fc0ee; }
+.peca.antigo header img { border-color: #44678a; }
 .peca ul { list-style: none; margin: .8rem 0; padding: 0; color: var(--texto-suave); line-height: 1.35; flex: 1; }
 .preco { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; margin: 0; font-weight: 700; font-size: 1.3rem; color: #eef0f3; }
 .peca .preco { border-top: 1px solid var(--junta); padding-top: .7rem; }
