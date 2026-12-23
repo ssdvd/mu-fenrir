@@ -126,4 +126,12 @@ nomes = [d.nomes[h["numero"]] for h in servidor if h["numero"] != 58]
 conferir("nomes cabem no arquivo do jogo (31 bytes)", all(len(n.encode()) < 32 for n in nomes), [n for n in nomes if len(n.encode()) > 31])
 dicas = descricoes.ler("master")
 conferir("todo talento de mestre tem a dica curta", all(str(h["numero"]) in dicas for h in servidor if "valor" in h))
+
+# Os três talentos corrigidos na parte 8 do preparo.sql, no nível 1 e no 20.
+por_numero = {h["numero"]: h for h in servidor}
+conferir("Reforço: Inferno alcança 4 casas", all(por_numero[n]["alcance"] == 4 for n in (381, 486)))
+for nome, numeros, esperado in (("HP e mana por monstro morto", (359, 362, 606, 608), (0.023, 0.173)), ("SD por monstro morto", (358, 605), (0.109, 0.820)),
+                                ("Menos Desgaste (3)", (312, 590), (1.12, 1.90))):
+    achado = {n: tuple(descricoes.calcular(por_numero[n]["valor"], nivel) for nivel in (1, 20)) for n in numeros}
+    conferir(f"{nome}: de {esperado[0]} a {esperado[1]}", all(abs(a - e) < 0.002 for v in achado.values() for a, e in zip(v, esperado)), achado)
 sys.exit(bool(falhas))
