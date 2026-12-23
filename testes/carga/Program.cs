@@ -10,6 +10,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using MUnique.OpenMU.Network;
+using MUnique.OpenMU.Network.Packets;
 using MUnique.OpenMU.Network.Packets.ClientToServer;
 using MUnique.OpenMU.Network.PlugIns;
 using MUnique.OpenMU.Network.Xor;
@@ -22,6 +23,23 @@ if (args[2] == "entrar")
     // Só tenta o login de uma conta e mostra a resposta: 1 = entrou, 0 = senha errada, 6 = versão errada.
     var unico = new Bot(0, args[3], args[4]);
     Console.WriteLine(await unico.SoLoginAsync(ip, porta));
+    await unico.SairAsync();
+    return;
+}
+
+if (args[2] == "comandos")
+{
+    // Mostra a lista de comandos que o servidor manda para um personagem (a da tecla J), um JSON por linha.
+    // Cria o personagem se ele não existir. Os argumentos a mais são comandos para usar antes de sair.
+    var unico = new Bot(0, args[3], args[4], args[5]);
+    using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+    await unico.EntrarAsync(ip, porta, prazo.Token);
+    foreach (var c in await unico.ComandosAsync())
+    {
+        Console.WriteLine(c);
+    }
+
+    await unico.UsarAsync(args[6..]);
     await unico.SairAsync();
     return;
 }
@@ -84,7 +102,7 @@ static class Metricas
     }
 }
 
-sealed class Bot(int numero, string? conta = null, string senha = "test0")
+sealed class Bot(int numero, string? conta = null, string senha = "test0", string? personagem = null)
 {
     // Deslocamento de cada direção, na ordem usada pelo pacote de movimento.
     private static readonly (int X, int Y)[] Direcoes = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)];
@@ -97,8 +115,11 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0")
     private readonly TaskCompletionSource<byte> _login = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _lista = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _mundo = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _comandos = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly List<string> _recebidos = [];
     private Connection? _conexao;
     private ushort _id;
+    private int _personagens;
     private byte _x, _y;
     private string? _chatEsperado;
     private long _chatEnviado;
@@ -145,10 +166,19 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0")
 
             await _conexao.SendRequestCharacterListAsync(0);
             await _lista.Task.WaitAsync(prazo, fim);
-            await _conexao.SendSelectCharacterAsync(_nome);
+            if (personagem is not null && _personagens == 0)
+            {
+                await _conexao.SendCreateCharacterAsync(personagem, CharacterClassNumber.DarkKnight);
+                await Task.Delay(2000, fim);
+            }
+
+            await _conexao.SendSelectCharacterAsync(personagem ?? _nome);
             await _mundo.Task.WaitAsync(prazo, fim);
             NoJogo = true;
-            _ = JogarAsync(fim);
+            if (personagem is null)
+            {
+                _ = JogarAsync(fim);
+            }
         }
         catch (Exception ex) when (!fim.IsCancellationRequested)
         {
@@ -164,6 +194,27 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0")
         var resposta = _login.Task.IsCompletedSuccessfully ? _login.Task.Result : -1;
         fim.Cancel();
         return resposta;
+    }
+
+    public async Task<List<string>> ComandosAsync()
+    {
+        if (!NoJogo)
+        {
+            throw new InvalidOperationException(Falha);
+        }
+
+        await _conexao!.SendChatCommandListRequestAsync();
+        await _comandos.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        return _recebidos;
+    }
+
+    public async Task UsarAsync(string[] comandos)
+    {
+        foreach (var comando in comandos)
+        {
+            await _conexao!.SendPublicChatMessageAsync(personagem!, comando);
+            await Task.Delay(1000);
+        }
     }
 
     public async Task SairAsync()
@@ -271,6 +322,7 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0")
                 _login.TrySetResult(p[4]);
                 break;
             case 0xF3 when sub == 0x00:
+                _personagens = p[6];
                 _lista.TrySetResult();
                 break;
             case 0xF3 when sub == 0x03:
@@ -322,6 +374,24 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0")
                 break;
             case 0x15 when p.Length >= 7 && (((p[3] & 0x7F) << 8) | p[4]) == _id: // o servidor corrigiu a posição
                 (_x, _y) = (p[5], p[6]);
+                break;
+            case 0xF5 when longo && sub == 0x01: // um comando da lista
+                string Texto(int inicio, int tamanho) => Encoding.UTF8.GetString(p, inicio, tamanho).Split('\0')[0];
+                _recebidos.Add(JsonSerializer.Serialize(new
+                {
+                    comando = Texto(9, 32),
+                    descricao = Texto(89, 256),
+                    status = p[7],
+                    campos = Enumerable.Range(0, p[8]).Select(i => Texto(345 + (i * 152) + 2, 32)).ToArray(),
+                }, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+                if (p[5] + 1 == p[6])
+                {
+                    _comandos.TrySetResult();
+                }
+
+                break;
+            case 0x0D when personagem is not null: // aviso do servidor
+                Console.WriteLine("aviso: " + Encoding.UTF8.GetString(p, longo ? 5 : 4, p.Length - (longo ? 5 : 4)).Trim('\0'));
                 break;
             case 0x11:
                 Interlocked.Increment(ref Metricas.GolpesVistos);

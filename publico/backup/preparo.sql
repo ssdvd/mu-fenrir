@@ -326,3 +326,15 @@ create or replace trigger conta_da_equipe before insert on data."Account"
   for each row when (new."LoginName" = 'admin') execute function site.conta_da_equipe();
 create or replace trigger personagem_da_equipe before insert on data."Character"
   for each row execute function site.personagem_da_equipe();
+
+-- 7. Comandos de admin que o OpenMU traz desligados: /set, /get e os de nível, master, resets, pontos e Zen. Só game master usa.
+--    Liga uma vez só: o que for desligado depois no painel fica desligado. Vale na próxima subida do jogo.
+create table if not exists site.ajustes_feitos (nome text primary key);
+with ligados as (update config."PlugInConfiguration" set "IsActive" = true
+  where not exists (select from site.ajustes_feitos where nome = 'comandos-de-admin') and "TypeId" in (
+  'd074e8ab-9d6e-49a4-956f-1f4818188af1', 'f8caca47-d486-45ae-814f-c6218ad87652', '4be779c9-e6b6-47f2-bc23-2e71d82a6c1d',
+  '9d5c8ffe-ec32-48ac-8b6f-bb361ad184e5', 'e401ca16-7827-495b-9dd0-eabdff39901e', '4ced4bf8-9d91-47f9-82de-51e2646f77c8',
+  '47a8644c-b6c5-439e-bab0-c1a7ae72691c', '26acf6a9-346a-49df-8583-ea610f6e3aea', '50ef670a-df7a-4fee-8e42-7c7a18a68941',
+  'e4d65354-ccd2-4960-bdca-d4582a57bbcb', '69ac0b9e-1063-448e-abd6-c5837a1e8a4b', '8accf267-f5f3-4003-b4c3-536accb5181d',
+  '00aa4f0e-911d-49fe-8d88-114c7496d383', '207f5872-33ab-4764-b67f-95ab7c6313e3') returning 1)
+insert into site.ajustes_feitos select 'comandos-de-admin' where exists (select from ligados);
