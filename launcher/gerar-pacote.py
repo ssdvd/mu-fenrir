@@ -15,6 +15,7 @@ import tarfile
 from pathlib import Path
 
 import derivar
+import descricoes
 import programa
 
 AQUI = Path(__file__).parent
@@ -258,10 +259,28 @@ def conferir(dados: bytes, chave: int) -> bytes:
     return dados[:-4]
 
 
-def habilidades(dados: bytes) -> bytes:
+def habilidades(dados: bytes, nomes: dict[int, str]) -> bytes:
     """Nomes de habilidade em português: o número é a posição do registro. Registro de 88 bytes, nome nos 32 primeiros."""
-    nomes, regs = textos("habilidades"), por_registro(conferir(dados, 0x5A18), 88)
-    return somado([campo(nomes.get(str(i), ""), 32) + r[32:] for i, r in enumerate(regs)], 0x5A18)
+    return somado([campo(nomes.get(i, ""), 32) + r[32:] for i, r in enumerate(por_registro(conferir(dados, 0x5A18), 88))], 0x5A18)
+
+
+# Registro da árvore master: posição, classe, grupo, pontos, nível máximo, seta, dois requisitos, habilidade e valor inicial.
+ARVORE = "<HHBBBBiiif"
+
+
+def ler_arvore(dados: bytes) -> dict[int, tuple]:
+    return {r[8]: r for r in (struct.unpack(ARVORE, x) for x in por_registro(conferir(dados, 0x2BC1), 24)) if r[8]}
+
+
+def arvore_master(dados: bytes, d: "descricoes.Descricoes") -> bytes:
+    """Antes de aprender, a dica mostra o valor inicial deste arquivo. Vários não batiam com o nível 1 do servidor."""
+    saida = []
+    for r in por_registro(conferir(dados, 0x2BC1), 24):
+        *resto, habilidade, valor = struct.unpack(ARVORE, r)
+        if habilidade and valor != -1:  # -1: a dica não tem número
+            valor = descricoes.calcular(d.servidor[habilidade]["exibido"], 1)
+        saida.append(struct.pack(ARVORE, *resto, habilidade, valor))
+    return somado(saida, 0x2BC1)
 
 
 def dicas_master(dados: bytes) -> bytes:
@@ -273,7 +292,7 @@ def dicas_master(dados: bytes) -> bytes:
             campos = b"".join(campo(t, n) for t, n in zip(novos + [""] * (7 - len(novos)), (64, 256, 32, 64, 64, 64, 64)))
             for i in (6, 70, 326):  # nível, efeito e pontos: o jogo preenche os números, então a quantidade tem que bater
                 conta = [len(re.findall(rb"%d|%0\.2", x[i:].split(b"\0")[0])) for x in (r, r[:6] + campos)]
-                assert conta[0] == conta[1], novos
+                assert conta[0] == conta[1] or i == 70 and conta[1] == 0, novos
             assert not re.search(rb"%(?!d|0\.2f)", campos.replace(b"%%", b"")), novos
             r = r[:6] + campos + r[614:]
         saida.append(r)
@@ -410,6 +429,21 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
     antes = (ORIGINAIS / TELAS / "option_window.rml").read_bytes()
     juntar(f"{TELAS}/option_window.rml", f"{TELAS}/themes/fenrir/option_window.rml", antes, derivar.linhas_trocadas(antes, opcoes(antes.decode()).encode()))
 
+    # Descrição das habilidades: textos, nomes, árvore master e a tela da dica.
+    arvore = (ORIGINAIS / "Data/Local/MasterSkillTreeData.bmd").read_bytes()
+    talentos = ler_arvore(arvore)
+    itens = b"".join(nomes_em_portugues(f.read_bytes()) for f in (ORIGINAIS / "Data/Items").rglob("*.json")).decode()
+    descritas = descricoes.Descricoes({n: r[4] for n, r in talentos.items()}, {json.loads(x) for x in re.findall(r'"pt": ("(?:[^"\\\\]|\\\\.)*")', itens)})
+    descritas.conferir_dicas(textos("master"), {n: [q for q in r[6:8] if q] for n, r in talentos.items()})
+    novos = arvore_master(arvore, descritas)
+    juntar("Data/Local/MasterSkillTreeData.bmd", "Data/Local/MasterSkillTreeData.bmd", arvore, [(0, len(arvore), novos)])
+    tela = "themes/legacy/tooltip.rml"
+    antes = depois = (ORIGINAIS / TELAS / tela).read_bytes()
+    for a, b in descritas.telas():
+        assert depois.count(a.encode()) == 1, a
+        depois = depois.replace(a.encode(), b.encode())
+    juntar(f"{TELAS}/{tela}", f"{TELAS}/themes/fenrir/tooltip.rml", antes, derivar.linhas_trocadas(antes, depois))
+
     # Lista de teleporte: nomes de mapa em inglês, como no resto do jogo.
     lugares = (ORIGINAIS / "Data/Maps/Warps.json").read_bytes()
     novos = re.sub(rb'("en": )("[^"]*")(.*?"pt": )"[^"]*"', rb"\1\2\3\2", lugares)
@@ -423,7 +457,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
     harmonia = acentos(cifrar(por("JewelOfHarmonyOption")))
     for nome, novo in {
         "QuestWords": missoes(), "slide": avisos(),
-        "skill": habilidades(por("skill")),
+        "skill": habilidades(por("skill"), descritas.nomes),
         "Quest": missoes_de_classe(por("Quest")), "socketitem": soquetes(por("socketitem")),
         "JewelOfHarmonyOption": cifrar(harmonia),
         "itemsetoption": conjuntos(por("itemsetoption"), (ORIGINAIS / "Data/Local/Eng/itemsetoption_eng.bmd").read_bytes()),
@@ -459,9 +493,9 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
 
 
 def main() -> None:
-    if not all((ORIGINAIS / f).exists() for f in ("Data/Monsters/Monsters.json", "Data/Audio/SoundFiles.json")):
+    if not all((ORIGINAIS / f).exists() for f in ("Data/Monsters/Monsters.json", "Data/Audio/SoundFiles.json", "Data/Local/MasterSkillTreeData.bmd")):
         with tarfile.open(DADOS) as t:
-            t.extractall(ORIGINAIS, [m for m in t if re.search(r"Data/(Interface/RmlUi|Local/(Por|Eng)|Maps/Warps|Audio/SoundFiles|(Items|Monsters|Buffs)/.*\.json$)", m.name)], filter="data")
+            t.extractall(ORIGINAIS, [m for m in t if re.search(r"Data/(Interface/RmlUi|Local/(Por|Eng|MasterSkillTreeData)|Maps/Warps|Audio/SoundFiles|(Items|Monsters|Buffs)/.*\.json$)", m.name)], filter="data")
     lista, prontos = receitas(Path(sys.argv[1]))
     arquivos = {str(f.relative_to(AQUI / "pacote")).replace("\\", "/"): f.read_bytes() for f in sorted((AQUI / "pacote").rglob("*")) if f.is_file()}
     for png in sorted((AQUI.parent / "docs/design/mapas").glob("World*.png")):
