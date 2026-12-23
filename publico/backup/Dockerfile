@@ -1,6 +1,6 @@
 FROM postgres:18
 COPY rotina.sh /usr/local/bin/rotina.sh
-COPY preparo.sql mercado.sql /usr/local/share/
+COPY preparo.sql mercado.sql spots.sql /usr/local/share/
 RUN chmod +x /usr/local/bin/rotina.sh
 # Sem root (uid 999). No host, a pasta de backups precisa ser desse uid.
 USER postgres
