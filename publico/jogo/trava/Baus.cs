@@ -418,10 +418,11 @@ public class ZenDoBau(RemotePlayer player) : IUpdateVaultMoneyPlugIn
 /// A Expansão do Baú da loja: cada uma abre a parte de baixo de um baú, o primeiro liberado que ainda não tem, para sempre. Como no Baú
 /// Extra, quem expande é o gatilho de baus.sql, na mesma gravação em que o item some.
 /// </summary>
-[PlugIn]
-[Display(Name = "Loja: Expansão do Baú, uso", Description = "Expande o próximo baú da conta. No lugar da entrega do OpenMU, que valia para a conta inteira.")]
-[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB8")]
-public class UsoDaExpansao : ICashShopProductDeliveryPlugIn
+/// <remarks>
+/// Não é um plugin próprio: o OpenMU registra todos antes de ler quais estão desligados, e um segundo com a chave da entrega de fábrica fica
+/// de fora mesmo depois de ela ser desligada. Sem entrega própria do item, vale a do grupo 14 (Loja.cs), que chama esta.
+/// </remarks>
+public static class UsoDaExpansao
 {
     /// <summary>Item 14, 163. Em baus.sql o gatilho usa o mesmo.</summary>
     public static readonly ItemIdentifier Expansao = new(163, 14);
@@ -431,11 +432,7 @@ public class UsoDaExpansao : ICashShopProductDeliveryPlugIn
     // Uma entrega atende todos os jogadores: o baú de cada um fica aqui entre as duas etapas.
     private static readonly ConditionalWeakTable<Player, StrongBox<int>> Escolhidos = new();
 
-    public ItemIdentifier Key => Expansao;
-
-    public bool CanDeliver(CashShopProduct product) => product.Duration == TimeSpan.Zero;
-
-    public async ValueTask<CashShopUseResult> DeliverAsync(Player player, CashShopProduct product)
+    public static async ValueTask<CashShopUseResult> UsarAsync(Player player)
     {
         if (player.Account is not { } conta || await Baus.AExpandirAsync(player).ConfigureAwait(false) is not { } numero)
         {
@@ -447,7 +444,7 @@ public class UsoDaExpansao : ICashShopProductDeliveryPlugIn
         return CashShopUseResult.Success;
     }
 
-    public ValueTask DeliveredAsync(Player player, CashShopProduct product)
+    public static ValueTask AvisarAsync(Player player)
         => Escolhidos.TryGetValue(player, out var numero)
             ? player.ShowBlueMessageAsync($"Baú {Romanos[numero.Value - 1]} expandido! Com ele aberto, a tecla H mostra a parte de baixo.")
             : ValueTask.CompletedTask;
@@ -465,17 +462,30 @@ public class UsoDoBauExtra : ICashShopProductDeliveryPlugIn
     /// <summary>Item 14, 144. Em baus.sql o gatilho usa o mesmo.</summary>
     public static readonly ItemIdentifier BauExtra = new(144, 14);
 
+    // Quantos a conta tinha ao usar, para o aviso não mentir se a gravação ainda não saiu.
+    private static readonly ConditionalWeakTable<Player, StrongBox<int>> Antes = new();
+
     public ItemIdentifier Key => BauExtra;
 
     public bool CanDeliver(CashShopProduct product) => product.Duration == TimeSpan.Zero;
 
     public async ValueTask<CashShopUseResult> DeliverAsync(Player player, CashShopProduct product)
-        => player.Account is not null && await Baus.LiberadosAsync(player).ConfigureAwait(false) < Baus.Maximo ? CashShopUseResult.Success : CashShopUseResult.CannotUse;
+    {
+        if (player.Account is null || await Baus.LiberadosAsync(player).ConfigureAwait(false) is not (< Baus.Maximo and var liberados))
+        {
+            return CashShopUseResult.CannotUse;
+        }
+
+        Antes.AddOrUpdate(player, new StrongBox<int>(liberados));
+        return CashShopUseResult.Success;
+    }
 
     public async ValueTask DeliveredAsync(Player player, CashShopProduct product)
     {
         var liberados = await Baus.LiberadosAsync(player).ConfigureAwait(false);
-        await player.ShowBlueMessageAsync($"Baú {liberados} liberado! Fale com o guardião e digite /bau {liberados}.").ConfigureAwait(false);
+        await player.ShowBlueMessageAsync(Antes.TryGetValue(player, out var antes) && antes.Value < liberados
+            ? $"Baú {liberados} liberado! Fale com o guardião e digite /bau {liberados}."
+            : "Baú Extra usado. O baú novo aparece assim que o jogo salvar, em instantes.").ConfigureAwait(false);
     }
 }
 
@@ -529,7 +539,7 @@ public class CompraDosBaus : ICashShopPackageBuyingPlugIn
         }
     }
 
-    private static int Guardados(Player player, IReadOnlyList<CashShopStorageItem> guardados, ItemIdentifier item)
+    private static int Guardados(Player player, IReadOnlyList<MUnique.OpenMU.DataModel.Entities.CashShopStorageItem> guardados, ItemIdentifier item)
     {
         var opcoes = player.GameContext.Configuration.CashShopConfiguration!.Packages.SelectMany(p => p.Products).Where(p => Eh(p, item))
             .Select(p => (p.PriceSequence, p.ProductSequence)).ToHashSet();

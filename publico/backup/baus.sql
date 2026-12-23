@@ -54,8 +54,9 @@ end $$;
 -- Os dois itens da loja do jogo: Baú Extra (14, 144) e Expansão do Baú (14, 163). Usar um item da loja é apagar a linha dele: o efeito
 -- acontece dentro dessa mesma exclusão, então os dois valem juntos ou nenhum vale, e uma linha só vale uma vez. Apagar a conta também
 -- apaga as linhas dela: aí não há o que fazer. A compra e o uso já recusam o que não cabe; se mesmo assim chegar aqui, não dá erro, porque
--- um erro impediria o jogador de salvar qualquer coisa.
-create or replace function baus.usar_da_loja() returns trigger language plpgsql set search_path = pg_catalog as $$
+-- um erro impediria o jogador de salvar qualquer coisa. Roda com o dono do banco (security definer): o usuário com que o jogo salva o
+-- jogador não lê o esquema config.
+create or replace function baus.usar_da_loja() returns trigger language plpgsql security definer set search_path = pg_catalog as $$
 declare item int; begin
   select d."Number" into item from config."CashShopProduct" p join config."ItemDefinition" d on d."Id" = p."ItemDefinitionId"
     where p."PriceSequence" = old."PriceSequence" and p."ProductSequence" = old."ProductSequence" and d."Group" = 14 and d."Number" in (144, 163) limit 1;

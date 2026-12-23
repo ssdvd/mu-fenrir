@@ -237,7 +237,8 @@ def troca():
     j.mandar("mover 0 36 2 0", "mover 0 75 2 119", "zen guardar 1500000")
     v2 = j.ver()
     assert v2["itens"]["0"] == espada and set(v2["itens"]) == {"0", "119"} and v2["zenBau"] == 1500000 and v2["zen"] == 1500000, v2
-    assert j.trocar(5, "diz /bau 9", "diz /bau x", "diz /bau")["itens"] == {} and sum("número de 1 a 10" in a for a in j.avisos) == 3, j.avisos
+    assert j.trocar(5, "diz /bau 11", "diz /bau 9", "diz /bau x", "diz /bau")["itens"] == {} and sum("número de 1 a 10" in a for a in j.avisos) == 3, j.avisos
+    assert sum("baú 9 está trancado" in a for a in j.avisos) == 1, j.avisos
     j.avisos.clear()
     j.mandar("diz /saldo")
     j.ver()
@@ -419,6 +420,8 @@ def loja():
     assert j.ver()["expandido"]
     j.mandar("mover 2 0 2 130")
     assert set(j.ver()["itens"]) == {"130"}
+    # A entrega geral do grupo 14 põe o item na mochila: aqui ele tem de virar expansão e mais nada.
+    assert sql("""select count(*) from data."Item" i join config."ItemDefinition" d on d."Id" = i."DefinitionId" where d."Group" = 14 and d."Number" in (144, 163)""") == "0", "o item da loja sobrou na mochila"
     print("ok a Expansão vale para um baú por compra, na ordem, e a parte de baixo aparece só nos expandidos")
     # Doze compras coladas: só cabem as que levam a 10, contando as não usadas. As outras não cobram.
     j.mandar("fechar", "esperar 300", *[f"comprar {BAU_EXTRA}"] * 12, "esperar 1500")
@@ -445,6 +448,7 @@ create trigger falhar{sufixo} before delete on data."CashShopStorageItem" for ea
   execute function baus_teste.falhar{sufixo}()""")
     j.mandar(f"usar 0 {OPCAO_EXTRA}", "esperar 900", f"usar 0 {OPCAO_EXTRA}", "esperar 300")
     assert contas_da_loja(c)[:2] == (2, 1)
+    assert any("assim que o jogo salvar" in a for a in j.avisos) and not any("liberado!" in a for a in j.avisos), j.avisos
     sql(f'drop trigger falhar{sufixo} on data."CashShopStorageItem"')
     j.sair()
     assert contas_da_loja(c)[:2] == (3, 0)
