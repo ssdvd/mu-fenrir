@@ -11,9 +11,9 @@
 <meta property="og:description" content="Dois servidores, Odin e Thor, a 400x e com PvP.">
 <meta property="og:image" content="https://mu-fenrir.ssdvdlab.tech/capa.jpg?v=6">
 <link rel="icon" href="/favicon.png?v=6" type="image/png">
-<link rel="stylesheet" href="/estilo.css?v=6">
-<script src="/site.js?v=6" defer></script>
-<script src="/mercado.js?v=7" defer></script>
+<link rel="stylesheet" href="/estilo.css?v=8">
+<script src="/site.js?v=8" defer></script>
+<script src="/mercado.js?v=8" defer></script>
 </head>
 <body>
 <svg class="simbolos" aria-hidden="true" width="0" height="0">
@@ -36,6 +36,8 @@
     <a href="#baixar">Baixar</a>
     <a href="#mercado">Mercado</a>
     <a href="#rankings">Rankings</a>
+    <a href="#doar">Doar</a>
+    <a href="#novidades">Novidades</a>
     <a href="#conta">Minha conta</a>
     <a href="#informacoes">Informações</a>
   </nav>
@@ -65,10 +67,12 @@
         <div><dt>Contas criadas</dt><dd id="f-contas">...</dd></div>
       </dl>
 
+      <a class="ultima" id="ultima" href="#novidades" hidden><b></b><span></span><i>Ver as novidades</i></a>
+
       <div class="bloco">
         <h2>Do cadastro ao jogo em três passos</h2>
         <ol class="trilha">
-          <li><h3>Crie a conta</h3><p>Usuário e senha, nada mais. Dá para fazer pelo celular.</p><a href="#cadastro">Criar conta</a></li>
+          <li><h3>Crie a conta</h3><p>Usuário, e-mail e senha. Dá para fazer pelo celular.</p><a href="#cadastro">Criar conta</a></li>
           <li><h3>Baixe no computador</h3><p>O instalador para Windows baixa, atualiza e abre o jogo.</p><a href="#baixar">Baixar o jogo</a></li>
           <li><h3>Escolha Odin ou Thor</h3><p>Abra o jogo pelo atalho, entre com a conta e crie o personagem.</p><a href="#baixar">Ver como entrar</a></li>
         </ol>
@@ -100,7 +104,7 @@
   </section>
 
   <section data-pagina="cadastro" hidden>
-    <header class="faixa"><div><h1>Criar conta</h1><p>Leva alguns segundos, sem pedir e-mail.</p></div></header>
+    <header class="faixa"><div><h1>Criar conta</h1><p>Leva alguns segundos: usuário, e-mail e senha.</p></div></header>
     <div class="miolo dupla">
       <div>
         <p class="placa" id="cadastro-aviso" hidden></p>
@@ -108,6 +112,9 @@
           <label for="c-usuario">Usuário</label>
           <input id="c-usuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="10" required aria-describedby="d-usuario">
           <small id="d-usuario">De 4 a 10 letras ou números, sem acentos.</small>
+          <label for="c-email">E-mail</label>
+          <input id="c-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="100" required aria-describedby="d-email">
+          <small id="d-email">Serve para a equipe confirmar que a conta é sua. Não aparece para os outros jogadores.</small>
           <label for="c-senha">Senha</label>
           <input id="c-senha" name="senha" type="password" autocomplete="new-password" maxlength="20" required aria-describedby="d-senha">
           <small id="d-senha">De 8 a 20 caracteres, sem espaços nem acentos.</small>
@@ -128,7 +135,7 @@
         <h2>Antes de escolher a senha</h2>
         <ul>
           <li><b>Use uma senha só deste jogo.</b> O protocolo antigo do MU a protege mal no caminho.</li>
-          <li><b>Guarde a senha.</b> Sem e-mail não há recuperação automática: só a equipe consegue recuperar a conta.</li>
+          <li><b>Guarde a senha.</b> Ainda não há recuperação automática: só a equipe consegue recuperar a conta, conferindo o e-mail do cadastro.</li>
           <li><b>O servidor está em fase de testes.</b> O progresso pode ser zerado se for preciso.</li>
         </ul>
         <p>Já tem conta? <a href="#conta">Entrar em Minha conta</a></p>
@@ -181,6 +188,14 @@
         <div class="recado-grande" id="ranking-recado" role="status"></div>
       </div>
       <p class="nota">Os números mudam quando o jogo salva o personagem, o que acontece de tempos em tempos e ao sair.</p>
+    </div>
+  </section>
+
+  <section data-pagina="novidades" hidden>
+    <header class="faixa"><div><h1>Novidades</h1><p>O que mudou em cada atualização do jogo.</p></div></header>
+    <div class="miolo">
+      <div class="versoes" id="versoes"></div>
+      <div class="recado-grande" id="versoes-recado" role="status"></div>
     </div>
   </section>
 
@@ -311,6 +326,46 @@
     </div>
   </section>
 
+  <section data-pagina="doar" hidden>
+    <header class="faixa"><div><h1>Doar e receber Fenrir Coins</h1><p>Quanto maior a doação, mais Fenrir Coins por real. O pagamento é por Pix.</p></div></header>
+    <div class="miolo">
+      <p class="placa" id="doar-aviso" hidden></p>
+      <div class="doar laje" id="doar-calculo">
+        <form id="form-doar" novalidate>
+          <label for="d-reais">Quanto você quer doar?</label>
+          <div class="reais"><span aria-hidden="true">R$</span><input id="d-reais" name="reais" type="number" inputmode="numeric" min="1" max="10000" step="1" value="50" required aria-label="Quanto você quer doar, em reais"></div>
+          <p class="ganho" role="status"><b id="d-coins">0</b> Fenrir Coins</p>
+          <p class="nota" id="d-vezes"></p>
+          <button class="botao grande" type="submit">Doar com Pix</button>
+          <p class="nota">Entram na conta depois que a equipe confere o Pix. Pode levar algumas horas.</p>
+          <p class="aviso" role="alert"></p>
+        </form>
+        <ul class="faixas" id="faixas"></ul>
+      </div>
+      <div class="doar laje" id="doar-pix" hidden tabindex="-1">
+        <img id="pix-qr" alt="QR code do Pix" width="260" height="260">
+        <div>
+          <h2>Pague R$ <span id="pix-valor"></span> e receba <span id="pix-coins"></span> Fenrir Coins</h2>
+          <p>Leia o QR code no aplicativo do seu banco ou copie o código. <span id="pix-nome"></span></p>
+          <label for="pix-codigo">Pix copia e cola</label>
+          <input id="pix-codigo" readonly>
+          <p class="acoes"><button class="botao vazado" type="button" id="pix-copiar">Copiar o código</button> <button class="botao" type="button" id="pix-paguei">Já paguei e quero confirmar</button></p>
+          <p class="nota"><button class="link" type="button" id="pix-voltar">Mudar o valor</button></p>
+          <p class="aviso" id="pix-aviso" role="alert"></p>
+        </div>
+      </div>
+      <section id="doar-minhas" hidden><h2>Suas doações</h2><ul class="linhas laje" id="doacoes"></ul></section>
+      <h2>O que dá para fazer com elas</h2>
+      <p>Use no <a href="#mercado">mercado</a> do site ou converta na loja do jogo (tecla X), na aba Converter. Cada Fenrir Coin vale:</p>
+      <ul class="conversao">
+        <li class="laje"><b>10</b> W Coin (C)<small>Compra, dá de presente e pode ser enviada a outro jogador.</small></li>
+        <li class="laje"><b>12</b> W Coin (P)<small>Rende 20% a mais, mas só compra para a sua conta.</small></li>
+        <li class="laje"><b>5</b> Pontos Goblin<small>Compram joias e caixas de Kundun. Você também ganha 100 por hora jogando.</small></li>
+      </ul>
+      <p class="nota">É uma doação: o servidor está em testes, e o progresso pode ser zerado se for preciso.</p>
+    </div>
+  </section>
+
   <section data-pagina="informacoes" hidden>
     <header class="faixa"><div><h1>Informações</h1><p>O que é o projeto, as regras e o que guardamos sobre você.</p></div></header>
     <div class="miolo informes">
@@ -330,7 +385,7 @@
       </div>
       <div>
         <h2>Seus dados</h2>
-        <p>Guardamos o usuário, a senha de forma cifrada, os personagens e registros técnicos com o endereço IP para evitar abuso. O site usa um único cookie, que mantém você conectado por 2 horas.</p>
+        <p>Guardamos o usuário, o e-mail, a senha de forma cifrada, os avisos de doação, os personagens e registros técnicos com o endereço IP para evitar abuso. O site usa um único cookie, que mantém você conectado por 2 horas.</p>
       </div>
       <div>
         <h2>Marcas e créditos</h2>
@@ -343,6 +398,7 @@
 <footer>
   <div>
     <p>MU Fenrir, servidor de MU Season 6.</p>
+    <p><a href="#novidades">Novidades</a> · <a href="#doar">Doar</a></p>
     <p><a href="#informacoes">Regras, dados e informações</a></p>
   </div>
 </footer>
