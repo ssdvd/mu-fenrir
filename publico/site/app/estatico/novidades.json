@@ -2,7 +2,7 @@
   {
     "resumo": "Poções em toda cidade, presets de gráficos e descrição de cada habilidade.",
     "novo": [
-      "Toda cidade com NPC tem quem venda poções, e a pilha vai até 255.",
+      "Toda cidade com NPC tem quem venda poções, em pacotes de até 255.",
       "Cada habilidade e cada talento de mestre explica o que faz, na barra e na árvore.",
       "Presets de gráficos nas opções: Baixo, Médio, Alto e Máximo.",
       "Monstros dentro dos cercados da Arena, agora com as portas abertas."
