@@ -66,19 +66,19 @@ def cidade(caso):
     nome, lugar, npc, mapa, x, y, casa = caso
     criar(nome)
     por(nome, mapa, x, y)
-    # Uma vida grande avulsa e um pacote de 3: caem na mesma pilha, por 1.500 cada.
+    # Vida grande em pacote de 255 e no de 3, o da combinação: 1.500 por unidade nos dois.
     saida = jogar(nome, f"falar:{npc}", f"comprar:{casa + 3}", f"comprar:{casa + 11}", "fechar")
-    assert mochila(nome) == {CASA: 4} and zen(nome) == 10_000_000 - 4 * 1500, (lugar, saida, mochila(nome), zen(nome))
+    assert mochila(nome) == {CASA: 255, CASA + 1: 3} and zen(nome) == 10_000_000 - 258 * 1500, (lugar, saida, mochila(nome), zen(nome))
     return "compra em " + lugar
 
 
 def pilha():
     nome = "pil" + sufixo
     criar(nome)
-    por(nome, 7, 25, 17, itens=[(CASA, 3, 253)])
-    # 253 + 3 não cabe e abre outra pilha; 253 + 1 + 1 fecha 255; a seguinte vai para a outra pilha.
-    s = jogar(nome, "falar:253", "comprar:11", "comprar:3", "comprar:3", "comprar:3", "fechar")
-    assert mochila(nome) == {CASA: 255, CASA + 1: 4} and zen(nome) == 10_000_000 - 6 * 1500, (s, mochila(nome), zen(nome))
+    por(nome, 7, 25, 17, itens=[(CASA, 3, 249)])
+    # 249 + 3 + 3 fecha 255; os 3 seguintes abrem outra pilha, e o pacote de 255 sempre vem inteiro.
+    s = jogar(nome, "falar:253", "comprar:11", "comprar:11", "comprar:11", "comprar:3", "fechar")
+    assert mochila(nome) == {CASA: 255, CASA + 1: 3, CASA + 2: 255} and zen(nome) == 10_000_000 - 264 * 1500, (s, mochila(nome), zen(nome))
 
     por(nome, 7, 25, 17, itens=[(CASA, 3, 200), (CASA + 1, 3, 100), (CASA + 2, 6, 20), (CASA + 3, 6, 30)])
     # Juntar passando do teto deixa a sobra; juntar na pilha cheia não faz nada; as de mana somam.
@@ -91,7 +91,23 @@ def pilha():
     antes = zen(nome)
     s = jogar(nome, "falar:240", f"retirar:0:{CASA + 1}", "fechar", "esperar:1", "falar:253", f"vender:{CASA + 1}", "fechar")
     assert mochila(nome) == {CASA: 45, CASA + 3: 50} and zen(nome) - antes == 255 * 1500 // 3, (s, mochila(nome), zen(nome) - antes)
-    return "pilha: compra, junta, guarda, tira e vende sem passar de 255"
+    # Pacote de 255 com pilha parcial: abre outra pilha e a parcial fica como estava. O preço de cada pacote vem por unidade.
+    por(nome, 7, 25, 17, itens=[(CASA, 3, 100)])
+    jogar(nome, "falar:253", *(f"comprar:{c}" for c in range(8)), "fechar")
+    assert mochila(nome) == {CASA: 100, **{CASA + 1 + i: 255 for i in range(8)}}, mochila(nome)
+    pago = 10_000_000 - zen(nome)
+    # O OpenMU arredonda o total para baixo, de 100 em 100: na média são 84.100, e não 84.150.
+    assert pago == 5100 + 20_400 * 3 + 84_100 * 2 + 382_500 * 2, pago
+    # Sem Zen para o pacote: nada muda.
+    por(nome, 7, 25, 17, 382_499, itens=[(CASA, 3, 100)])
+    s = jogar(nome, "falar:253", "comprar:3", "fechar")
+    assert "compra: recusada" in s and mochila(nome) == {CASA: 100} and zen(nome) == 382_499, (s, mochila(nome), zen(nome))
+    # Mochila cheia: o pacote de 255 é recusado sem cobrar, e o de 3 ainda entra na pilha parcial.
+    cheia = {CASA + i: 255 for i in range(64)} | {CASA: 100}
+    por(nome, 7, 25, 17, itens=[(c, 3, q) for c, q in cheia.items()])
+    s = jogar(nome, "falar:253", "comprar:3", "comprar:11", "fechar")
+    assert "compra: recusada" in s and mochila(nome) == cheia | {CASA: 103} and zen(nome) == 10_000_000 - 4500, (s, mochila(nome), zen(nome))
+    return "pilha: compra, junta, guarda, tira e vende sem passar de 255; pilha parcial, falta de Zen e mochila cheia"
 
 
 def reset():
@@ -159,6 +175,8 @@ for i, c in enumerate(CIDADES):
         CIDADES[i] = (*c[:4], x, y, c[6])
 assert sql("""select string_agg("Number"::text, ' ' order by "Number") from config."ItemDefinition" where "Group" = 14 and "Durability" = 255 and "Number" < 41""") \
     == "0 1 2 3 4 5 6 7 8 35 36 37 38 39 40"
+assert sql("""select string_agg(distinct d."Number" || '+' || i."Level" || '=' || i."Durability", ' ') from data."Item" i join config."ItemDefinition" d on d."Id" = i."DefinitionId"
+  join config."MonsterDefinition" m on m."MerchantStoreId" = i."ItemStorageId" where d."Group" = 14 and d."Number" <= 8 and i."Durability" <> 255""") == "3+0=3", "poção fora do pacote de 255"
 falhas = 0
 with ThreadPoolExecutor(3) as p:  # três por vez: é o limite de contas por IP
     partes = [(cidade, c) for c in CIDADES] + [(pilha,), (reset,), (mercado,)]
