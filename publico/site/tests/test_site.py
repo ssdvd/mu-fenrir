@@ -50,7 +50,8 @@ def site(monkeypatch):
     monkeypatch.setattr(p, "chamar_jogo", jogo)
     monkeypatch.setattr(p, "consultar", banco)
     p._cache.clear()
-    for limite in (p.pedidos_cadastro, p.contas_por_ip, p.contas_total, p.entradas_ip, p.entradas_conta, p.entradas_total, p.leituras):
+    for limite in (p.pedidos_cadastro, p.contas_por_ip, p.contas_total, p.entradas_ip, p.entradas_conta, p.entradas_total, p.leituras,
+                   p.negocios, p.senhas_bau):
         limite.usos.clear()
     c = TestClient(p.app, base_url="https://mu.teste", headers=ORIGEM)
     c.contas, c.chamadas = contas, chamadas
@@ -158,3 +159,78 @@ def test_erros_do_fastapi_em_portugues(site):
     r = site.post("/api/entrar", json={"usuario": "x" * 51})
     assert (r.status_code, r.json()) == (422, {"detail": "Confira os campos e tente de novo."})
     assert site.get("/api/ranking/contas").json() == {"detail": "Ranking não encontrado."}
+
+
+# ---------- mercado ----------
+ITEM = "11111111-2222-3333-4444-555555555555"
+
+
+@pytest.fixture
+def loja(site, monkeypatch):
+    """O site com a joana dentro. `loja.pedidos` guarda o que foi ao banco e ao jogo; `loja.recusa` faz o jogo recusar."""
+    site.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
+    banco, site.pedidos, site.recusa = p.consultar, [], None
+
+    def consultar(sql, *v):
+        if "mercado" not in sql:
+            return banco(sql, *v)
+        site.pedidos.append((sql, v))
+        return [{"anuncio": 7, "vendidos": 0, "novos": 0}]
+
+    def jogo(metodo, caminho, **kw):
+        site.pedidos.append((caminho, kw["json"]))
+        return Resposta(409, {"erro": site.recusa}) if site.recusa else Resposta(200, {"itens": 1})
+
+    monkeypatch.setattr(p, "consultar", consultar)
+    monkeypatch.setattr(p, "chamar_jogo", jogo)
+    return site
+
+
+ACOES = {
+    "vender": {"item": ITEM, "bencao": 30, "alma": 30}, "guardar": {"itens": [ITEM]}, "sacar-item": {"item": ITEM}, "sacar-joias": {"bencao": 1},
+    "anunciar": {"item": ITEM, "coins": 5}, "cancelar": {"anuncio": 7}, "comprar": {"anuncio": 7, "bencao": 30, "alma": 30},
+}
+
+
+@pytest.mark.parametrize("acao", ACOES)
+def test_mercado_exige_login_e_origem(site, loja, acao):
+    fora = TestClient(p.app, base_url="https://mu.teste", headers=ORIGEM)
+    assert fora.post("/api/mercado/" + acao, json=ACOES[acao]).status_code == 401
+    assert loja.post("/api/mercado/" + acao, json=ACOES[acao], headers={"origin": "https://mal.exemplo"}).status_code == 403
+    assert not loja.pedidos
+    assert loja.post("/api/mercado/" + acao, json=ACOES[acao]).status_code == 200
+
+
+def test_mercado_usa_a_conta_da_sessao(loja):
+    # Um usuário mandado no corpo não vale nada: quem decide é o cookie.
+    loja.post("/api/mercado/comprar", json={**ACOES["comprar"], "usuario": "maria"})
+    loja.post("/api/mercado/vender", json={**ACOES["vender"], "conta": "maria"})
+    assert loja.pedidos[0][1] == ("joana", 7, 30, 30, 0)
+    assert loja.pedidos[1] == ("/api/mercado/joana/vender", {"bencao": 30, "alma": 30, "coins": 0, "item": ITEM, "pin": ""})
+
+
+@pytest.mark.parametrize("acao, corpo", [
+    ("comprar", {"anuncio": 7, "bencao": -1}), ("comprar", {"anuncio": 7, "alma": 10_001}), ("comprar", {"anuncio": 0}), ("vender", {"item": "x' or 1"}),
+    ("sacar-joias", {"bencao": -5}), ("sacar-joias", {"bencao": 1.5}), ("guardar", {"itens": []}), ("guardar", {"itens": [ITEM] * 241}),
+])
+def test_mercado_recusa_valores_invalidos(loja, acao, corpo):
+    assert loja.post("/api/mercado/" + acao, json=corpo).status_code == 422
+    assert not loja.pedidos
+
+
+def test_mercado_repassa_a_recusa_do_jogo(loja):
+    loja.recusa = "Saia do jogo antes."
+    r = loja.post("/api/mercado/guardar", json=ACOES["guardar"])
+    assert (r.status_code, r.json()) == (409, {"detail": "Saia do jogo antes."})
+
+
+def test_mercado_senha_do_bau_por_tentativa(loja):
+    loja.recusa = "O baú tem senha no jogo. Confira a senha do baú."
+    codigos = [loja.post("/api/mercado/guardar", json={**ACOES["guardar"], "pin": f"{i:04}"}).status_code for i in range(11)]
+    assert codigos == [409] * 10 + [429]
+
+
+def test_vitrine_e_publica(site, loja):
+    fora = TestClient(p.app, base_url="https://mu.teste")
+    assert fora.get("/api/mercado").status_code == 200
+    assert fora.get("/api/mercado/conta").status_code == 401

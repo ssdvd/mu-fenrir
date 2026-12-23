@@ -1,0 +1,263 @@
+// Lado do jogo do mercado do site. As regras e os saldos ficam no banco (publico/backup/mercado.sql); aqui só entra o que depende
+// de o servidor estar vivo: garantir que a conta está fora do jogo enquanto o baú é mexido, e o comando que entrega Fenrir Coins.
+using Fenrir.Mercado;
+using Microsoft.AspNetCore.Hosting;
+
+[assembly: HostingStartup(typeof(Entrada))]
+
+namespace Fenrir.Mercado;
+
+using System.ComponentModel.DataAnnotations;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
+using MUnique.OpenMU.Interfaces;
+using MUnique.OpenMU.PlugIns;
+using Npgsql;
+using NpgsqlTypes;
+
+/// <summary>Acrescenta o endereço do mercado à API do OpenMU (ASPNETCORE_HOSTINGSTARTUPASSEMBLIES no Dockerfile).</summary>
+public class Entrada : IHostingStartup
+{
+    public void Configure(IWebHostBuilder builder)
+        => builder.ConfigureServices(s => s.AddControllers().AddApplicationPart(typeof(Entrada).Assembly));
+}
+
+/// <summary>Uma regra do mercado recusou o pedido. A mensagem já está pronta para o jogador.</summary>
+public class Recusa(string mensagem) : Exception(mensagem);
+
+internal static class Banco
+{
+    private static readonly Lazy<NpgsqlDataSource> Fonte = new(() => NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder
+    {
+        Host = Environment.GetEnvironmentVariable("DB_HOST"),
+        Database = "openmu",
+        Username = Environment.GetEnvironmentVariable("DB_ADMIN_USER"),
+        Password = Environment.GetEnvironmentVariable("DB_ADMIN_PW"),
+        MaxPoolSize = 5,
+        CommandTimeout = 10,
+        ApplicationName = "mercado",
+    }));
+
+    public static async Task<string> PedirAsync(string sql, params NpgsqlParameter[] valores)
+    {
+        await using var comando = Fonte.Value.CreateCommand(sql);
+        comando.Parameters.AddRange(valores);
+        try
+        {
+            return (string)(await comando.ExecuteScalarAsync().ConfigureAwait(false))!;
+        }
+        catch (PostgresException e) when (e.SqlState == "P0001")
+        {
+            throw new Recusa(e.MessageText);
+        }
+    }
+}
+
+/// <summary>Operações do site que mexem no baú do jogo. Mesma chave de API e mesmo papel que o site já usa para trocar senhas.</summary>
+[ApiController]
+[Route("api/mercado")]
+[Authorize(AuthenticationSchemes = "OpenMU.ApiKey", Policy = "Admin.AuthenticatedOperator")]
+public class MercadoController(ILoginServer logins, IServerProvider servidores, ILogger<MercadoController> logger) : ControllerBase
+{
+    private static readonly HashSet<string> Operacoes = ["guardar", "vender", "sacar_item", "sacar_joias"];
+
+    [HttpPost("{conta}/{operacao}")]
+    public async Task<IActionResult> MoverAsync(string conta, string operacao, [FromBody] JsonElement dados)
+    {
+        if (!Operacoes.Contains(operacao))
+        {
+            return this.NotFound();
+        }
+
+        // Com a reserva ninguém entra no jogo com a conta. O jogo só solta o login depois de salvar, então o banco já está em dia.
+        var reserva = RandomNumberGenerator.GetInt32(byte.MaxValue + 1, int.MaxValue);
+        if (!await logins.TryReserveAccountAsync(conta, reserva).ConfigureAwait(false))
+        {
+            return this.Conflict(new { erro = "Saia do jogo antes. Se acabou de sair, espere alguns segundos." });
+        }
+
+        try
+        {
+            if (await this.AindaNoJogoAsync(conta).ConfigureAwait(false))
+            {
+                return this.Conflict(new { erro = "Seu personagem ainda está no jogo, talvez treinando sozinho. Entre, encerre o treino e saia." });
+            }
+
+            var resultado = await Banco.PedirAsync(
+                "select mercado.mover($1, $2, $3)::text",
+                new NpgsqlParameter { Value = operacao },
+                new NpgsqlParameter { Value = conta },
+                new NpgsqlParameter { Value = dados.GetRawText(), NpgsqlDbType = NpgsqlDbType.Jsonb }).ConfigureAwait(false);
+            logger.LogInformation("Mercado: {Operacao} da conta {Conta}: {Resultado}", operacao, conta, resultado);
+            return this.Content(resultado, "application/json");
+        }
+        catch (Recusa e)
+        {
+            return this.Conflict(new { erro = e.Message });
+        }
+        finally
+        {
+            await logins.ReleaseAccountReservationAsync(conta, reserva).ConfigureAwait(false);
+        }
+    }
+
+    // O treino offline e uma conta derrubada pelo painel ficam fora do servidor de login enquanto o personagem ainda está na memória.
+    private async Task<bool> AindaNoJogoAsync(string conta)
+    {
+        foreach (var contexto in servidores.Servers.OfType<IGameServerContextProvider>().Select(s => s.Context))
+        {
+            var jogadores = await contexto.GetPlayersAsync().ConfigureAwait(false);
+            if (contexto.OfflinePlayerManager.IsActive(conta)
+                || jogadores.Any(j => string.Equals(j.Account?.LoginName, conta, StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
+public class CoinsArgs : ArgumentsBase
+{
+    [Argument("pers")]
+    [ValueReference(ChatCommandValueReference.CharacterName)]
+    public string? Personagem { get; set; }
+
+    [Argument("qtd")]
+    public int Quantidade { get; set; }
+
+    [Argument("motivo")]
+    public string? Motivo { get; set; }
+}
+
+public class CoinsMapaArgs : ArgumentsBase
+{
+    [Argument("qtd")]
+    public int Quantidade { get; set; }
+
+    [Argument("motivo")]
+    public string? Motivo { get; set; }
+}
+
+/// <summary>Base dos comandos de entrega: separa os campos (o motivo pode ter espaços) e mostra as recusas a quem digitou.</summary>
+public abstract partial class ComandoDeCoins : IChatCommandPlugIn
+{
+    public abstract string Key { get; }
+
+    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster;
+
+    public async ValueTask HandleCommandAsync(Player player, string command)
+    {
+        try
+        {
+            // O painel da tecla J pode mandar os campos com o nome curto na frente (qtd=10); digitado, vêm só na ordem.
+            var campos = Nomes().Replace(command.Trim(), " ").Split(' ', StringSplitOptions.RemoveEmptyEntries)[1..];
+            await this.EntregarAsync(player, campos).ConfigureAwait(false);
+        }
+        catch (Recusa e)
+        {
+            await player.ShowBlueMessageAsync(e.Message).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            player.Logger.LogError(e, "Falha no comando {Comando}.", this.Key);
+            await player.ShowBlueMessageAsync("Não deu para confirmar a entrega. Veja o registro no site antes de repetir.").ConfigureAwait(false);
+        }
+    }
+
+    protected abstract ValueTask EntregarAsync(Player player, string[] campos);
+
+    protected static int Quantidade(string texto)
+        => int.TryParse(texto, out var n) ? n : throw new Recusa("A quantidade precisa ser um número inteiro.");
+
+    protected static async Task<string> DarAsync(Player equipe, string personagem, int quantidade, string motivo)
+    {
+        var nome = await Banco.PedirAsync(
+            "select mercado.entregar($1, $2, $3, $4)",
+            new NpgsqlParameter { Value = equipe.Name },
+            new NpgsqlParameter { Value = personagem },
+            new NpgsqlParameter { Value = quantidade },
+            new NpgsqlParameter { Value = motivo }).ConfigureAwait(false);
+        equipe.Logger.LogInformation("Fenrir Coins: {Equipe} entregou {Quantidade} a {Personagem}: {Motivo}", equipe.Name, quantidade, nome, motivo);
+        return nome;
+    }
+
+    protected static ValueTask AvisarAsync(Player jogador, int quantidade)
+        => quantidade > 0 ? jogador.ShowBlueMessageAsync($"Você ganhou {quantidade} Fenrir Coins! Use no mercado do site.") : ValueTask.CompletedTask;
+
+    [GeneratedRegex(@" (pers|qtd|motivo)=")]
+    private static partial Regex Nomes();
+}
+
+[PlugIn]
+[Display(Name = "Comando /coins", Description = "Entrega Fenrir Coins a um personagem, mesmo fora do jogo. Quantidade negativa corrige um engano.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C60")]
+[ChatCommandHelp("/coins", typeof(CoinsArgs), CharacterStatus.GameMaster)]
+public class CoinsPlugIn : ComandoDeCoins
+{
+    public override string Key => "/coins";
+
+    protected override async ValueTask EntregarAsync(Player player, string[] campos)
+    {
+        if (campos.Length < 3)
+        {
+            throw new Recusa("Use: /coins personagem quantidade motivo");
+        }
+
+        var quantidade = Quantidade(campos[1]);
+        var nome = await DarAsync(player, campos[0], quantidade, string.Join(' ', campos[2..])).ConfigureAwait(false);
+        await player.ShowBlueMessageAsync($"{nome}: {quantidade:+0;-0} Fenrir Coins.").ConfigureAwait(false);
+        if (player.GameContext.GetPlayerByCharacterName(nome) is { } premiado)
+        {
+            await AvisarAsync(premiado, quantidade).ConfigureAwait(false);
+        }
+    }
+}
+
+[PlugIn]
+[Display(Name = "Comando /coinsmapa", Description = "Entrega Fenrir Coins a todos os jogadores que estão no mesmo mapa que você, menos a equipe.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C61")]
+[ChatCommandHelp("/coinsmapa", typeof(CoinsMapaArgs), CharacterStatus.GameMaster)]
+public class CoinsMapaPlugIn : ComandoDeCoins
+{
+    public override string Key => "/coinsmapa";
+
+    protected override async ValueTask EntregarAsync(Player player, string[] campos)
+    {
+        if (campos.Length < 2 || Quantidade(campos[0]) is not (> 0 and var quantidade))
+        {
+            throw new Recusa("Use: /coinsmapa quantidade motivo");
+        }
+
+        var presentes = (await player.GameContext.GetPlayersAsync().ConfigureAwait(false))
+            .Where(j => j.CurrentMap is { } mapa && mapa == player.CurrentMap && j.Account?.State == AccountState.Normal && j.SelectedCharacter is not null)
+            .ToList();
+        var premiados = 0;
+        foreach (var jogador in presentes)
+        {
+            try
+            {
+                await DarAsync(player, jogador.Name, quantidade, string.Join(' ', campos[1..])).ConfigureAwait(false);
+                await AvisarAsync(jogador, quantidade).ConfigureAwait(false);
+                premiados++;
+            }
+            catch (Recusa e)
+            {
+                await player.ShowBlueMessageAsync($"{jogador.Name}: {e.Message}").ConfigureAwait(false);
+            }
+        }
+
+        await player.ShowBlueMessageAsync($"{quantidade} Fenrir Coins para {premiados} de {presentes.Count} jogadores do mapa.").ConfigureAwait(false);
+    }
+}

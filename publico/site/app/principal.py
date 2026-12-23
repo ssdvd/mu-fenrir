@@ -1,4 +1,4 @@
-"""Site público do servidor: cadastro, rankings e conta do jogador."""
+"""Site público do servidor: cadastro, rankings, conta do jogador e mercado de itens."""
 import json
 import os
 import re
@@ -6,6 +6,7 @@ import threading
 import time
 from collections import deque
 from pathlib import Path
+from uuid import UUID
 
 import httpx
 import psycopg
@@ -82,6 +83,8 @@ entradas_ip = Limite(10, 600)
 entradas_conta = Limite(10, 600)
 entradas_total = Limite(120, 60)
 leituras = Limite(120, 60)
+negocios = Limite(40, 60)
+senhas_bau = Limite(10, 600)
 
 
 def consultar(sql: str, *valores):
@@ -89,7 +92,9 @@ def consultar(sql: str, *valores):
         with psycopg.connect(host=os.environ.get("DB_HOST", "mu-online-db"), dbname="openmu", user="site",
                              password=os.environ["SITE_DB_PW"], connect_timeout=5, autocommit=True,
                              row_factory=dict_row) as conexao:
-            return conexao.execute(sql, valores).fetchall()
+            return conexao.execute(sql, valores[0] if valores and isinstance(valores[0], dict) else valores).fetchall()
+    except psycopg.errors.RaiseException as erro:  # recusa do mercado.sql, já escrita para o jogador
+        raise HTTPException(409, erro.diag.message_primary) from None
     except psycopg.Error as erro:
         print("banco:", type(erro).__name__, flush=True)
         raise HTTPException(503, FORA_DO_AR) from None
@@ -309,6 +314,127 @@ def trocar_senha(dados: TrocaSenha, request: Request):
     resposta = JSONResponse({"ok": True})
     abrir_sessao(resposta, usuario, consultar("select site.marca(%s) m", usuario)[0]["m"])
     return resposta
+
+
+# ---------- mercado: as regras ficam em publico/backup/mercado.sql ----------
+MERCADO_CONTA = """select row_to_json(c) carteira,
+  (select coalesce(json_agg(i), '[]') from site.mercado_itens(%(u)s) i) itens,
+  (select coalesce(json_agg(v), '[]') from site.mercado_vendas(%(u)s) v) vendas,
+  (select coalesce(json_agg(e), '[]') from site.mercado_extrato(%(u)s) e) extrato,
+  (select coalesce(json_agg(d), '[]') from site.mercado_entregas(%(u)s) d) entregas
+  from site.mercado_carteira(%(u)s) c"""
+
+
+class Preco(BaseModel):
+    bencao: int = Field(0, ge=0, le=10_000)
+    alma: int = Field(0, ge=0, le=10_000)
+    coins: int = Field(0, ge=0, le=1_000_000)
+
+
+class Venda(Preco):
+    item: UUID
+    pin: str = Field("", max_length=10)
+
+
+class Compra(Preco):
+    anuncio: int = Field(ge=1, le=2**62)
+
+
+class Anuncio(BaseModel):
+    anuncio: int = Field(ge=1, le=2**62)
+
+
+class Guardar(BaseModel):
+    itens: list[UUID] = Field(min_length=1, max_length=240)
+    pin: str = Field("", max_length=10)
+
+
+class SacarItem(BaseModel):
+    item: UUID
+
+
+class SacarJoias(BaseModel):
+    bencao: int = Field(0, ge=0, le=10_000)
+    alma: int = Field(0, ge=0, le=10_000)
+
+
+def negociante(request: Request) -> str:
+    usuario = usuario_atual(request)
+    negocios.usar(usuario)
+    return usuario
+
+
+def mover(operacao: str, usuario: str, dados: BaseModel) -> dict:
+    """O que mexe no baú passa pelo servidor do jogo, que impede a conta de entrar enquanto isso."""
+    corpo = dados.model_dump(mode="json")
+    if corpo.get("pin") and not senhas_bau.livre(usuario):
+        raise HTTPException(429, "Muitas senhas de baú erradas. Espere 10 minutos.")
+    r = chamar_jogo("POST", f"/api/mercado/{usuario}/{operacao}", json=corpo)
+    if r.status_code == 409:
+        erro = r.json()["erro"]
+        if corpo.get("pin") and "senha do baú" in erro:
+            senhas_bau.usar(usuario)
+        raise HTTPException(409, erro)
+    if r.status_code != 200:
+        print("mercado: resposta", r.status_code, flush=True)
+        raise HTTPException(502, "Não deu para confirmar com o servidor do jogo. Atualize a página antes de tentar de novo.")
+    _cache.pop("mercado", None)
+    return r.json()
+
+
+@app.get("/api/mercado")
+def mercado(request: Request):
+    leituras.usar(ip_de(request))
+    return guardado("mercado", 5, lambda: {"itens": consultar("select * from site.mercado_vitrine()"),
+                                           **consultar("select * from site.mercado_resumo()")[0]})
+
+
+@app.get("/api/mercado/conta")
+def mercado_conta(request: Request):
+    leituras.usar(ip_de(request))
+    return consultar(MERCADO_CONTA, {"u": usuario_atual(request)})[0]
+
+
+@app.post("/api/mercado/vender")
+def mercado_vender(dados: Venda, request: Request):
+    return mover("vender", negociante(request), dados)
+
+
+@app.post("/api/mercado/guardar")
+def mercado_guardar(dados: Guardar, request: Request):
+    return mover("guardar", negociante(request), dados)
+
+
+@app.post("/api/mercado/sacar-item")
+def mercado_sacar_item(dados: SacarItem, request: Request):
+    return mover("sacar_item", negociante(request), dados)
+
+
+@app.post("/api/mercado/sacar-joias")
+def mercado_sacar_joias(dados: SacarJoias, request: Request):
+    return mover("sacar_joias", negociante(request), dados)
+
+
+# Daqui para baixo nada sai nem entra no baú: vale com o jogador online.
+@app.post("/api/mercado/anunciar")
+def mercado_anunciar(dados: Venda, request: Request):
+    r = consultar("select site.mercado_anunciar(%s, %s, %s, %s, %s) anuncio", negociante(request), dados.item, dados.bencao, dados.alma, dados.coins)
+    _cache.pop("mercado", None)
+    return r[0]
+
+
+@app.post("/api/mercado/cancelar")
+def mercado_cancelar(dados: Anuncio, request: Request):
+    consultar("select site.mercado_cancelar(%s, %s)", negociante(request), dados.anuncio)
+    _cache.pop("mercado", None)
+    return {"ok": True}
+
+
+@app.post("/api/mercado/comprar")
+def mercado_comprar(dados: Compra, request: Request):
+    consultar("select site.mercado_comprar(%s, %s, %s, %s, %s)", negociante(request), dados.anuncio, dados.bencao, dados.alma, dados.coins)
+    _cache.pop("mercado", None)
+    return {"ok": True}
 
 
 @app.api_route("/", methods=["GET", "HEAD"])
