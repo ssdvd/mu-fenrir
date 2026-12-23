@@ -44,6 +44,14 @@ if (args[2] == "comandos")
     return;
 }
 
+if (args[2] == "roteiro")
+{
+    var unico = new Bot(0, args[3], args[4], args[5]);
+    await unico.RoteiroAsync(ip, porta, args[6..]);
+    await unico.SairAsync();
+    return;
+}
+
 var degraus = args[2].Split(',').Select(int.Parse).ToArray();
 var duracao = int.Parse(args[3]);
 var ritmo = args.Length > 4 ? double.Parse(args[4]) : 5;
@@ -102,7 +110,7 @@ static class Metricas
     }
 }
 
-sealed class Bot(int numero, string? conta = null, string senha = "test0", string? personagem = null)
+sealed partial class Bot(int numero, string? conta = null, string senha = "test0", string? personagem = null)
 {
     // Deslocamento de cada direção, na ordem usada pelo pacote de movimento.
     private static readonly (int X, int Y)[] Direcoes = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)];
@@ -312,6 +320,11 @@ sealed class Bot(int numero, string? conta = null, string senha = "test0", strin
         var longo = p[0] is 0xC2 or 0xC4;
         var codigo = p[longo ? 3 : 2];
         var sub = p.Length > (longo ? 4 : 3) ? p[longo ? 4 : 3] : (byte)0;
+        if (_roteiro)
+        {
+            Contar(p, codigo, sub, longo);
+        }
+
         switch (codigo)
         {
             case 0xF1 when sub == 0x00:

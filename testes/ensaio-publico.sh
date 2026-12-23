@@ -17,7 +17,9 @@ case "${1:-}" in
           REDE_BOT="--network mu-ensaio_default" python3 testes/testar_publico.py 127.127.127.128 "$SITE_ORIGEM"
           python3 testes/testar_mercado.py "$(compor ps -q mu-online-db)"
           IP_BOT=$(docker inspect -f '{{(index .NetworkSettings.Networks "mu-ensaio_default").IPAddress}}' "$jogo") \
-          REDE_BOT="--network mu-ensaio_default" python3 testes/testar_mercado_jogo.py "$(compor ps -q mu-online-db)" "$SITE_ORIGEM" ;;
+          REDE_BOT="--network mu-ensaio_default" python3 testes/testar_mercado_jogo.py "$(compor ps -q mu-online-db)" "$SITE_ORIGEM"
+          IP_BOT=$(docker inspect -f '{{(index .NetworkSettings.Networks "mu-ensaio_default").IPAddress}}' "$jogo") \
+          REDE_BOT="--network mu-ensaio_default" python3 testes/testar_pocoes_reset.py "$(compor ps -q mu-online-db)" ;;
   descer) compor down -v ;;
   *) compor "$@" ;;
 esac
