@@ -31,8 +31,8 @@ def sql(texto):
 
 
 def jogar(nome, *passos):
-    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, *BOT, IP, "45902", "roteiro", nome, SENHA, nome, *passos],
-                       capture_output=True, text=True, encoding="utf-8", timeout=90)
+    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, "-e", "LENTIDAO=" + os.environ.get("LENTIDAO", "1"), *BOT, IP, "45902", "roteiro", nome, SENHA, nome, *passos],
+                       capture_output=True, text=True, encoding="utf-8", timeout=180)
     assert r.returncode == 0, (r.stdout + r.stderr)[-900:]
     return r.stdout
 
@@ -96,8 +96,8 @@ def pilha():
     jogar(nome, "falar:253", *(f"comprar:{c}" for c in range(8)), "fechar")
     assert mochila(nome) == {CASA: 100, **{CASA + 1 + i: 255 for i in range(8)}}, mochila(nome)
     pago = 10_000_000 - zen(nome)
-    # O OpenMU arredonda o total para baixo, de 100 em 100: na média são 84.100, e não 84.150.
-    assert pago == 5100 + 20_400 * 3 + 84_100 * 2 + 382_500 * 2, pago
+    # O mesmo total que o cliente mostra (PrecoDaPilha.cs): sem ele, a média sairia por 84.100.
+    assert pago == 5100 + 20_400 * 3 + 84_150 * 2 + 382_500 * 2, pago
     # Sem Zen para o pacote: nada muda.
     por(nome, 7, 25, 17, 382_499, itens=[(CASA, 3, 100)])
     s = jogar(nome, "falar:253", "comprar:3", "fechar")
@@ -178,7 +178,7 @@ assert sql("""select string_agg("Number"::text, ' ' order by "Number") from conf
 assert sql("""select string_agg(distinct d."Number" || '+' || i."Level" || '=' || i."Durability", ' ') from data."Item" i join config."ItemDefinition" d on d."Id" = i."DefinitionId"
   join config."MonsterDefinition" m on m."MerchantStoreId" = i."ItemStorageId" where d."Group" = 14 and d."Number" <= 8 and i."Durability" <> 255""") == "3+0=3", "poção fora do pacote de 255"
 falhas = 0
-with ThreadPoolExecutor(3) as p:  # três por vez: é o limite de contas por IP
+with ThreadPoolExecutor(int(os.environ.get("AO_MESMO_TEMPO", 3))) as p:  # três por vez: é o limite de contas por IP
     partes = [(cidade, c) for c in CIDADES] + [(pilha,), (reset,), (mercado,)]
     for tarefa in [p.submit(*f) for f in partes if not sys.argv[2:] or f[0].__name__ in sys.argv[2:]]:
         try:
