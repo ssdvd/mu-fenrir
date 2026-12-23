@@ -14,7 +14,7 @@
 
 .sp-n { position: absolute; right: 33px; width: 25px; height: 15px; box-sizing: border-box; border: 1px #8a6a3a; background-color: #1a0e06e0; pointer-events: none; }
 .sp-n span { display: block; position: absolute; white-space: nowrap; font-size: calc(9px * var(--root-scale)); font-weight: bold; color: #ffb060; }
-.sp-n.aberto { border-color: #f07a28; background-color: #f07a2870; }
+.sp-n.aberto { pointer-events: auto; border-color: #f07a28; background-color: #f07a2870; }
 .sp-n.aberto span { color: #ffffff; }
 .sp-0 { top: calc(122px + var(--points-room)); }
 .sp-1 { top: calc(190px + var(--points-room)); }
@@ -26,10 +26,10 @@
 /* Fechado, o campo é só a área de clique do botão. */
 .sp-campo { display: block; position: absolute; left: 132px; width: calc(25px * var(--root-scale)); height: calc(15px * var(--root-scale)); line-height: calc(15px * var(--root-scale));
 	font-size: calc(10.5px * var(--root-scale)); padding: 0; border-width: 0; background-color: transparent; color: #00000000; cursor: pointer; pointer-events: auto; }
-.sp-campo.aberto, #panel.vitality-two-lines .sp-campo.aberto { left: 24px; top: 68px; width: calc(66px * var(--root-scale)); height: calc(16px * var(--root-scale)); line-height: calc(16px * var(--root-scale));
+.sp-campo.aberto, #panel.vitality-two-lines .sp-campo.aberto { left: 24px; top: 70px; width: calc(66px * var(--root-scale)); height: calc(16px * var(--root-scale)); line-height: calc(16px * var(--root-scale));
 	color: #ffffff; cursor: text; }
 
-.sp-quadro { display: block; position: absolute; left: 13px; right: 13px; top: 47px; height: 76px; box-sizing: border-box; border: 1px #a07c48; background-color: #120a05f8; pointer-events: auto; }
+.sp-quadro { display: block; position: absolute; left: 13px; right: 13px; top: 47px; height: 80px; box-sizing: border-box; border: 1px #a07c48; background-color: #120a05f8; pointer-events: auto; }
 .sp-quadro .sharp-text { display: block; position: absolute; white-space: nowrap; pointer-events: none; }
 .sp-titulo { left: 6px; top: 4px; font-size: calc(10.5px * var(--root-scale)); font-weight: bold; color: #ffdc78; }
 .sp-fechar { position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; cursor: pointer; }
