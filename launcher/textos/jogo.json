@@ -1962,5 +1962,9 @@
 "Battle Zone": "Batalha",
 "This guild has not participated in Castle Siege.": "Esta guilda não participou do Cerco ao Castelo.",
 "Nightmare has lost the control of Maya's left hand.": "O Pesadelo perdeu o controle da mão esquerda de Maya.",
-"Nightmare has lost the control of Maya's right hand.": "O Pesadelo perdeu o controle da mão direita de Maya."
+"Nightmare has lost the control of Maya's right hand.": "O Pesadelo perdeu o controle da mão direita de Maya.",
+"Day": "d",
+"Hour": "h",
+"Minute": "min",
+"Second": "s"
 }
