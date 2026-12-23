@@ -466,7 +466,9 @@ public class PresenteDoClienteNovo : ISubPacketHandlerPlugIn
 [Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410005")]
 public class EnviarEConverter : ICashShopPackageBuyingPlugIn
 {
-    private const int ValorDaFenrirCoin = 100;
+    // Quanto vale uma Fenrir Coin em cada moeda, na ordem do nível do item: W Coin (C), W Coin (P) e Pontos Goblin. A (P) rende mais
+    // porque só compra para a própria conta; os Pontos Goblin rendem menos porque compram joias e saem do tempo de jogo.
+    private static readonly int[] ValorDaFenrirCoin = [10, 12, 5];
 
     public async ValueTask PackageBuyingAsync(Player player, CashShopPackage package, IReadOnlyCollection<CashShopProduct> products, string? giftRecipientName, CancelEventArgs eventArgs)
     {
@@ -478,11 +480,11 @@ public class EnviarEConverter : ICashShopPackageBuyingPlugIn
         }
         else if (serie == 7)
         {
-            var moedas = products.Sum(p => p.Quantity) / ValorDaFenrirCoin;
+            var moedas = products.Sum(p => p.Quantity / ValorDaFenrirCoin[p.ItemLevel]);
             try
             {
                 var resta = giftRecipientName is null
-                    ? await BancoDaLoja.LerAsync("select loja.cobrar_fenrir_coins($1, $2, $3)", player.Account!.LoginName, moedas, $"{products.Sum(p => p.Quantity)} {package.CoinType}").ConfigureAwait(false)
+                    ? await BancoDaLoja.LerAsync("select loja.cobrar_fenrir_coins($1, $2, $3)", player.Account!.LoginName, moedas, package.Name.ToString() ?? string.Empty).ConfigureAwait(false)
                     : null;
                 await player.ShowBlueMessageAsync($"Troca feita: saíram {moedas} Fenrir Coins e restam {resta}.").ConfigureAwait(false);
             }

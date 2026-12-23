@@ -334,20 +334,41 @@ formulario("#form-cadastro", "Criando...", async ({ usuario, email, senha, senha
   $("#cadastro-pronto").focus();
 });
 
-/* ---------- doação ---------- */
-let coinsPorReal = 1;
-const SITUACAO = { aguardando: "esperando a equipe", confirmada: "confirmada", recusada: "não encontrada pela equipe" };
+/* ---------- doação: a conta que vale é a do servidor; aqui é a prévia ---------- */
+let faixas = [], doacaoAberta = null;
+const SITUACAO = { aguardando: "esperando a equipe", confirmada: "confirmada", recusada: "a equipe não achou o Pix" };
+const faixaDe = (reais) => faixas.find((f) => reais <= f.ate);
+function calcularDoacao() {
+  const reais = Number($("#d-reais").value), certo = Number.isInteger(reais) && reais >= 1, f = certo ? faixaDe(reais) : null;
+  $("#d-coins").textContent = f ? numero(reais * f.vezes) : "0";
+  $("#d-vezes").textContent = f ? `Multiplicador x${f.vezes}` : `Digite um valor inteiro, de 1 a ${numero(faixas.at(-1)?.ate ?? 10000)} reais.`;
+  document.querySelectorAll("#faixas li").forEach((li, i) => li.classList.toggle("atual", faixas[i] === f));
+}
+function mostrarFaixas() {
+  $("#faixas").replaceChildren(...faixas.map((f, i) => {
+    const antes = i ? faixas[i - 1].ate : 0, ultima = i === faixas.length - 1, exemplo = ultima ? antes * 2.5 : i ? (antes + f.ate) / 2 : f.ate, li = el("li");
+    const redondo = Math.round(exemplo / 5) * 5;
+    li.append(el("span", !i ? `até R$ ${numero(f.ate)}` : ultima ? `acima de R$ ${numero(antes)}` : `R$ ${numero(antes + 1)} a R$ ${numero(f.ate)}`),
+      el("b", `x${f.vezes}`), el("small", `R$ ${numero(redondo)} = ${numero(redondo * f.vezes)} Fenrir Coins`));
+    return li;
+  }));
+}
+function passoDoar(pagando) {
+  $("#doar-calculo").hidden = pagando;
+  $("#doar-pix").hidden = !pagando;
+  $("#pix-aviso").textContent = "";
+}
 async function abrirDoar() {
   const aviso = $("#doar-aviso");
   aviso.hidden = true;
+  passoDoar(false);
   try {
     const d = await api("doacao");
-    coinsPorReal = d.coins_por_real;
-    $("#doar-taxa").textContent = `Cada real vira ${plural(coinsPorReal, "Fenrir Coin", "Fenrir Coins")}.`;
-    $("#pix-chave").textContent = d.chave;
-    $("#pix-nome").textContent = d.nome ? `Em nome de ${d.nome}. Confira antes de pagar.` : "";
-    $("#doar-aberto").hidden = !d.chave;
-    if (!d.chave) { aviso.textContent = "A doação ainda não abriu. Volte em breve."; aviso.hidden = false; }
+    faixas = d.faixas;
+    mostrarFaixas();
+    calcularDoacao();
+    $("#form-doar [type=submit]").disabled = !d.aberta;
+    if (!d.aberta) { aviso.textContent = "A doação ainda não abriu. Volte em breve."; aviso.hidden = false; }
     await listarDoacoes();
   } catch (erro) {
     aviso.textContent = erro.message;
@@ -355,26 +376,49 @@ async function abrirDoar() {
   }
 }
 async function listarDoacoes() {
-  let minhas = [], dentro = true;
-  try { minhas = await api("doacao/minhas"); } catch (erro) { if (erro.status !== 401) throw erro; dentro = false; }
-  $("#form-doar").hidden = !dentro;
-  $("#doar-entrar").hidden = dentro;
+  let minhas = [];
+  try { minhas = await api("doacao/minhas"); } catch (erro) { if (erro.status !== 401) throw erro; }
   $("#doar-minhas").hidden = !minhas.length;
-  $("#doacoes").replaceChildren(...minhas.map((m) => el("li", `Nº ${m.id}: R$ ${numero(m.centavos / 100)}, ${SITUACAO[m.situacao]}${m.coins ? `, +${plural(m.coins, "Fenrir Coin", "Fenrir Coins")}` : ""}`)));
+  $("#doacoes").replaceChildren(...minhas.map((m) => {
+    const li = el("li");
+    li.append(el("div", `Nº ${m.id}: R$ ${numero(m.centavos / 100)} por ${plural(m.coins, "Fenrir Coin", "Fenrir Coins")}`), el("span", SITUACAO[m.situacao]));
+    return li;
+  }));
 }
-$("#d-reais").addEventListener("input", (ev) => {
-  const reais = Math.floor(Number(ev.target.value));
-  $("#d-ganho").textContent = reais >= 1 ? `Você recebe ${plural(reais * coinsPorReal, "Fenrir Coin", "Fenrir Coins")}.` : "Só reais inteiros.";
+$("#d-reais").addEventListener("input", calcularDoacao);
+$("#pix-copiar").addEventListener("click", async (ev) => {
+  const campo = $("#pix-codigo");
+  try { await navigator.clipboard.writeText(campo.value); ev.target.textContent = "Código copiado"; }
+  catch { campo.focus(); campo.select(); ev.target.textContent = "Selecionado: copie"; }
 });
-$("#pix-copiar").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText($("#pix-chave").textContent); $("#pix-copiada").textContent = "Copiada."; }
-  catch { $("#pix-copiada").textContent = "Não deu para copiar. Selecione a chave e copie."; }
+$("#pix-voltar").addEventListener("click", () => { passoDoar(false); $("#d-reais").focus(); });
+$("#pix-paguei").addEventListener("click", async (ev) => {
+  const aviso = $("#pix-aviso");
+  ev.target.disabled = true;
+  try {
+    await api("doacao/paguei", { numero: doacaoAberta });
+    passoDoar(false);
+    $("#form-doar .aviso").className = "aviso certo";
+    $("#form-doar .aviso").textContent = `Obrigado! A doação nº ${doacaoAberta} foi para a equipe conferir.`;
+    await listarDoacoes();
+  } catch (erro) { aviso.textContent = erro.message; }
+  ev.target.disabled = false;
 });
-formulario("#form-doar", "Avisando...", async ({ reais }) => {
-  if (!/^\d+$/.test(reais) || reais < 1 || reais > 10000) throw new ErroDeCampo("reais", "Digite um valor inteiro de 1 a 10.000 reais.");
-  const r = await api("doacao", { reais: Number(reais) });
-  await listarDoacoes();
-  return `Aviso nº ${r.numero} enviado. As Fenrir Coins entram quando a equipe confirmar.`;
+formulario("#form-doar", "Gerando o Pix...", async ({ reais }) => {
+  if (!/^\d+$/.test(reais) || !faixaDe(Number(reais)) || Number(reais) < 1) throw new ErroDeCampo("reais", `Digite um valor inteiro, de 1 a ${numero(faixas.at(-1).ate)} reais.`);
+  let r;
+  try { r = await api("doacao", { reais: Number(reais) }); }
+  catch (erro) { if (erro.status === 401) throw new Error("Entre em Minha conta antes de doar: é nela que as Fenrir Coins entram."); throw erro; }
+  doacaoAberta = r.numero;
+  $("#pix-qr").src = r.qr;
+  $("#pix-codigo").value = r.codigo;
+  $("#pix-valor").textContent = numero(Number(reais));
+  $("#pix-coins").textContent = numero(r.coins);
+  $("#pix-nome").textContent = r.nome ? `Confira se quem recebe é ${r.nome}.` : "";
+  $("#pix-copiar").textContent = "Copiar o código";
+  passoDoar(true);
+  $("#doar-pix").focus();
+  setTimeout(() => { $("#d-reais").value = reais; calcularDoacao(); });
 });
 
 formulario("#form-entrar", "Entrando...", async ({ usuario, senha }) => {

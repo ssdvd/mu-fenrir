@@ -9,16 +9,19 @@ create table if not exists loja.efeitos (
   personagem uuid not null, efeito smallint not null, ate timestamptz not null, primary key (personagem, efeito));
 delete from loja.efeitos where ate < now() - interval '1 day';
 
-create table if not exists loja.ajustes (unico boolean primary key default true check (unico), coins_por_real int not null default 1 check (coins_por_real > 0));
-insert into loja.ajustes default values on conflict do nothing;
+-- Quantas Fenrir Coins por real, conforme o valor doado. Vale a primeira faixa que alcança o valor, sobre o total.
+create table if not exists loja.faixas (ate_reais int primary key, vezes int not null check (vezes > 0));
+insert into loja.faixas select * from (values (50, 10), (100, 11), (200, 12), (10000, 14)) f where not exists (select from loja.faixas);
 
--- O jogador avisa que doou; a equipe confere o recebimento e confirma com /doacao no jogo. Só aí as Fenrir Coins entram.
+-- O jogador abre a doação e recebe o Pix com o valor; ao pagar, avisa. A equipe confere e confirma com /doacao no jogo, e só aí
+-- as Fenrir Coins entram. A quantidade fica combinada na abertura: mudar as faixas depois não muda quem já abriu.
 create table if not exists loja.doacoes (
   id bigint generated always as identity primary key,
-  conta uuid not null, personagem text not null, centavos int not null check (centavos between 100 and 1000000),
-  situacao text not null default 'aguardando' check (situacao in ('aguardando', 'confirmada', 'recusada')),
-  coins int, criado timestamptz not null default now(), fechado timestamptz, equipe text);
+  conta uuid not null, personagem text not null, centavos int not null check (centavos between 100 and 1000000), coins int not null check (coins > 0),
+  situacao text not null default 'aberta' check (situacao in ('aberta', 'aguardando', 'confirmada', 'recusada')),
+  criado timestamptz not null default now(), fechado timestamptz, equipe text);
 create index if not exists doacoes_da_conta on loja.doacoes (conta, id desc);
+delete from loja.doacoes where situacao = 'aberta' and criado < now() - interval '7 days';
 
 -- Conversão na loja. Devolve quanto sobrou, ou recusa com o texto que o jogador vê.
 create or replace function loja.cobrar_fenrir_coins(u text, qtd int, detalhe text) returns int language plpgsql set search_path = pg_catalog as $$
@@ -30,49 +33,59 @@ declare c mercado.contas; begin
   return c.coins - qtd;
 end $$;
 
-create or replace function site.doacao_taxa() returns int language sql stable security definer set search_path = pg_catalog as $$
-  select coins_por_real from loja.ajustes $$;
+create or replace function site.doacao_faixas() returns table (ate int, vezes int) language sql stable security definer set search_path = pg_catalog as $$
+  select ate_reais, vezes from loja.faixas order by ate_reais $$;
 
 create or replace function site.doacao_minhas(u text) returns table (id bigint, centavos int, situacao text, coins int, criado timestamptz)
 language sql stable security definer set search_path = pg_catalog as $$
   select d.id, d.centavos, d.situacao, d.coins, d.criado from loja.doacoes d join data."Account" a on a."Id" = d.conta
-  where a."LoginName" = u order by d.id desc limit 10 $$;
+  where a."LoginName" = u and d.situacao <> 'aberta' order by d.id desc limit 10 $$;
 
-create or replace function site.doacao_avisar(u text, valor int) returns bigint language plpgsql security definer set search_path = pg_catalog as $$
-declare c mercado.contas; nome text; r bigint; begin
-  if valor is null or valor < 100 or valor > 1000000 then perform mercado.erro('O valor vai de R$ 1 a R$ 10.000.'); end if;
+create or replace function site.doacao_abrir(u text, reais int, out numero bigint, out ganho int) language plpgsql security definer set search_path = pg_catalog as $$
+declare c mercado.contas; nome text; vez int; begin
+  select f.vezes into vez from loja.faixas f where f.ate_reais >= reais order by f.ate_reais limit 1;
+  if reais is null or reais < 1 or vez is null then perform mercado.erro('O valor vai de R$ 1 a R$ ' || (select max(ate_reais) from loja.faixas) || '.'); end if;
   c := mercado.abrir(u);
   nome := mercado.apelido(c.conta);
-  if nome is null then perform mercado.erro('Crie um personagem no jogo antes de avisar.'); end if;
-  if (select count(*) from loja.doacoes where conta = c.conta and situacao = 'aguardando') >= 3 then
-    perform mercado.erro('Você já tem 3 avisos esperando a equipe.');
+  if nome is null then perform mercado.erro('Crie um personagem no jogo antes de doar.'); end if;
+  if (select count(*) from loja.doacoes d where d.conta = c.conta and d.situacao = 'aguardando') >= 3 then
+    perform mercado.erro('Você já tem 3 doações esperando a equipe.');
   end if;
-  insert into loja.doacoes (conta, personagem, centavos) values (c.conta, nome, valor) returning id into r;
-  return r;
+  ganho := reais * vez;
+  -- Trocar o valor antes de pagar aproveita o mesmo número.
+  update loja.doacoes d set centavos = reais * 100, coins = ganho, personagem = nome, criado = now()
+    where d.id = (select max(id) from loja.doacoes where conta = c.conta and situacao = 'aberta') returning d.id into numero;
+  if numero is null then
+    insert into loja.doacoes (conta, personagem, centavos, coins) values (c.conta, nome, reais * 100, ganho) returning id into numero;
+  end if;
+end $$;
+
+create or replace function site.doacao_paguei(u text, n bigint) returns void language plpgsql security definer set search_path = pg_catalog as $$ begin
+  update loja.doacoes d set situacao = 'aguardando' from data."Account" a where d.id = n and d.situacao = 'aberta' and a."Id" = d.conta and a."LoginName" = u;
+  if not found then perform mercado.erro('Esta doação já foi avisada.'); end if;
 end $$;
 
 create or replace function loja.doacoes_abertas() returns text language sql stable set search_path = pg_catalog as $$
-  select coalesce(string_agg('Nº ' || id || ': R$ ' || replace(to_char(centavos / 100.0, 'FM999990.00'), '.', ',') || ' de ' || personagem
+  select coalesce(string_agg('Nº ' || id || ': R$ ' || replace(to_char(centavos / 100.0, 'FM999990.00'), '.', ',') || ' de ' || personagem || ' por ' || coins
     || ', ' || to_char(criado at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI'), E'\n' order by id), 'Nenhuma doação esperando.')
   from (select * from loja.doacoes where situacao = 'aguardando' order by id limit 10) d $$;
 
 create or replace function loja.doacao_fechar(n bigint, aceita boolean, por text) returns text language plpgsql set search_path = pg_catalog as $$
-declare d loja.doacoes; ganho int; begin
+declare d loja.doacoes; begin
   select * into d from loja.doacoes where id = n for update;
   if d.id is null then perform mercado.erro('Não existe a doação nº ' || n || '.'); end if;
-  if d.situacao <> 'aguardando' then perform mercado.erro('A doação nº ' || n || ' já foi ' || d.situacao || '.'); end if;
+  if d.situacao not in ('aberta', 'aguardando') then perform mercado.erro('A doação nº ' || n || ' já foi ' || d.situacao || '.'); end if;
   if aceita then
-    ganho := d.centavos / 100 * (select coins_por_real from loja.ajustes);
     perform 1 from mercado.contas where conta = d.conta for update;
-    perform mercado.lancar(d.conta, 'doacao', 0, 0, ganho, null, 'Doação nº ' || n, por, d.personagem);
+    perform mercado.lancar(d.conta, 'doacao', 0, 0, d.coins, null, 'Doação nº ' || n, por, d.personagem);
   end if;
-  update loja.doacoes set situacao = case when aceita then 'confirmada' else 'recusada' end, coins = ganho, fechado = now(), equipe = por where id = n;
-  return d.personagem || '|' || coalesce(ganho, 0);
+  update loja.doacoes set situacao = case when aceita then 'confirmada' else 'recusada' end, fechado = now(), equipe = por where id = n;
+  return d.personagem || '|' || case when aceita then d.coins else 0 end;
 end $$;
 
 revoke all on all functions in schema loja from public;
-revoke all on function site.doacao_taxa(), site.doacao_minhas(text), site.doacao_avisar(text, int) from public;
-grant execute on function site.doacao_taxa(), site.doacao_minhas(text), site.doacao_avisar(text, int) to site;
+revoke all on function site.doacao_faixas(), site.doacao_minhas(text), site.doacao_abrir(text, int), site.doacao_paguei(text, bigint) from public;
+grant execute on function site.doacao_faixas(), site.doacao_minhas(text), site.doacao_abrir(text, int), site.doacao_paguei(text, bigint) to site;
 
 -- ---------- catálogo ----------
 -- Sem a loja no banco (jogo ainda criando), falha e a rotina tenta de novo.
@@ -237,16 +250,16 @@ insert into loja_pacote values
   (7002, '1.000 W Coin (C)', 0, false),
   (7003, '5.000 W Coin (C)', 0, false),
   (7004, '10.000 W Coin (C)', 0, false),
-  (7005, '100 W Coin (P)', 0, false),
-  (7006, '500 W Coin (P)', 0, false),
-  (7007, '1.000 W Coin (P)', 0, false),
-  (7008, '5.000 W Coin (P)', 0, false),
-  (7009, '10.000 W Coin (P)', 0, false),
-  (7010, '100 Pontos Goblin', 0, false),
-  (7011, '500 Pontos Goblin', 0, false),
-  (7012, '1.000 Pontos Goblin', 0, false),
-  (7013, '5.000 Pontos Goblin', 0, false),
-  (7014, '10.000 Pontos Goblin', 0, false);
+  (7005, '120 W Coin (P)', 0, false),
+  (7006, '600 W Coin (P)', 0, false),
+  (7007, '1.200 W Coin (P)', 0, false),
+  (7008, '6.000 W Coin (P)', 0, false),
+  (7009, '12.000 W Coin (P)', 0, false),
+  (7010, '50 Pontos Goblin', 0, false),
+  (7011, '250 Pontos Goblin', 0, false),
+  (7012, '500 Pontos Goblin', 0, false),
+  (7013, '2.500 Pontos Goblin', 0, false),
+  (7014, '5.000 Pontos Goblin', 0, false);
 create temp table loja_produto (pacote int, produto int, opcao int, preco int, grupo int, numero int, nivel int, qtd int, dias int) on commit drop;
 insert into loja_produto values
   (3000, 281, 349, 690, 14, 162, 0, 1, 0),
@@ -384,16 +397,16 @@ insert into loja_produto values
   (7002, 3056, 3560, 0, 14, 120, 0, 1000, 0),
   (7003, 3057, 3570, 0, 14, 120, 0, 5000, 0),
   (7004, 3058, 3580, 0, 14, 120, 0, 10000, 0),
-  (7005, 3059, 3590, 0, 14, 120, 1, 100, 0),
-  (7006, 3060, 3600, 0, 14, 120, 1, 500, 0),
-  (7007, 3061, 3610, 0, 14, 120, 1, 1000, 0),
-  (7008, 3062, 3620, 0, 14, 120, 1, 5000, 0),
-  (7009, 3063, 3630, 0, 14, 120, 1, 10000, 0),
-  (7010, 3064, 3640, 0, 14, 120, 2, 100, 0),
-  (7011, 3065, 3650, 0, 14, 120, 2, 500, 0),
-  (7012, 3066, 3660, 0, 14, 120, 2, 1000, 0),
-  (7013, 3067, 3670, 0, 14, 120, 2, 5000, 0),
-  (7014, 3068, 3680, 0, 14, 120, 2, 10000, 0);
+  (7005, 3059, 3590, 0, 14, 120, 1, 120, 0),
+  (7006, 3060, 3600, 0, 14, 120, 1, 600, 0),
+  (7007, 3061, 3610, 0, 14, 120, 1, 1200, 0),
+  (7008, 3062, 3620, 0, 14, 120, 1, 6000, 0),
+  (7009, 3063, 3630, 0, 14, 120, 1, 12000, 0),
+  (7010, 3064, 3640, 0, 14, 120, 2, 50, 0),
+  (7011, 3065, 3650, 0, 14, 120, 2, 250, 0),
+  (7012, 3066, 3660, 0, 14, 120, 2, 500, 0),
+  (7013, 3067, 3670, 0, 14, 120, 2, 2500, 0),
+  (7014, 3068, 3680, 0, 14, 120, 2, 5000, 0);
 
 insert into config."CashShopPackage" ("Id", "CashShopConfigurationId", "PackageSequence", "Name", "Price", "CoinType", "IsForSale", "IsGiftable", "IsBundle")
 select ('f3e41701-0001-4000-8000-' || lpad(p.seq::text, 12, '0'))::uuid, c."Id", p.seq, p.nome, (select min(preco) from loja_produto where pacote = p.seq), p.moeda, true, p.presente, false

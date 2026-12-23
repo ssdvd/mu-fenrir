@@ -135,19 +135,24 @@ assert "presente: 0" not in bot(LIA, f"presente:{pseq}:{pmoeda}:{RUI}"), "W Coin
 print("ok W Coin (P) não vira presente")
 
 rui = Navegador(RUI)
-codigo, corpo = rui.pedir("doacao", {"reais": 60})
-assert codigo == 201, corpo
+codigo, corpo = rui.pedir("doacao", {"reais": 40})
+assert (codigo, corpo["coins"]) == (201, 400) and "540540.00" in corpo["codigo"], corpo
 numero = corpo["numero"]
-assert "0" == sql(f"""select coalesce(sum(coins), 0) from mercado.contas c join data."Account" a on a."Id" = c.conta where a."LoginName" = '{RUI}'""")
+codigo, corpo = rui.pedir("doacao", {"reais": 60})  # mudou de ideia: mesmo número, outra faixa
+assert (codigo, corpo["numero"], corpo["coins"]) == (201, numero, 660), corpo
+assert "Nenhuma doação" in bot(GM, "/doacoes")
+assert rui.pedir("doacao/paguei", {"numero": numero})[0] == 200 and rui.pedir("doacao/paguei", {"numero": numero})[0] == 409
+assert Navegador(LIA).pedir("doacao/paguei", {"numero": numero})[0] == 409
+assert rui.pedir("mercado/conta")[1]["carteira"]["coins"] == 0
 assert "Nº" not in bot(RUI, "/doacoes", f"/doacao {numero} sim"), "jogador comum viu as doações"
 equipe = bot(GM, "/doacoes", f"/doacao {numero} sim", f"/doacao {numero} sim", "/doacao 999999 sim")
-assert f"Nº {numero}: R$ 60,00 de {RUI}" in equipe and f"{RUI}: +60 Fenrir Coins" in equipe and "já foi confirmada" in equipe and "Não existe" in equipe, equipe
-assert rui.pedir("doacao/minhas")[1][0]["situacao"] == "confirmada" and rui.pedir("mercado/conta")[1]["carteira"]["coins"] == 60
-print("ok doação: só vira Fenrir Coins quando a equipe confirma, e uma vez só")
+assert f"Nº {numero}: R$ 60,00 de {RUI} por 660" in equipe and f"{RUI}: +660 Fenrir Coins" in equipe and "já foi confirmada" in equipe and "Não existe" in equipe, equipe
+assert rui.pedir("doacao/minhas")[1][0]["situacao"] == "confirmada" and rui.pedir("mercado/conta")[1]["carteira"]["coins"] == 660
+print("ok doação: o valor define a faixa, e só vira Fenrir Coins quando a equipe confirma, uma vez só")
 
 antes = saldos(bot(RUI, "saldo"))[0]
-troca = bot(RUI, *[a for m in "cpg" for a in (comprar(f"troca-{m}-10", "Converter"), usar(f"troca-{m}-10"))], comprar("troca-c-50", "Converter"), "saldo")
-assert saldos(troca)[-1] == tuple(x + 1000 for x in antes) and "você tem 30" in troca, troca
-assert rui.pedir("mercado/conta")[1]["carteira"]["coins"] == 30
-print("ok 10 Fenrir Coins viram 1.000 em cada uma das três moedas, e sem saldo não troca")
+troca = bot(RUI, *[a for m in "cpg" for a in (comprar(f"troca-{m}-100", "Converter"), usar(f"troca-{m}-100"))], comprar("troca-c-500", "Converter"), "saldo")
+assert saldos(troca)[-1] == tuple(x + g for x, g in zip(antes, (1000, 1200, 500))) and "você tem 360" in troca, troca
+assert rui.pedir("mercado/conta")[1]["carteira"]["coins"] == 360
+print("ok 100 Fenrir Coins viram 1.000 W Coin (C), 1.200 W Coin (P) ou 500 Pontos Goblin, e sem saldo não troca")
 print("TUDO OK")

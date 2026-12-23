@@ -112,25 +112,27 @@
     "enviar-5000": {"item": [14, 120], "nome": "Enviar 5.000 W Coin", "opcoes": [[5000, 0, 5000]], "texto": "@enviar"},
     "enviar-10000": {"item": [14, 120], "nome": "Enviar 10.000 W Coin", "opcoes": [[10000, 0, 10000]], "texto": "@enviar"},
 
-    "troca-c-1": {"item": [14, 120], "nivel": 0, "nome": "100 W Coin (C)", "opcoes": [[1, 0, 100]], "texto": "@converter"},
-    "troca-c-5": {"item": [14, 120], "nivel": 0, "nome": "500 W Coin (C)", "opcoes": [[5, 0, 500]], "texto": "@converter"},
-    "troca-c-10": {"item": [14, 120], "nivel": 0, "nome": "1.000 W Coin (C)", "opcoes": [[10, 0, 1000]], "texto": "@converter"},
-    "troca-c-50": {"item": [14, 120], "nivel": 0, "nome": "5.000 W Coin (C)", "opcoes": [[50, 0, 5000]], "texto": "@converter"},
-    "troca-c-100": {"item": [14, 120], "nivel": 0, "nome": "10.000 W Coin (C)", "opcoes": [[100, 0, 10000]], "texto": "@converter"},
-    "troca-p-1": {"item": [14, 120], "nivel": 1, "nome": "100 W Coin (P)", "opcoes": [[1, 0, 100]], "texto": "@converter"},
-    "troca-p-5": {"item": [14, 120], "nivel": 1, "nome": "500 W Coin (P)", "opcoes": [[5, 0, 500]], "texto": "@converter"},
-    "troca-p-10": {"item": [14, 120], "nivel": 1, "nome": "1.000 W Coin (P)", "opcoes": [[10, 0, 1000]], "texto": "@converter"},
-    "troca-p-50": {"item": [14, 120], "nivel": 1, "nome": "5.000 W Coin (P)", "opcoes": [[50, 0, 5000]], "texto": "@converter"},
-    "troca-p-100": {"item": [14, 120], "nivel": 1, "nome": "10.000 W Coin (P)", "opcoes": [[100, 0, 10000]], "texto": "@converter"},
-    "troca-g-1": {"item": [14, 120], "nivel": 2, "nome": "100 Pontos Goblin", "opcoes": [[1, 0, 100]], "texto": "@converter"},
-    "troca-g-5": {"item": [14, 120], "nivel": 2, "nome": "500 Pontos Goblin", "opcoes": [[5, 0, 500]], "texto": "@converter"},
-    "troca-g-10": {"item": [14, 120], "nivel": 2, "nome": "1.000 Pontos Goblin", "opcoes": [[10, 0, 1000]], "texto": "@converter"},
-    "troca-g-50": {"item": [14, 120], "nivel": 2, "nome": "5.000 Pontos Goblin", "opcoes": [[50, 0, 5000]], "texto": "@converter"},
-    "troca-g-100": {"item": [14, 120], "nivel": 2, "nome": "10.000 Pontos Goblin", "opcoes": [[100, 0, 10000]], "texto": "@converter"}
+    "troca-c-10": {"item": [14, 120], "nivel": 0, "nome": "100 W Coin (C)", "opcoes": [[10, 0, 100]], "texto": "@converter-c"},
+    "troca-c-50": {"item": [14, 120], "nivel": 0, "nome": "500 W Coin (C)", "opcoes": [[50, 0, 500]], "texto": "@converter-c"},
+    "troca-c-100": {"item": [14, 120], "nivel": 0, "nome": "1.000 W Coin (C)", "opcoes": [[100, 0, 1000]], "texto": "@converter-c"},
+    "troca-c-500": {"item": [14, 120], "nivel": 0, "nome": "5.000 W Coin (C)", "opcoes": [[500, 0, 5000]], "texto": "@converter-c"},
+    "troca-c-1000": {"item": [14, 120], "nivel": 0, "nome": "10.000 W Coin (C)", "opcoes": [[1000, 0, 10000]], "texto": "@converter-c"},
+    "troca-p-10": {"item": [14, 120], "nivel": 1, "nome": "120 W Coin (P)", "opcoes": [[10, 0, 120]], "texto": "@converter-p"},
+    "troca-p-50": {"item": [14, 120], "nivel": 1, "nome": "600 W Coin (P)", "opcoes": [[50, 0, 600]], "texto": "@converter-p"},
+    "troca-p-100": {"item": [14, 120], "nivel": 1, "nome": "1.200 W Coin (P)", "opcoes": [[100, 0, 1200]], "texto": "@converter-p"},
+    "troca-p-500": {"item": [14, 120], "nivel": 1, "nome": "6.000 W Coin (P)", "opcoes": [[500, 0, 6000]], "texto": "@converter-p"},
+    "troca-p-1000": {"item": [14, 120], "nivel": 1, "nome": "12.000 W Coin (P)", "opcoes": [[1000, 0, 12000]], "texto": "@converter-p"},
+    "troca-g-10": {"item": [14, 120], "nivel": 2, "nome": "50 Pontos Goblin", "opcoes": [[10, 0, 50]], "texto": "@converter-g"},
+    "troca-g-50": {"item": [14, 120], "nivel": 2, "nome": "250 Pontos Goblin", "opcoes": [[50, 0, 250]], "texto": "@converter-g"},
+    "troca-g-100": {"item": [14, 120], "nivel": 2, "nome": "500 Pontos Goblin", "opcoes": [[100, 0, 500]], "texto": "@converter-g"},
+    "troca-g-500": {"item": [14, 120], "nivel": 2, "nome": "2.500 Pontos Goblin", "opcoes": [[500, 0, 2500]], "texto": "@converter-g"},
+    "troca-g-1000": {"item": [14, 120], "nivel": 2, "nome": "5.000 Pontos Goblin", "opcoes": [[1000, 0, 5000]], "texto": "@converter-g"}
   },
   "textos": {
     "@enviar": "Clique em Presente e digite o nome do personagem.#O valor sai do seu saldo de W Coin (C) na hora.#Quem recebe abre a loja, vai em Presentes e clica em Usar para o saldo entrar.#O envio não pode ser desfeito.",
-    "@converter": "Troca Fenrir Coins por esta moeda. Cada Fenrir Coin vale 100.#As Fenrir Coins saem do seu saldo na hora da compra.#Depois, clique no pacote no Baú da loja e em Usar para o saldo entrar.#A troca não pode ser desfeita."
+    "@converter-c": "Cada Fenrir Coin vale 10 W Coin (C), que compra, presenteia e pode ser enviada.#As Fenrir Coins saem do seu saldo na hora da compra.#Depois, clique no pacote no Baú da loja e em Usar para o saldo entrar.#A troca não pode ser desfeita.",
+    "@converter-p": "Cada Fenrir Coin vale 12 W Coin (P): rende 20% a mais que a (C), mas só compra para você.#As Fenrir Coins saem do seu saldo na hora da compra.#Depois, clique no pacote no Baú da loja e em Usar para o saldo entrar.#A troca não pode ser desfeita.",
+    "@converter-g": "Cada Fenrir Coin vale 5 Pontos Goblin, que você também ganha jogando: 100 por hora.#As Fenrir Coins saem do seu saldo na hora da compra.#Depois, clique no pacote no Baú da loja e em Usar para o saldo entrar.#A troca não pode ser desfeita."
   },
   "abas": [
     {"nome": "W Coin (C)", "moeda": "C", "unidade": "W Coin (C)", "serie": 3000, "presente": true, "usa": "normal",
@@ -142,7 +144,7 @@
     {"nome": "Enviar", "moeda": "C", "unidade": "W Coin (C)", "serie": 6000, "presente": true, "usa": "enviar",
      "explica": ["Enviar W Coin (C)", "Clique em Enviar no valor", "escolhido, depois em", "Presente, e digite o nome", "do personagem."]},
     {"nome": "Converter", "moeda": "C", "unidade": "Fenrir Coins", "serie": 7000, "presente": false, "usa": "converter",
-     "explica": ["Converter Fenrir Coins", "Cada uma vira 100 da moeda", "que você escolher. Ganhe", "Fenrir Coins em eventos ou", "com uma doação."]}
+     "explica": ["1 Fenrir Coin vale:", "10 W Coin (C), ou", "12 W Coin (P), ou", "5 Pontos Goblin.", "Ganhe em eventos ou doando."]}
   ],
   "categorias": {
     "normal": {
@@ -161,9 +163,9 @@
     },
     "enviar": {"Valores": ["enviar-100", "enviar-500", "enviar-1000", "enviar-5000", "enviar-10000"]},
     "converter": {
-      "W Coin (C)": ["troca-c-1", "troca-c-5", "troca-c-10", "troca-c-50", "troca-c-100"],
-      "W Coin (P)": ["troca-p-1", "troca-p-5", "troca-p-10", "troca-p-50", "troca-p-100"],
-      "Goblin": ["troca-g-1", "troca-g-5", "troca-g-10", "troca-g-50", "troca-g-100"]
+      "W Coin (C)": ["troca-c-10", "troca-c-50", "troca-c-100", "troca-c-500", "troca-c-1000"],
+      "W Coin (P)": ["troca-p-10", "troca-p-50", "troca-p-100", "troca-p-500", "troca-p-1000"],
+      "Goblin": ["troca-g-10", "troca-g-50", "troca-g-100", "troca-g-500", "troca-g-1000"]
     }
   },
   "sem-presente": ["mochila", "bau", "lutador"]

@@ -42,11 +42,11 @@ def site(monkeypatch):
             return [{"m": "marca-" + v[1] if contas.get(v[0]) == v[1] else None}]
         if "marca" in sql:
             return [{"m": "marca-" + contas[v[0]] if v[0] in contas else None}]
-        if "doacao_taxa" in sql:
-            return [{"t": 1}]
-        if "doacao_avisar" in sql:
+        if "doacao_faixas" in sql:
+            return [{"ate": 50, "vezes": 10}, {"ate": 10000, "vezes": 14}]
+        if "doacao_" in sql:
             chamadas.append(("doacao", v))
-            return [{"numero": 7}]
+            return [{"numero": 7, "ganho": 250}]
         if "taxas" in sql:
             return [{"experiencia": 1.0, "nivel_maximo": 400, "servidores": 3, "contas": len(contas)}]
         if "pk > 0" in sql or "personagens" in sql:
@@ -115,16 +115,34 @@ def test_cadastro_sem_email_e_recusado(site):
 
 
 def test_doacao(site, monkeypatch):
-    assert site.get("/api/doacao").json() == {"chave": "", "nome": "", "coins_por_real": 1}
+    assert site.get("/api/doacao").json() == {"aberta": False, "faixas": [{"ate": 50, "vezes": 10}, {"ate": 10000, "vezes": 14}]}
     assert site.post("/api/doacao", json={"reais": 10}).status_code == 403  # sem chave Pix não abre
     monkeypatch.setattr(p, "PIX_CHAVE", "chave@exemplo.com")
     assert site.post("/api/doacao", json={"reais": 10}).status_code == 401
+    assert site.post("/api/doacao/paguei", json={"numero": 7}).status_code == 401
     assert site.get("/api/doacao/minhas").status_code == 401
     site.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
     for ruim in (0, -5, 10_001, 1.5, "x"):
         assert site.post("/api/doacao", json={"reais": ruim}).status_code == 422
-    assert site.post("/api/doacao", json={"reais": 25}).json() == {"numero": 7}
-    assert site.chamadas[-1] == ("doacao", ("joana", 2500))
+    r = site.post("/api/doacao", json={"reais": 25}).json()
+    assert (r["numero"], r["coins"]) == (7, 250) and "540525.00" in r["codigo"] and r["qr"].startswith("data:image/svg+xml")
+    assert site.chamadas[-1] == ("doacao", ("joana", 25))
+    assert site.post("/api/doacao/paguei", json={"numero": 7}).status_code == 200
+
+
+def test_pix_no_padrao_do_banco_central(monkeypatch):
+    # Valor de conferência do CRC-16/CCITT-FALSE, o que o BR Code usa.
+    assert f"{p.binascii.crc_hqx(b'123456789', 0xFFFF):04X}" == "29B1"
+    monkeypatch.setattr(p, "PIX_CHAVE", "123e4567-e12b-12d1-a456-426655440000")
+    monkeypatch.setattr(p, "PIX_NOME", "José da Conceição & Filhos Muito Compridos")
+    monkeypatch.setattr(p, "PIX_CIDADE", "São Paulo")
+    codigo, campos = p.pix(12345, 42), {}
+    resto = codigo
+    while resto:
+        campos[resto[:2]], resto = resto[4:4 + int(resto[2:4])], resto[4 + int(resto[2:4]):]
+    assert campos["26"] == "0014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-426655440000"
+    assert (campos["54"], campos["59"], campos["60"], campos["62"]) == ("123.45", "Jose da Conceicao  Filhos", "Sao Paulo", "0508FENRIR42")
+    assert campos["63"] == f"{p.binascii.crc_hqx(codigo[:-4].encode(), 0xFFFF):04X}"
 
 
 def test_campo_isca(site):

@@ -1,15 +1,18 @@
 """Site público do servidor: cadastro, rankings, conta do jogador e mercado de itens."""
+import binascii
 import json
 import os
 import re
 import threading
 import time
+import unicodedata
 from collections import deque
 from pathlib import Path
 from uuid import UUID
 
 import httpx
 import psycopg
+import segno
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -28,6 +31,7 @@ CHAVE = os.environ["SITE_CHAVE_API"]
 ABERTO = os.environ.get("SITE_CADASTRO_ABERTO", "1") == "1"
 # Sem a chave a página de doação avisa que ainda não abriu.
 PIX_CHAVE, PIX_NOME = os.environ.get("SITE_PIX_CHAVE", "").strip(), os.environ.get("SITE_PIX_NOME", "").strip()
+PIX_CIDADE = os.environ.get("SITE_PIX_CIDADE", "").strip() or "Brasil"
 SEGURO = ORIGEM.startswith("https://")
 COOKIE = "__Host-conta" if SEGURO else "conta"
 VALIDADE = 2 * 3600
@@ -453,14 +457,36 @@ def mercado_comprar(dados: Compra, request: Request):
     return {"ok": True}
 
 
-# ---------- doação: o jogador avisa quanto doou; a equipe confere e confirma no jogo com /doacao (publico/backup/loja.sql) ----------
+# ---------- doação ----------
+# O site só monta o Pix com o valor e o número da doação; não fala com banco nenhum. Quem confere o recebimento é a equipe, que
+# confirma no jogo com /doacao (publico/backup/loja.sql).
+def pix(centavos: int, numero: int) -> str:
+    """Pix copia e cola (BR Code estático do Banco Central) com valor. O número volta no extrato de quem recebe, como FENRIR<número>."""
+    def simples(texto: str, maximo: int) -> str:
+        limpo = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+        return re.sub(r"[^A-Za-z0-9 .-]", "", limpo).strip()[:maximo] or "MU Fenrir"
+
+    def campo(codigo: str, valor: str) -> str:
+        return f"{codigo}{len(valor):02}{valor}"
+
+    texto = (campo("00", "01") + campo("26", campo("00", "br.gov.bcb.pix") + campo("01", PIX_CHAVE)) + campo("52", "0000") + campo("53", "986")
+             + campo("54", f"{centavos // 100}.{centavos % 100:02}") + campo("58", "BR") + campo("59", simples(PIX_NOME, 25)) + campo("60", simples(PIX_CIDADE, 15))
+             + campo("62", campo("05", f"FENRIR{numero}")) + "6304")
+    return f"{texto}{binascii.crc_hqx(texto.encode(), 0xFFFF):04X}"
+
+
 class Doacao(BaseModel):
     reais: int = Field(ge=1, le=10_000)
 
 
+class DoacaoPaga(BaseModel):
+    numero: int = Field(ge=1, le=2**62)
+
+
 @app.get("/api/doacao")
-def doacao():
-    return {"chave": PIX_CHAVE, "nome": PIX_NOME, "coins_por_real": guardado("doacao", 60, lambda: consultar("select site.doacao_taxa() t")[0]["t"])}
+def doacao(request: Request):
+    leituras.usar(ip_de(request))
+    return {"aberta": bool(PIX_CHAVE), "faixas": guardado("doacao", 60, lambda: consultar("select * from site.doacao_faixas()"))}
 
 
 @app.get("/api/doacao/minhas")
@@ -470,10 +496,19 @@ def doacao_minhas(request: Request):
 
 
 @app.post("/api/doacao", status_code=201)
-def doacao_avisar(dados: Doacao, request: Request):
+def doacao_abrir(dados: Doacao, request: Request):
     if not PIX_CHAVE:
         raise HTTPException(403, "A doação ainda não está aberta.")
-    return consultar("select site.doacao_avisar(%s, %s) numero", negociante(request), dados.reais * 100)[0]
+    r = consultar("select * from site.doacao_abrir(%s, %s)", negociante(request), dados.reais)[0]
+    codigo = pix(dados.reais * 100, r["numero"])
+    return {"numero": r["numero"], "coins": r["ganho"], "nome": PIX_NOME, "codigo": codigo,
+            "qr": segno.make(codigo, error="m").svg_data_uri(scale=5, border=3, dark="#000", light="#fff")}
+
+
+@app.post("/api/doacao/paguei")
+def doacao_paguei(dados: DoacaoPaga, request: Request):
+    consultar("select site.doacao_paguei(%s, %s)", negociante(request), dados.numero)
+    return {"ok": True}
 
 
 @app.api_route("/", methods=["GET", "HEAD"])

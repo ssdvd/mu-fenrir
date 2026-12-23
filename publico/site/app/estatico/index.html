@@ -316,38 +316,42 @@
   </section>
 
   <section data-pagina="doar" hidden>
-    <header class="faixa"><div><h1>Doar e receber Fenrir Coins</h1><p>A doação ajuda a manter o servidor, e você ganha Fenrir Coins em troca.</p></div></header>
-    <div class="miolo dupla">
-      <div>
-        <p class="placa" id="doar-aviso" hidden></p>
-        <div id="doar-aberto" hidden>
-          <section class="laje caixa">
-            <h2>1. Faça o Pix</h2>
-            <p>Chave: <b id="pix-chave"></b></p>
-            <p id="pix-nome"></p>
-            <p class="acoes"><button class="botao" type="button" id="pix-copiar">Copiar a chave</button> <span id="pix-copiada" role="status"></span></p>
-          </section>
-          <form class="laje caixa" id="form-doar" novalidate>
-            <h2>2. Avise a equipe</h2>
-            <label for="d-reais">Quanto você doou, em reais</label>
-            <input id="d-reais" name="reais" type="number" inputmode="numeric" min="1" max="10000" step="1" required aria-describedby="d-ganho">
-            <small id="d-ganho">Só reais inteiros.</small>
-            <button class="botao grande" type="submit">Avisar que doei</button>
-            <p class="aviso" role="alert"></p>
-          </form>
-          <p id="doar-entrar">Para avisar, <a href="#conta">entre na sua conta</a>. É nela que as Fenrir Coins entram.</p>
-        </div>
-        <section id="doar-minhas" hidden><h2>Seus avisos</h2><ul class="linhas laje" id="doacoes"></ul></section>
+    <header class="faixa"><div><h1>Doar e receber Fenrir Coins</h1><p>Quanto maior a doação, mais Fenrir Coins por real. O pagamento é por Pix.</p></div></header>
+    <div class="miolo">
+      <p class="placa" id="doar-aviso" hidden></p>
+      <div class="doar laje" id="doar-calculo">
+        <form id="form-doar" novalidate>
+          <label for="d-reais">Quanto você quer doar?</label>
+          <div class="reais"><span aria-hidden="true">R$</span><input id="d-reais" name="reais" type="number" inputmode="numeric" min="1" max="10000" step="1" value="50" required aria-label="Quanto você quer doar, em reais"></div>
+          <p class="ganho" role="status"><b id="d-coins">0</b> Fenrir Coins</p>
+          <p class="nota" id="d-vezes"></p>
+          <button class="botao grande" type="submit">Doar com Pix</button>
+          <p class="nota">Entram na conta depois que a equipe confere o Pix. Pode levar algumas horas.</p>
+          <p class="aviso" role="alert"></p>
+        </form>
+        <ul class="faixas" id="faixas"></ul>
       </div>
-      <aside class="lembretes">
-        <h2>Como funciona</h2>
-        <ul>
-          <li><b id="doar-taxa"></b></li>
-          <li><b>A equipe confere o Pix antes.</b> As Fenrir Coins entram quando ela confirma, então pode levar algumas horas.</li>
-          <li><b>Você escolhe como usar.</b> No mercado do site, ou na loja do jogo (tecla X), aba Converter: cada Fenrir Coin vira 100 W Coin (C), 100 W Coin (P) ou 100 Pontos Goblin.</li>
-          <li><b>É uma doação.</b> O servidor está em testes, e o progresso pode ser zerado se for preciso.</li>
-        </ul>
-      </aside>
+      <div class="doar laje" id="doar-pix" hidden tabindex="-1">
+        <img id="pix-qr" alt="QR code do Pix" width="260" height="260">
+        <div>
+          <h2>Pague R$ <span id="pix-valor"></span> e receba <span id="pix-coins"></span> Fenrir Coins</h2>
+          <p>Leia o QR code no aplicativo do seu banco ou copie o código. <span id="pix-nome"></span></p>
+          <label for="pix-codigo">Pix copia e cola</label>
+          <input id="pix-codigo" readonly>
+          <p class="acoes"><button class="botao vazado" type="button" id="pix-copiar">Copiar o código</button> <button class="botao" type="button" id="pix-paguei">Já paguei e quero confirmar</button></p>
+          <p class="nota"><button class="link" type="button" id="pix-voltar">Mudar o valor</button></p>
+          <p class="aviso" id="pix-aviso" role="alert"></p>
+        </div>
+      </div>
+      <section id="doar-minhas" hidden><h2>Suas doações</h2><ul class="linhas laje" id="doacoes"></ul></section>
+      <h2>O que dá para fazer com elas</h2>
+      <p>Use no <a href="#mercado">mercado</a> do site ou converta na loja do jogo (tecla X), na aba Converter. Cada Fenrir Coin vale:</p>
+      <ul class="conversao">
+        <li class="laje"><b>10</b> W Coin (C)<small>Compra, dá de presente e pode ser enviada a outro jogador.</small></li>
+        <li class="laje"><b>12</b> W Coin (P)<small>Rende 20% a mais, mas só compra para a sua conta.</small></li>
+        <li class="laje"><b>5</b> Pontos Goblin<small>Compram joias e caixas de Kundun. Você também ganha 100 por hora jogando.</small></li>
+      </ul>
+      <p class="nota">É uma doação: o servidor está em testes, e o progresso pode ser zerado se for preciso.</p>
     </div>
   </section>
 

@@ -101,6 +101,7 @@ services:
       # Chave Pix e nome de quem recebe, mostrados na página de doação. Sem a chave, a página diz que ainda não abriu.
       SITE_PIX_CHAVE: ${SITE_PIX_CHAVE:-}
       SITE_PIX_NOME: ${SITE_PIX_NOME:-}
+      SITE_PIX_CIDADE: ${SITE_PIX_CIDADE:-}
       JOGO_URL: http://mu-online:8080
     expose:
       - "8000"
