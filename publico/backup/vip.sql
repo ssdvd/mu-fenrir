@@ -66,14 +66,3 @@ join config."GameMapDefinition" m on m."Number" = p.mapa and m."Discriminator" =
 join config."MonsterDefinition" n on n."Number" = p.npc;
 insert into preparo.aplicado (lote) values ('npcs-de-reset-e-pk');
 \endif
-
--- 5. O Odin é só para VIP. O OpenMU confere no login, depois da senha, e deixa a equipe entrar (SoParaVip.cs cuida de quem perde o VIP lá).
-select not exists (select from preparo.aplicado where lote = 'odin-vip') as falta_odin \gset
-\if :falta_odin
-do $$ begin
-  if not exists (select from config."GameServerDefinition" where "ServerID" = 0 and "Description" = 'Odin') then raise exception 'vip: falta o Odin'; end if;
-end $$;
-insert into config."AttributeRequirement" ("Id", "AttributeId", "GameServerDefinitionId", "MinimumValue")
-select 'f3e41701-0005-4000-8000-000000000000', '195474d6-59a2-4033-9c30-8628ecc0097e', "Id", 1 from config."GameServerDefinition" where "ServerID" = 0;
-insert into preparo.aplicado (lote) values ('odin-vip');
-\endif

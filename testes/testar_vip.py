@@ -16,6 +16,7 @@ import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from statistics import mean
 
 BANCO, JOGO = sys.argv[1:3]
 IP, REDE = os.environ["IP_BOT"], os.environ.get("REDE_BOT", "").split()
@@ -315,6 +316,24 @@ def pocao():
     return f"poção automática: o VIP bebeu {bebidas} de vida sozinho e não tocou nas de elite; o normal não bebe, e /pocao 0 desliga"
 
 
+def experiencia():
+    """O mesmo monstro (Hound, em Lorencia), sem o bônus de novato: o VIP ganha 500x contra 400x."""
+    nomes = {n + sufixo: lugar for n, lugar in (("xpn", (125, 175)), ("xpv", (174, 138)))}
+    for n, (x, y) in nomes.items():
+        criar(n)
+        por(n, 0, x, y, nivel=300)
+        sql(f"""update data."StatAttribute" s set "Value" = 30000 from config."AttributeDefinition" d where d."Id" = s."DefinitionId" and s."CharacterId" = {dele(n)}
+            and split_part(d."Designation", '||', 1) in ('Base Strength', 'Base Vitality', 'Base Agility', 'Current Health');
+          delete from data."StatAttribute" where "DefinitionId" = '7c0c1e52-54d3-4c0b-9e9e-4d5552424e30' and "CharacterId" = {dele(n)}""")
+    normal, dono = nomes
+    vip(dono, 30)
+    with ThreadPoolExecutor(2) as p:
+        medias = [mean(int(x) for x in re.findall(r"xp: 1 (\d+)", s)) for s in p.map(lambda n: jogar(n, "cacar:1:28"), (normal, dono))]
+    razao = medias[1] / medias[0]
+    assert 1.15 < razao < 1.35, (razao, medias)
+    return f"experiência: {razao:.2f} vez a do jogador normal"
+
+
 def odin():
     nome, equipe = "odi" + sufixo, "ode" + sufixo
     for n in (nome, equipe):
@@ -383,9 +402,9 @@ def mercado():
     return "mercado: 10 anúncios no normal, 20 no VIP, e os abertos continuam quando ele vence"
 
 
-partes = [odin, inicial, reset, confessor, helper, baus, maquina, joias, pocao, mercado]
+partes = [odin, experiencia, inicial, reset, confessor, helper, baus, maquina, joias, pocao, mercado]
 falhas = 0
-with ThreadPoolExecutor(int(os.environ.get("AO_MESMO_TEMPO", 2))) as p:  # o helper usa duas contas, e o limite por IP é de três
+with ThreadPoolExecutor(int(os.environ.get("AO_MESMO_TEMPO", 2))) as p:  # algumas partes usam duas contas, e o limite por IP é de três
     for tarefa in [p.submit(f) for f in partes if not sys.argv[3:] or f.__name__ in sys.argv[3:]]:
         try:
             print("ok", tarefa.result(), flush=True)
