@@ -4,25 +4,83 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-/// <summary>Cores e fontes, iguais às do site.</summary>
+/// <summary>Cores e letra, iguais às do site.</summary>
 internal static class Tema
 {
-    public static readonly Color Fundo = Color.FromArgb(0x0d, 0x1f, 0x2b);
-    public static readonly Color Painel = Color.FromArgb(0x17, 0x32, 0x3f);
-    public static readonly Color Linha = Color.FromArgb(0x3b, 0x5d, 0x6b);
-    public static readonly Color Texto = Color.FromArgb(0xe9, 0xf0, 0xf1);
-    public static readonly Color Suave = Color.FromArgb(0xbc, 0xd0, 0xd6);
-    public static readonly Color Destaque = Color.FromArgb(0xf0, 0xb1, 0x3c);
-    public static readonly Color SobreDestaque = Color.FromArgb(0x13, 0x25, 0x2f);
-    public static readonly Color Erro = Color.FromArgb(0xff, 0x9a, 0x7d);
-    public const string Corpo = "Palatino Linotype";
+    public static readonly Color Noite = Color.FromArgb(0x07, 0x09, 0x0f);
+    public static readonly Color PainelAlto = Color.FromArgb(0x18, 0x1e, 0x2b);
+    public static readonly Color Linha = Color.FromArgb(0x26, 0x2e, 0x3e);
+    public static readonly Color Borda = Color.FromArgb(0x6b, 0x76, 0x8c);
+    public static readonly Color Osso = Color.FromArgb(0xf1, 0xed, 0xe6);
+    public static readonly Color Texto = Color.FromArgb(0xcc, 0xd2, 0xdc);
+    public static readonly Color Suave = Color.FromArgb(0x98, 0xa2, 0xb4);
+    public static readonly Color Fogo = Color.FromArgb(0xcc, 0x3a, 0x20);
+    public static readonly Color FogoEscuro = Color.FromArgb(0xb4, 0x30, 0x19);
+    public static readonly Color FogoClaro = Color.FromArgb(0xe0, 0x4a, 0x2c);
+    public static readonly Color Brasa = Color.FromArgb(0xff, 0x8a, 0x5c);
+    public static readonly Color Ouro = Color.FromArgb(0xe6, 0xbb, 0x6a);
+    public static readonly Color Raio = Color.FromArgb(0x8d, 0xb8, 0xff);
+    public static readonly Color Vivo = Color.FromArgb(0x5f, 0xd4, 0x9b);
+    public static readonly Color Erro = Color.FromArgb(0xff, 0x8d, 0x72);
+
+    private static readonly PrivateFontCollection Colecao = new();
+    private static readonly FontFamily? Familia = Carregar();
+
+    /// <summary>A letra vai dentro do programa. Se o Windows recusar, vale a do sistema.</summary>
+    public static Font Letra(float tamanho, bool forte = false)
+        => Familia is null ? new Font("Segoe UI", tamanho, forte ? FontStyle.Bold : FontStyle.Regular) : new Font(Familia, tamanho, forte ? FontStyle.Bold : FontStyle.Regular);
+
+    public static GraphicsPath Cantos(Rectangle r, int raio)
+    {
+        var p = new GraphicsPath();
+        p.AddArc(r.X, r.Y, raio * 2, raio * 2, 180, 90);
+        p.AddArc(r.Right - (raio * 2), r.Y, raio * 2, raio * 2, 270, 90);
+        p.AddArc(r.Right - (raio * 2), r.Bottom - (raio * 2), raio * 2, raio * 2, 0, 90);
+        p.AddArc(r.X, r.Bottom - (raio * 2), raio * 2, raio * 2, 90, 90);
+        p.CloseFigure();
+        return p;
+    }
+
+    private static FontFamily? Carregar()
+    {
+        try
+        {
+            foreach (var nome in new[] { "figtree-400.ttf", "figtree-700.ttf" })
+            {
+                using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(nome)!;
+                var dados = new byte[s.Length];
+                s.Read(dados, 0, dados.Length);
+
+                // Não se libera: as duas APIs leem dessa memória enquanto o programa roda. O GDI é quem escreve na tela, e só vê a letra por aqui.
+                var memoria = Marshal.AllocCoTaskMem(dados.Length);
+                Marshal.Copy(dados, 0, memoria, dados.Length);
+                uint quantas = 0;
+                Colecao.AddMemoryFont(memoria, dados.Length);
+                if (AddFontMemResourceEx(memoria, (uint)dados.Length, IntPtr.Zero, ref quantas) == IntPtr.Zero)
+                {
+                    return null;
+                }
+            }
+
+            return Colecao.Families.FirstOrDefault(f => f.IsStyleAvailable(FontStyle.Regular) && f.IsStyleAvailable(FontStyle.Bold));
+        }
+        catch (Exception e) when (e is ExternalException or ArgumentException or IOException or NullReferenceException)
+        {
+            return null;
+        }
+    }
+
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr AddFontMemResourceEx(IntPtr dados, uint tamanho, IntPtr reservado, ref uint quantas);
 }
 
 internal sealed class Barra : Control
@@ -45,30 +103,125 @@ internal sealed class Barra : Control
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        e.Graphics.Clear(Tema.Painel);
-        using var cor = new SolidBrush(Tema.Destaque);
+        e.Graphics.Clear(Tema.Linha);
+        using var cor = new SolidBrush(Tema.FogoClaro);
         var largura = _valor < 0 ? Width / 5 : (int)(Width * Math.Min(1, _valor));
         var x = _valor < 0 ? (int)(Environment.TickCount / 4 % (Width + largura)) - largura : 0;
         e.Graphics.FillRectangle(cor, x, 0, largura, Height);
     }
 }
 
+/// <summary>Botão liso do site: vermelho quando é a ação principal, escuro nos outros.</summary>
+internal sealed class Botao : Button
+{
+    private readonly bool _forte;
+    private readonly float _escala;
+    private bool _dentro;
+
+    public Botao(bool forte, float escala)
+    {
+        (_forte, _escala) = (forte, escala);
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+        BackColor = Color.Transparent;
+        Cursor = Cursors.Hand;
+        UseMnemonic = false;
+    }
+
+    protected override void OnMouseEnter(EventArgs e)
+    {
+        _dentro = true;
+        base.OnMouseEnter(e);
+    }
+
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        _dentro = false;
+        base.OnMouseLeave(e);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        InvokePaintBackground(this, e);
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        int E(int v) => (int)Math.Round(v * _escala);
+        var r = new Rectangle(E(3), E(3), Width - E(6) - 1, Height - E(6) - 1);
+        using (var forma = Tema.Cantos(r, E(4)))
+        using (var fundo = new SolidBrush(!Enabled ? Tema.PainelAlto : _forte ? (_dentro ? Tema.FogoEscuro : Tema.Fogo) : _dentro ? Tema.Linha : Tema.PainelAlto))
+        {
+            g.FillPath(fundo, forma);
+            if (!_forte && Enabled)
+            {
+                using var borda = new Pen(Tema.Borda, _escala);
+                g.DrawPath(borda, forma);
+            }
+        }
+
+        if (Focused && ShowFocusCues)
+        {
+            using var volta = Tema.Cantos(new Rectangle(E(1), E(1), Width - E(2) - 1, Height - E(2) - 1), E(5));
+            using var foco = new Pen(Tema.Raio, E(2));
+            g.DrawPath(foco, volta);
+        }
+
+        TextRenderer.DrawText(g, Text, Font, ClientRectangle, !Enabled ? Tema.Suave : _forte ? Color.White : Tema.Osso, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+    }
+}
+
+/// <summary>Caixa de marcar no mesmo desenho.</summary>
+internal sealed class Marca : CheckBox
+{
+    private readonly float _escala;
+
+    public Marca(float escala)
+    {
+        _escala = escala;
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+        BackColor = Color.Transparent;
+        Cursor = Cursors.Hand;
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        InvokePaintBackground(this, e);
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        int E(int v) => (int)Math.Round(v * _escala);
+        var caixa = new Rectangle(E(3), (Height - E(18)) / 2, E(18), E(18));
+        using (var forma = Tema.Cantos(caixa, E(3)))
+        using (var fundo = new SolidBrush(Checked ? Tema.Fogo : Tema.Noite))
+        using (var borda = new Pen(Focused && ShowFocusCues ? Tema.Raio : Checked ? Tema.Fogo : Tema.Borda, Focused && ShowFocusCues ? E(2) : _escala))
+        {
+            g.FillPath(fundo, forma);
+            g.DrawPath(borda, forma);
+        }
+
+        if (Checked)
+        {
+            using var traco = new Pen(Color.White, 2 * _escala);
+            g.DrawLines(traco, new[] { new Point(caixa.X + E(4), caixa.Y + E(9)), new Point(caixa.X + E(8), caixa.Y + E(13)), new Point(caixa.X + E(14), caixa.Y + E(5)) });
+        }
+
+        TextRenderer.DrawText(g, Text, Font, new Rectangle(E(30), 0, Width - E(30), Height), Tema.Texto, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+    }
+}
+
 /// <summary>Quadro com o que mudou em cada versão, por cima da arte. Rola com a roda do mouse, com as setas e pela barra.</summary>
 internal sealed class Quadro : Control
 {
-    private static readonly Color Ouro = Color.FromArgb(0xe8, 0xcf, 0x98), Prata = Color.FromArgb(0xc3, 0xca, 0xd3), Texto = Color.FromArgb(0xd9, 0xdd, 0xe2);
-    private static readonly Color Aco = Color.FromArgb(0x6f, 0x79, 0x86), Brasa = Color.FromArgb(0xff, 0x7a, 0x2a);
+    private static readonly System.Globalization.CultureInfo Portugues = new("pt-BR");
     private readonly float _escala;
     private readonly Font _titulo, _grupo, _corpo;
     private Novidade[] _versoes = new Novidade[0];
     private int _rolagem, _alturaTotal, _pegou = -1;
+    private bool _comTeclado = true;
 
     public Quadro(float escala)
     {
         _escala = escala;
-        _titulo = new Font(Tema.Corpo, 13, FontStyle.Bold);
-        _grupo = new Font(Tema.Corpo, 10, FontStyle.Bold);
-        _corpo = new Font(Tema.Corpo, 10);
+        _titulo = Tema.Letra(15, true);
+        _grupo = Tema.Letra(10, true);
+        _corpo = Tema.Letra(10);
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor | ControlStyles.Selectable, true);
         BackColor = Color.Transparent;
         TabStop = true;
@@ -96,29 +249,41 @@ internal sealed class Quadro : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        using (var fundo = new SolidBrush(Color.FromArgb(225, 0x0b, 0x0d, 0x11)))
+        if (Focused && _comTeclado)
         {
-            g.FillRectangle(fundo, ClientRectangle);
-        }
-
-        using (var borda = new Pen(Focused ? Ouro : Aco, E(1)))
-        {
-            g.DrawRectangle(borda, 0, 0, Width - 1, Height - 1);
+            using var foco = new Pen(Tema.Raio, E(2));
+            g.DrawRectangle(foco, E(1), E(1), Width - E(2) - 1, Height - E(2) - 1);
         }
 
         g.SetClip(new Rectangle(0, E(10), Width, Visivel));
         Desenhar(g, E(10) - _rolagem, true);
         g.ResetClip();
+        if (_rolagem < Maximo)
+        {
+            // A última linha some aos poucos: dá para ver que tem mais embaixo.
+            var fim = new Rectangle(0, E(10) + Visivel - E(48), Width - E(16), E(50));
+            using var sombra = new LinearGradientBrush(new Rectangle(fim.X, fim.Y - 1, fim.Width, fim.Height + 2), Color.FromArgb(0, Tema.Noite), Tema.Noite, 90f);
+            g.FillRectangle(sombra, fim);
+        }
+
         if (Maximo > 0)
         {
-            using var cor = new SolidBrush(Aco);
+            using var cor = new SolidBrush(Tema.Borda);
             g.FillRectangle(cor, Polegar());
         }
     }
 
     protected override void OnMouseWheel(MouseEventArgs e) => Rolar(_rolagem - Math.Sign(e.Delta) * E(48));
 
-    protected override void OnMouseEnter(EventArgs e) => Focus(); // sem foco a roda do mouse não chega aqui
+    // Sem foco a roda do mouse não chega aqui. A borda de foco é só para quem veio pelo teclado.
+    protected override void OnMouseEnter(EventArgs e)
+    {
+        if (!Focused)
+        {
+            _comTeclado = false;
+            Focus();
+        }
+    }
 
     protected override void OnMouseDown(MouseEventArgs e) => _pegou = e.X >= Width - E(18) && Maximo > 0 ? e.Y - Polegar().Y : -1;
 
@@ -134,7 +299,11 @@ internal sealed class Quadro : Control
 
     protected override void OnGotFocus(EventArgs e) => Invalidate();
 
-    protected override void OnLostFocus(EventArgs e) => Invalidate();
+    protected override void OnLostFocus(EventArgs e)
+    {
+        _comTeclado = true;
+        Invalidate();
+    }
 
     protected override bool IsInputKey(Keys k) => k is Keys.Up or Keys.Down || base.IsInputKey(k);
 
@@ -166,13 +335,13 @@ internal sealed class Quadro : Control
     private int Desenhar(Graphics g, int y, bool pintar)
     {
         const TextFormatFlags Quebra = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsClipping;
-        var largura = Width - E(36);
+        var largura = Width - E(28);
         int Linha(string texto, Font fonte, Color cor, int x)
         {
             var tamanho = TextRenderer.MeasureText(g, texto, fonte, new Size(largura - x, int.MaxValue), Quebra);
             if (pintar)
             {
-                TextRenderer.DrawText(g, texto, fonte, new Rectangle(E(14) + x, y, largura - x, tamanho.Height), cor, Quebra);
+                TextRenderer.DrawText(g, texto, fonte, new Rectangle(x, y, largura - x, tamanho.Height), cor, Quebra);
             }
 
             return tamanho.Height;
@@ -183,31 +352,31 @@ internal sealed class Quadro : Control
             var v = _versoes[i];
             if (i > 0)
             {
-                y += E(12);
+                y += E(18);
                 if (pintar)
                 {
-                    using var risco = new Pen(Color.FromArgb(0x2b, 0x30, 0x39), E(1));
-                    g.DrawLine(risco, E(14), y, E(14) + largura, y);
+                    using var risco = new Pen(Tema.Linha, E(1));
+                    g.DrawLine(risco, 0, y, largura, y);
                 }
 
-                y += E(10);
+                y += E(16);
             }
 
-            y += Linha($"Versão {v.Versao}, {v.Data:dd/MM/yyyy}", _titulo, Ouro, 0);
+            y += Linha("Versão " + v.Versao, _titulo, Tema.Osso, 0);
+            y += Linha(v.Data.ToString("d 'de' MMMM", Portugues), _corpo, Tema.Suave, 0);
             foreach (var (nome, itens) in v.Grupos)
             {
-                y += E(6);
-                y += Linha(nome, _grupo, Prata, 0);
+                y += E(10);
+                y += Linha(nome, _grupo, Tema.Osso, 0) + E(3);
                 foreach (var item in itens)
                 {
                     if (pintar)
                     {
-                        using var cor = new SolidBrush(nome == "Novo" ? Brasa : nome == "Melhorias" ? Ouro : Aco);
-                        int meio = y + E(10), r = E(4), x = E(19);
-                        g.FillPolygon(cor, new[] { new Point(x, meio - r), new Point(x + r, meio), new Point(x, meio + r), new Point(x - r, meio) });
+                        using var cor = new SolidBrush(nome == "Novo" ? Tema.Brasa : nome == "Melhorias" ? Tema.Ouro : Tema.Raio);
+                        g.FillEllipse(cor, E(1), y + E(6), E(6), E(6));
                     }
 
-                    y += Linha(item, _corpo, Texto, E(16)) + E(2);
+                    y += Linha(item, _corpo, Tema.Texto, E(16)) + E(5);
                 }
             }
         }
@@ -218,7 +387,7 @@ internal sealed class Quadro : Control
 
 internal sealed class Janela : Form
 {
-    private const int LarguraBase = 900, AlturaArte = 472, AlturaBase = 622;
+    private const int LarguraBase = 960, AlturaBase = 600;
     private readonly string _origem;
     private readonly float _escala;
     private readonly Image? _fundo;
@@ -249,28 +418,34 @@ internal sealed class Janela : Form
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Tema.Fundo;
+        BackColor = Tema.Noite;
         ForeColor = Tema.Texto;
-        Font = new Font(Tema.Corpo, 11);
+        Font = Tema.Letra(11);
         DoubleBuffered = true;
         Icon = Icon.ExtractAssociatedIcon(Programa.Eu);
         using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("fundo.jpg"))
         {
-            _fundo = s is null ? null : new Bitmap(Image.FromStream(s), new Size(E(LarguraBase), E(AlturaArte)));
+            _fundo = s is null ? null : Ajustar(Image.FromStream(s), ClientSize);
         }
 
-        _texto = Rotulo("", 24, 484, 600, 48, Font, Tema.Texto);
-        _servidor = Rotulo("", 630, 484, 246, 24, Font, Tema.Suave);
-        _servidor.TextAlign = ContentAlignment.TopRight;
-        _barra = new Barra { Bounds = R(24, 540, 852, 6), Visible = false, AccessibleName = "Progresso" };
-        _principal = Botao("Jogar", 24, 560, 200, true);
-        _reparar = Botao("Reparar", 240, 560, 130, false);
-        _pasta = Botao("Mudar a pasta", 240, 560, 160, false);
-        _atalho = new CheckBox
+        _servidor = Rotulo("", 42, 92, 380, 24, Tema.Letra(11, true), Tema.Osso);
+        _servidor.Padding = new Padding(E(14), 0, 0, 0);
+        _servidor.Paint += (_, e) =>
         {
-            Text = "Criar atalho na área de trabalho", Checked = true, Bounds = R(420, 560, 380, 46), BackColor = Color.Transparent, ForeColor = Tema.Texto,
+            if (_servidor.Text.Length > 0)
+            {
+                using var cor = new SolidBrush(_servidor.Text.Contains("manutenção") ? Tema.Erro : Tema.Vivo);
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                e.Graphics.FillEllipse(cor, 0, E(6), E(9), E(9));
+            }
         };
-        _novidades = new Quadro(_escala) { Bounds = R(24, 254, 440, 206), Visible = false };
+        _novidades = new Quadro(_escala) { Bounds = R(42, 130, 400, 316), Visible = false };
+        _barra = new Barra { Bounds = R(42, 470, 876, 4), Visible = false, AccessibleName = "Progresso" };
+        _texto = Rotulo("", 40, 492, 480, 50, Font, Tema.Texto);
+        _principal = Fazer("Jogar", 720, 496, 201, true);
+        _reparar = Fazer("Reparar", 574, 496, 140, false);
+        _pasta = Fazer("Mudar a pasta", 544, 496, 170, false);
+        _atalho = new Marca(_escala) { Text = "Criar atalho na área de trabalho", Checked = true, Bounds = R(40, 546, 380, 30), Font = Tema.Letra(10.5f) };
         Controls.AddRange(new Control[] { _servidor, _texto, _barra, _principal, _reparar, _pasta, _atalho, _novidades });
         AcceptButton = _principal;
         _principal.Click += (_, _) => _acao!();
@@ -307,9 +482,25 @@ internal sealed class Janela : Form
         };
     }
 
+    /// <summary>Barra de título escura, da cor da janela. Windows antigo ignora o pedido e mostra a dele.</summary>
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        try
+        {
+            int sim = 1, cor = Tema.Noite.R | (Tema.Noite.G << 8) | (Tema.Noite.B << 16);
+            DwmSetWindowAttribute(Handle, 20, ref sim, 4);
+            DwmSetWindowAttribute(Handle, 35, ref cor, 4);
+        }
+        catch (Exception x) when (x is DllNotFoundException or EntryPointNotFoundException)
+        {
+            // só o visual da barra
+        }
+    }
+
     protected override void OnPaintBackground(PaintEventArgs e)
     {
-        e.Graphics.Clear(Tema.Fundo);
+        e.Graphics.Clear(Tema.Noite);
         if (_fundo is not null)
         {
             e.Graphics.DrawImageUnscaled(_fundo, 0, 0);
@@ -323,16 +514,17 @@ internal sealed class Janela : Form
     private Label Rotulo(string texto, int x, int y, int l, int a, Font fonte, Color cor)
         => new() { Text = texto, Bounds = R(x, y, l, a), Font = fonte, ForeColor = cor, BackColor = Color.Transparent, UseMnemonic = false };
 
-    private Button Botao(string texto, int x, int y, int l, bool forte)
+    private Button Fazer(string texto, int x, int y, int l, bool forte)
+        => new Botao(forte, _escala) { Text = texto, Bounds = R(x, y, l, 58), Font = Tema.Letra(forte ? 15 : 11.5f, true) };
+
+    private static Image Ajustar(Image arte, Size tamanho)
     {
-        var b = new Button
-        {
-            Text = texto, Bounds = R(x, y, l, 46), FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, UseVisualStyleBackColor = false,
-            Font = new Font(Tema.Corpo, forte ? 13 : 11, FontStyle.Bold), BackColor = forte ? Tema.Destaque : Tema.Fundo, ForeColor = forte ? Tema.SobreDestaque : Tema.Texto,
-        };
-        b.FlatAppearance.BorderColor = forte ? Tema.Destaque : Tema.Linha;
-        b.FlatAppearance.BorderSize = E(2);
-        b.FlatAppearance.MouseOverBackColor = forte ? ControlPaint.Light(Tema.Destaque, .4f) : Tema.Painel;
+        var b = new Bitmap(tamanho.Width, tamanho.Height);
+        using var g = Graphics.FromImage(b);
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        g.DrawImage(arte, 0, 0, tamanho.Width, tamanho.Height);
+        arte.Dispose();
         return b;
     }
 
@@ -474,4 +666,7 @@ internal sealed class Janela : Form
         var nucleo = new Nucleo(_destino, _origem);
         _novidades.Mostrar(await Task.Run(nucleo.Novidades));
     }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr janela, int qual, ref int valor, int tamanho);
 }
