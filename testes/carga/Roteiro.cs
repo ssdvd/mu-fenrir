@@ -17,6 +17,7 @@ sealed partial class Bot
     public async Task RoteiroAsync(IPAddress ip, int porta, string[] passos)
     {
         _roteiro = true;
+        _party = passos.Any(p => p.StartsWith("convidar:")); // só assim guarda quem está na tela
         using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         await EntrarAsync(ip, porta, prazo.Token);
         if (!NoJogo)
@@ -57,6 +58,7 @@ sealed partial class Bot
                 case "sim3": await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => c.SendLeoHelperItemRequestAsync().AsTask())); break;
                 case "entrar": await c.SendEnterEmpireGuardianEventAsync(1); break;
                 case "andar": await AndarAsync(N(1)); await Pausa(1500); break;
+                case "convidar": await c.SendPartyInviteRequestAsync(_vistos[p[1]]); break;
                 case "esperar": await Pausa(1000 * N(1)); break;
                 default: throw new ArgumentException(passo);
             }
