@@ -2,9 +2,11 @@
 
 O Windows carrega o programa sem rodar nada dele, e o teste chama CMuHelper::Buff, a de verdade, 300 vezes seguidas, como o helper faz
 quando não há monstro. Só são de mentira o grupo, a lista de efeitos e o lançamento, que aqui liga o mesmo efeito que o OpenMU 0.10.1.
-O programa original roda antes, para provar que o teste enxerga o defeito.
+O programa original roda antes, para provar que o teste enxerga o defeito. Depois testa duas outras coisas, também nos dois programas:
+ExecuteSkill, a de verdade, com o mouse atrás de uma parede (buff em si mesmo não pode fazer andar), e gravar e ler a lista de outros itens.
 """
 import ctypes as c
+import struct
 import sys
 from pathlib import Path
 
@@ -114,4 +116,156 @@ assert [len(atual.rodar([s], intervalo=20)) for s in sorted(MESTRE_RF)] == [len(
 print("ok a renovação por tempo continua como era")
 assert len(atual.rodar([266, 572, 573])) == 3 and len(atual.rodar([266, 572, 573], grupo=3)) == 3
 print("ok os três buffs do Rage Fighter juntos: um lançamento de cada")
+
+
+def trocar(jogo, *trocas):
+    for endereco, volta, argumentos, funcao in trocas:
+        jogo.trocar(endereco, volta, argumentos, funcao)
+
+
+class Mira:
+    """ExecuteSkill com o personagem em (100, 100), o mouse ou o alvo marcado em (107, 100) e uma parede entre os dois."""
+
+    def __init__(self, jogo):
+        self.jogo, real, ponteiro, inteiro, byte = jogo, jogo.real, c.c_void_p, c.c_int, c.c_ubyte
+        self.gente = c.create_string_buffer(0x820 * 2)
+        self.eu = c.addressof(self.gente)
+        c.c_void_p.from_address(real(0x14AE30828)).value = c.c_void_p.from_address(real(0x14AE30820)).value = self.eu
+        for i, x in enumerate((100, 107)):
+            pessoa = self.eu + 0x820 * i
+            (c.c_float * 3).from_address(pessoa + 0x608)[:] = (x * 100 + 50, 10050, 0)
+            c.c_int.from_address(pessoa + 0x1B4).value, c.c_int.from_address(pessoa + 0x1B8).value = x, 100
+        (c.c_float * 3).from_address(real(0x142265EA8))[:] = (10750, 10050, 0)  # o chão embaixo do mouse
+        c.c_ubyte.from_address(real(0x1425A61CC)).value = 1
+        self.alvo = [c.c_int.from_address(real(0x14AD9CAE0)), c.c_int.from_address(real(0x14AD9CAE4))]
+        nada = lambda *_: 0  # noqa: E731
+        trocar(jogo, (0x140F31DF0, byte, [ponteiro, byte], lambda *_: self.classe), (0x1409881B0, byte, [ponteiro, inteiro, c.c_float], lambda *_: 1),
+               (0x140903F10, inteiro, [ponteiro, inteiro], lambda *_: 5), (0x14011D5C0, byte, [ponteiro, inteiro], nada), (0x14011D560, byte, [ponteiro, inteiro], nada),
+               (0x140544F10, ponteiro, [], lambda: 1), (0x1405452D0, ponteiro, [ponteiro], lambda _: 1), (0x1402F1160, byte, [ponteiro], nada),
+               (0x1406067E0, None, [byte], nada), (0x1409F3DF0, byte, [], nada), (0x1409F7590, byte, [inteiro] * 4, lambda x, y, tx, ty: (x, y) == (tx, ty)),
+               (0x140A61D80, byte, [inteiro] * 4 + [ponteiro, c.c_float, inteiro], lambda *_: 1), (0x1409FC7B0, None, [ponteiro] * 2, lambda *_: self.fez.append("andou")),
+               (0x1409679F0, byte, [inteiro], nada), (0x140A02920, ponteiro, [ponteiro, inteiro], nada), (0x1409896D0, byte, [ponteiro] * 2, nada),
+               (0x140989280, byte, [ponteiro] * 2, nada), (0x14098D930, None, [ponteiro, inteiro, c.c_float], nada),
+               *((x, None, [ponteiro, inteiro, c.c_float], lambda *_: self.fez.append("lançou")) for x in (0x14098DD40, 0x14098E1B0, 0x14098F2D0, 0x1409911D0, 0x140988B30)))
+        self.executar = c.CFUNCTYPE(inteiro, ponteiro, inteiro, c.c_float)(real(0x140988410))
+        self.mirar = []
+        for chamada in (0x140988720, 0x140988C52, 0x14098E323, 0x14099137C):
+            onde = real(chamada)
+            assert c.string_at(onde, 1) == b"\xe8"
+            self.mirar.append(c.CFUNCTYPE(byte, ponteiro, inteiro, c.c_float)(onde + 5 + struct.unpack("<i", c.string_at(onde + 1, 4))[0]))
+
+    def lancar(self, habilidade, classe, marcado):
+        self.classe, self.fez = classe, []
+        c.c_int.from_address(self.jogo.real(0x14211111C)).value = marcado
+        self.executar(self.eu, habilidade, 5)
+        return "andou" if "andou" in self.fez else "lançou" if "lançou" in self.fez else "nada"
+
+    def onde_mira(self, habilidade, marcado):
+        c.c_int.from_address(self.jogo.real(0x14211111C)).value = marcado
+        lugares = set()
+        for mirar in self.mirar:
+            self.alvo[0].value = self.alvo[1].value = 0
+            assert mirar(self.eu, habilidade, 5) == 1
+            lugares.add((self.alvo[0].value, self.alvo[1].value, tuple((c.c_float * 3).from_address(self.eu + 0x1FC))))
+        assert len(lugares) == 1
+        return lugares.pop()[:2]
+
+
+SEM_ALVO = {s for s, (_, quem) in BUFFS.items() if quem != NO_ALVO} | {470}
+antes_, agora = Mira(velho), Mira(atual)
+for marcado in (-1, 1):  # só o mouse no chão, e um monstro ainda marcado
+    for classe in range(1, 7):  # todas menos o Mago, que não passa por essa conta
+        for s in SEM_ALVO:
+            assert antes_.lancar(s, classe, marcado) == "andou" and agora.lancar(s, classe, marcado) == "lançou", (s, classe, marcado)
+    for s in SEM_ALVO:
+        assert antes_.onde_mira(s, marcado) == (107, 100) and agora.onde_mira(s, marcado) == (100, 100), s
+    for s in set(range(1, 650)) - SEM_ALVO:
+        assert antes_.onde_mira(s, marcado) == agora.onde_mira(s, marcado) == (107, 100), s
+    assert antes_.lancar(41, 1, marcado) == agora.lancar(41, 1, marcado) == "andou"
+print(f"ok buff em si mesmo: com parede até o mouse ou o alvo, o original anda nos {len(SEM_ALVO)}; o corrigido lança no lugar, em todas as classes")
+print("ok a mira das outras habilidades não mudou")
+
+ucrt, vcruntime = c.CDLL("ucrtbase"), c.CDLL("vcruntime140")
+ucrt.setlocale(0, b"Portuguese_Brazil.1252")
+
+
+class Lista:
+    """Serialize, Deserialize e o insert do std::set de nomes, com as funções do Windows que o programa importa ligadas à mão."""
+
+    def __init__(self, jogo):
+        base, real = jogo.real(0x140000000), jogo.real
+        pe = base + c.c_uint32.from_address(base + 0x3C).value
+        i = base + c.c_uint32.from_address(pe + 24 + 112 + 8).value
+        assert k.VirtualProtect(base + c.c_uint32.from_address(pe + 24 + 112 + 8 * 12).value, c.c_uint32.from_address(pe + 24 + 112 + 8 * 12 + 4).value, 4, c.byref(c.c_uint32()))
+        while (nome := c.c_uint32.from_address(i + 12).value):
+            dll = c.string_at(base + nome).lower()
+            if dll.startswith((b"api-ms-win-crt", b"vcruntime140.dll")):
+                de = vcruntime if dll.startswith(b"vc") else ucrt
+                nomes, casas = (base + c.c_uint32.from_address(i + x).value for x in (0, 16))
+                while (item := c.c_uint64.from_address(nomes).value):
+                    funcao = getattr(de, c.string_at(base + item + 2).decode(), None) if item < 1 << 63 else None
+                    if funcao:
+                        c.c_void_p.from_address(casas).value = c.cast(funcao, c.c_void_p).value
+                    nomes, casas = nomes + 8, casas + 8
+            i += 20
+        p = c.c_void_p
+        self.guarda = []
+        self.por = c.CFUNCTYPE(p, p, p, p)(real(0x14086B380))
+        self.ler = c.CFUNCTYPE(None, p, p)(real(0x14086B6C0))
+        self.gravar = c.CFUNCTYPE(None, p, p)(real(0x14086BC40))
+
+    def config(self):
+        x, no = c.create_string_buffer(0x100), c.create_string_buffer(0x40)
+        self.guarda += [x, no]
+        a = c.addressof(no)
+        (c.c_uint64 * 3).from_address(a)[:] = (a, a, a)
+        no[0x18], no[0x19] = b"\1", b"\1"
+        c.c_uint64.from_address(c.addressof(x) + 0x78).value = a
+        return c.addressof(x)
+
+    def nomes(self, config):
+        achados = []
+
+        def andar(no):
+            if not c.c_ubyte.from_address(no + 0x19).value:
+                esquerda, _, direita = (c.c_uint64 * 3).from_address(no)
+                andar(esquerda)
+                texto = c.c_uint64.from_address(no + 0x20).value if c.c_uint64.from_address(no + 0x38).value > 7 else no + 0x20
+                achados.append(c.wstring_at(texto, c.c_uint64.from_address(no + 0x30).value))
+                andar(direita)
+        andar(c.c_uint64.from_address(c.c_uint64.from_address(config + 0x78).value + 8).value)
+        return achados
+
+    def salvar(self, nomes):
+        """O que o painel mostra depois de salvar: o servidor devolve os bytes como chegaram."""
+        config = self.config()
+        for nome in nomes:
+            texto, buffer = c.create_string_buffer(32), c.create_unicode_buffer(nome)
+            if len(nome) > 7:
+                c.c_uint64.from_address(c.addressof(texto)).value = c.addressof(buffer)
+            else:
+                c.memmove(texto, buffer, 2 * len(nome))
+            (c.c_uint64 * 2).from_address(c.addressof(texto) + 16)[:] = (len(nome), max(7, len(nome)))
+            self.guarda += [texto, buffer]
+            self.por(config + 0x78, c.addressof(c.create_string_buffer(32)), c.addressof(texto))
+        assert self.nomes(config) == sorted(nomes)
+        pacote, volta = c.create_string_buffer(256), self.config()
+        self.gravar(config, pacote)
+        self.ler(pacote, volta)
+        return self.nomes(volta), pacote.raw
+
+
+lv, la = Lista(velho), Lista(atual)
+for nome in ("Ale", "Loch's Feather", "Poção", "Jewel of Guard", "Box of Kundun+1", "Jewel of Harmony", "Joia da Criação", "Scroll of Fire Scream"):
+    depois = la.salvar([nome])[0]
+    assert depois == [nome[:15]] and depois[0] in nome, (nome, depois)
+    assert lv.salvar([nome])[0] == ([nome] if len(nome) < 15 else []), nome
+print("ok lista de itens: o original perde todo nome com 15 letras ou mais ao salvar; o corrigido guarda, com acento também")
+muitos = [f"Item comprido {x} que passa" for x in "ABCDEFGHIJKL"]
+nomes, bruto = la.salvar(muitos)
+assert nomes == [x[:15] for x in muitos] and bruto[245:] == bytes(11)
+assert la.salvar(["\u4e2d"])[0] == [], "letra que não cabe em um byte continua de fora"
+curtos = ["Ale", "Bless", "Poção de Vida"]
+assert la.salvar(curtos) == lv.salvar(curtos)
+print("ok lista cheia: 12 nomes compridos não se misturam nem passam do espaço deles, e listas curtas saem iguais às de antes")
 print("TUDO OK")

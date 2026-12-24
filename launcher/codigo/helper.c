@@ -36,3 +36,30 @@ int buff(u8 *helper, u8 *alvo, int habilidade) {
     }
     return BuffTarget(helper, alvo, habilidade);
 }
+
+/* Buff em quem lança: no lugar de CheckTarget em ExecuteSkill e nos ataques de cada classe. O jogo mirava no alvo marcado ou no chão
+   embaixo do mouse, mesmo para um buff que não tem alvo. Com parede no caminho, o personagem andava até lá antes de lançar; longe demais,
+   elfa e invocadora nem lançavam. Aqui a mira desses buffs é sempre o próprio personagem. */
+typedef unsigned u32;
+
+extern u8 CheckTarget(u8 *, int, float);
+extern void SetTargetTile(const u8 *);
+
+u8 mirar(u8 *quem, int habilidade, float distancia) {
+    switch (habilidade) {
+    case 48: case 356: case 360:           /* Swell Life */
+    case 64: case 511: case 515: case 517: /* Increase Critical Damage */
+    case 77: case 441:                     /* Infinity Arrow */
+    case 217:                              /* Damage Reflection */
+    case 218: case 469: case 470:          /* Berserker */
+    case 233: case 380: case 383:          /* Expansion of Wizardry */
+    case 266:                              /* Ignore Defense */
+    case 267: case 573:                    /* Increase Health */
+    case 268: case 569: case 572:          /* Increase Block */
+        for (int i = 0; i < 12; i += 4)    /* TargetPosition = Object.Position */
+            *(volatile u32 *)(quem + 0x1fc + i) = *(u32 *)(quem + 0x608 + i);
+        SetTargetTile(quem);
+        return 1;
+    }
+    return CheckTarget(quem, habilidade, distancia);
+}
