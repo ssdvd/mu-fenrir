@@ -16,7 +16,7 @@ from uuid import UUID, uuid4
 import httpx
 import psycopg
 import segno
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -508,6 +508,22 @@ def primeiro_pagamento(pedido: dict) -> dict:
     return next(iter((pedido.get("transactions") or {}).get("payments") or []), {})
 
 
+def conta_de_teste() -> bool:
+    """As contas de teste do Mercado Livre e do Mercado Pago trazem a marca test_user. Sem resposta, valem só os sinais do pedido."""
+    try:
+        return "test_user" in ((mercado_pago("GET", "/users/me") or {}).get("tags") or [])
+    except HTTPException:
+        return False
+
+
+def de_teste(pedido: dict) -> bool:
+    """O token de teste também começa com APP_USR e a consulta ao pedido não traz live_mode. O que denuncia o teste é o endereço do Pix, no
+    sandbox, o nome de quem recebe e a marca da conta. Basta um deles para não valer."""
+    meio = primeiro_pagamento(pedido).get("payment_method") or {}
+    return ("/sandbox/" in str(meio.get("ticket_url")) or quem_recebe(str(meio.get("qr_code") or "")).upper().startswith("TESTUSER")
+            or guardado("mp-conta", 3600, conta_de_teste))
+
+
 def criar_pedido(numero: int, reais: int, email: str) -> tuple[str, str]:
     """Cria o pedido e devolve (id, Pix copia e cola). Vence em 1 hora."""
     valor = f"{reais}.00"
@@ -518,6 +534,9 @@ def criar_pedido(numero: int, reais: int, email: str) -> tuple[str, str]:
     for _ in range(4):  # às vezes o Pix fica pronto um pouco depois do pedido
         codigo = (primeiro_pagamento(pedido).get("payment_method") or {}).get("qr_code")
         if pedido.get("id") and codigo:
+            if de_teste(pedido):
+                print("mercado pago: SITE_MP_TOKEN é de teste. Troque pelo Access Token de produção.", flush=True)
+                raise HTTPException(503, "A doação ainda não está aberta. Volte em breve.")
             return pedido["id"], codigo
         if not pedido.get("id") or pedido.get("status") not in ("created", "processing", "action_required"):
             break
@@ -556,6 +575,9 @@ def conferir_pedido(codigo: str) -> None:
         return
     pago = None
     if evento == "pago":
+        if de_teste(pedido):
+            print("mercado pago: pagamento de teste, sem Fenrir Coins para a doação", referencia[1], flush=True)
+            return
         try:
             pago = int(Decimal(str(pedido.get("total_paid_amount") or primeiro_pagamento(pedido).get("paid_amount"))) * 100)
         except (InvalidOperation, ValueError, OverflowError):
@@ -645,7 +667,7 @@ def doacao_situacao(numero: int, request: Request):
 
 
 @app.post(AVISO_MP)
-def aviso_mercado_pago(request: Request):
+def aviso_mercado_pago(request: Request, aviso: object = Body(None)):
     """O aviso só diz qual pedido olhar. Erro faz o Mercado Pago mandar de novo mais tarde."""
     if not mp_ligado():
         raise HTTPException(404, "Página não encontrada.")
@@ -656,7 +678,9 @@ def aviso_mercado_pago(request: Request):
     esperado = hmac.new(MP_SEGREDO.encode(), manifesto.encode(), hashlib.sha256).hexdigest()
     if not codigo or not partes.get("ts") or not hmac.compare_digest(esperado.encode(), partes.get("v1", "").encode()):
         raise HTTPException(401, "Assinatura inválida.")
-    if request.query_params.get("type", "order") == "order" and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", codigo):
+    if isinstance(aviso, dict) and aviso.get("live_mode") is False:
+        print("mercado pago: aviso de teste ignorado", flush=True)
+    elif request.query_params.get("type", "order") == "order" and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", codigo):
         conferir_pedido(codigo)
     return {"ok": True}
 
