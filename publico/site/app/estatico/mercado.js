@@ -2,7 +2,7 @@
 // O preço e o saldo que valem são os do banco de dados; aqui é só tela.
 (() => {
   const MOEDAS = [["bencao", "Joia da Bênção", "Joias da Bênção"], ["alma", "Joia da Alma", "Joias da Alma"], ["coins", "Fenrir Coin", "Fenrir Coins"]];
-  const TIPOS = { deposito: "Depósito", saque: "Saque para o jogo", compra: "Compra", venda: "Venda", premio: "Prêmio da equipe", doacao: "Doação", troca: "Convertidas na loja do jogo" };
+  const TIPOS = { deposito: "Depósito", saque: "Saque para o jogo", compra: "Compra", venda: "Venda", premio: "Prêmio da equipe", doacao: "Doação", troca: "Loja do jogo" };
   const aviso = $("#mercado-aviso"), janela = $("#janela"), formJanela = $("#janela-form"), filtros = $("#filtros");
   let nomes = {}; // nome de cada item em português, como no jogo, por grupo-número
   let aba = "vitrine", vitrine = [], conta = null, confirmar = null, carga = Promise.resolve();
@@ -185,7 +185,7 @@
     if (!conta) { location.hash = "#conta"; return; }
     const falta = MOEDAS.filter(([m]) => v[m] > conta.carteira[m]);
     if (falta.length) {
-      avisar("Seu saldo não chega para este item. " + (falta.some(([m]) => m !== "coins") ? "Deposite joias na aba Banco." : "Fenrir Coins são ganhas nos eventos da equipe."));
+      avisar("Seu saldo não chega para este item. " + (falta.some(([m]) => m !== "coins") ? "Deposite joias na aba Banco." : "Consiga Fenrir Coins na página Doar ou nos eventos da equipe."));
       return;
     }
     abrirJanela({

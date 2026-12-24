@@ -10,7 +10,7 @@
    "Ligue o *MU Helper* com a tecla *Home*, e o personagem caça sozinho. Com a tecla *Z* você escolhe as habilidades e o que ele pega.",
    "Guarde as joias. Elas melhoram o seu equipamento e servem de moeda no mercado.",
    "No nível *150*, faça a missão da segunda classe com a Sevina, em Devias.",
-   "No nível *400*, faça a terceira classe e o primeiro reset."]],
+   "Todo personagem já começa com *5 resets* e *2.500 pontos* para distribuir. No nível *400*, faça a terceira classe e o próximo reset."]],
   ["h", "Aonde ir em cada nível"],
   ["tabela", ["Seu nível", "Mapa", "Monstros"], [
    ["1 a 20", "Lorencia, Noria ou Elvenland", "Nível 2 ao 24"],
@@ -32,11 +32,13 @@
  {"nome": "Comandos", "item": "14-101", "blocos": [
   ["titulo", "Comandos", "Escreva no chat (Enter) ou escolha na lista da tecla J."],
   ["h", "Personagem"],
-  ["tabela", ["", ""], [["*/add str 100*", "Coloca 100 pontos em Força. Os outros são agi, vit, ene e cmd."], ["*/reset*", "Faz o reset, sem perguntar. Com o Leo, em Lorencia, há confirmação."], ["*/resetinfo*", "Mostra o custo e os pontos do próximo reset."], ["*/resetstats*", "Devolve os pontos para distribuir de novo. Custa 1 milhão de Zen."], ["*/pkclear*", "Limpa o PK. Custa 10 milhões de Zen por morte."], ["*/offlevel*", "Segue caçando com o jogo fechado. Ligue antes o MU Helper."], ["*/bau 2*", "Troca de baú. O número vai de 1 a 10."], ["*/saldo*", "Soma as joias e as caixas do inventário e de todos os baús."]], 2],
+  ["tabela", ["", ""], [["*/add str 100*", "Coloca 100 pontos em Força. Os outros são agi, vit, ene e cmd."], ["*/vip*", "Mostra até quando vai o seu VIP e quanto resta de MU Helper hoje."], ["*/resetinfo*", "Mostra o custo e os pontos do próximo reset."], ["*/offlevel*", "Segue caçando com o jogo fechado, dentro das suas horas de MU Helper. Ligue ele antes."], ["*/bau 2*", "Troca de baú. O número vai de 1 a 10."], ["*/saldo*", "Soma as joias e as caixas do inventário e de todos os baús."]], 2],
   ["h", "Viagem"],
   ["tabela", ["", ""], [["*/move Lorencia*", "Leva você ao mapa, com o mesmo nível e custo da tecla M."]], 2],
+  ["h", "Só para VIP"],
+  ["tabela", ["", ""], [["*/reset*", "Faz o reset onde você estiver, sem perguntar."], ["*/resetstats*", "Devolve os pontos para distribuir de novo. Custa 1 milhão de Zen."], ["*/pkclear*", "Limpa o PK, de graça."], ["*/post Olá!*", "Fala com todos os jogadores do servidor."], ["*/world Olá!*", "Fala com quem está no Odin e no Thor."]], 2],
   ["h", "Conversa"],
-  ["tabela", ["", ""], [["*/post Olá!*", "Fala com todos os jogadores do servidor."], ["*/world Olá!*", "Fala com quem está no Odin e no Thor."], ["*/language pt*", "Muda o idioma das mensagens até você sair."]], 2],
+  ["tabela", ["", ""], [["*/language pt*", "Muda o idioma das mensagens até você sair."]], 2],
   ["h", "Guilda"],
   ["tabela", ["", ""], [["*/war Nome*", "Declara guerra a outra guilda."], ["*/battlesoccer Nome*", "Chama outra guilda para uma partida de futebol."]], 2]]}
 ]},
@@ -139,15 +141,16 @@
  {"nome": "Reset e pontos", "item": "13-14", "blocos": [
   ["titulo", "Reset e pontos", "Volte ao nível 10 mais forte do que antes, até 500 vezes."],
   ["passos", [
-   "Chegue ao nível *400*.",
+   "Chegue ao nível *400*, ou *380* com VIP.",
    "Junte o Zen: *1 milhão* vezes o número do reset. O décimo, por exemplo, custa 10 milhões.",
-   "Fale com o Leo, em Lorencia (130, 126), e confirme. O comando /reset faz o mesmo em qualquer lugar, sem perguntar.",
+   "Fale com o Leo, em Lorencia, Devias, Noria ou Elvenland, e confirme. O VIP também usa */reset*, em qualquer lugar.",
    "Você volta ao nível 10, com os atributos do começo e *todos os pontos dos resets* para distribuir de novo."]],
   ["h", "Pontos que cada reset soma"],
   ["tabela", ["Reset", ">Pontos por reset", ">Total no fim da faixa"], [["1 a 100", "200", "20.000"], ["101 a 200", "250", "45.000"], ["201 a 300", "300", "75.000"], ["301 a 400", "400", "115.000"], ["401 a 500", "470", "162.000"]]],
   ["h", "Bom saber"],
+  ["p", "Todo personagem começa com *5 resets* e mais *1.500 pontos*, que voltam a cada reset. Com VIP, cada reset rende *10% a mais*, para sempre."],
   ["p", "Cada atributo vai até *32.767*. A classe, os itens e as habilidades continuam com você."],
-  ["p", "Colocou pontos no lugar errado? O /resetstats devolve todos por 1 milhão de Zen. As frutas somam mais um pouco: veja em Combinações."],
+  ["p", "Colocou pontos no lugar errado? As frutas de reset, na loja do jogo, devolvem até 200 por vez. O VIP devolve todos com o */resetstats*, por 1 milhão de Zen."],
   ["aviso", "14-53", "O /resetinfo mostra quanto custa e quanto rende o seu próximo reset."]]}
 ]},
 {"grupo": "Mundo", "categorias": [
@@ -253,7 +256,7 @@
    ["aviso", "14-19", "Os horários de hoje estão na *tecla H*."]]}
  ]},
  {"nome": "NPCs e lojas", "item": "14-3", "abas": [
-  {"nome": "Lorencia", "blocos": [["titulo", "NPCs de Lorencia", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Leo", "130, 126", "Reset"], ["Amy", "127, 86", "Poções, flechas e Armadura do Guarda"], ["Hanzo", "116, 141", "Armas, escudos e conserto"], ["Alex", "62, 130", "Armas pesadas e lanças"], ["Pasi", "118, 113", "Pergaminhos, cajados e sets de Mago"], ["Harold e Martin", "variam", "Sets de Cavaleiro. Os dois andam pelo mapa"], ["Lumen", "123, 135", "Itens para fazer ingressos de evento"], ["Baz", "146, 110", "Baú"], ["Treinador de Mascotes", "122, 110", "Conserta, revive e faz os pets do Lorde"], ["Arqueiro Dourado", "175, 120", "Troca de Renas"], ["Marlon", "136, 88", "Missões do nível 220. Muda de cidade"], ["Gens Duprian", "141, 143", "Entrada no Gens Duprian"]]]]},
+  {"nome": "Lorencia", "blocos": [["titulo", "NPCs de Lorencia", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Leo", "130, 126", "Reset"], ["Confessor", "133, 126", "Limpa o PK por Zen"], ["Amy", "127, 86", "Poções, flechas e Armadura do Guarda"], ["Hanzo", "116, 141", "Armas, escudos e conserto"], ["Alex", "62, 130", "Armas pesadas e lanças"], ["Pasi", "118, 113", "Pergaminhos, cajados e sets de Mago"], ["Harold e Martin", "variam", "Sets de Cavaleiro. Os dois andam pelo mapa"], ["Lumen", "123, 135", "Itens para fazer ingressos de evento"], ["Baz", "146, 110", "Baú"], ["Treinador de Mascotes", "122, 110", "Conserta, revive e faz os pets do Lorde"], ["Arqueiro Dourado", "175, 120", "Troca de Renas"], ["Marlon", "136, 88", "Missões do nível 220. Muda de cidade"], ["Gens Duprian", "141, 143", "Entrada no Gens Duprian"]]]]},
   {"nome": "Devias", "blocos": [["titulo", "NPCs de Devias", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Sevina", "183, 32", "Segunda classe"], ["Devin", "181, 35", "Terceira classe"], ["Mensageiro do Arcanjo", "217, 20", "Entrada do Blood Castle"], ["Lugard", "233, 66", "Entrada do Doppelganger"], ["Jerinteu", "229, 221", "Entrada do Imperial Guardian"], ["Izabel", "225, 41", "Poções e equipamento de Mago"], ["Zienna", "186, 47", "Armas fortes e set do Dragão"], ["Caren", "226, 25", "Itens para fazer ingressos de evento"], ["Lahap", "193, 13", "Junta e separa pacotes de joias"], ["Mestre da Guilda", "215, 45", "Criação de guilda"], ["Baz", "218, 63", "Baú"], ["Marlon", "197, 48", "Missões do nível 220. Muda de cidade"]]]]},
   {"nome": "Noria", "blocos": [["titulo", "NPCs de Noria", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Goblin do Caos", "180, 103", "Combinações"], ["Charon", "171, 105", "Entrada da Devil Square"], ["Amy", "169, 109", "Poções, flechas e Armadura do Guarda"], ["Lala", "173, 125", "Poções e orbes de Elfa"], ["Eo", "195, 124", "Arcos, bestas e sets de Elfa"], ["Baz", "172, 96", "Baú"], ["Gens Vanert", "187, 125", "Entrada no Gens Vanert"], ["Marlon", "169, 88", "Missões do nível 220. Muda de cidade"]]]]},
   {"nome": "Elvenland", "blocos": [["titulo", "NPCs de Elvenland", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Silvia", "44, 229", "Poções e flechas"], ["Rhea", "29, 237", "Bastões e sets de Invocadora"], ["Marce", "37, 218", "Pergaminhos de Invocadora"], ["Lugard", "49, 216", "Entrada do Doppelganger"], ["Lahap", "37, 242", "Junta e separa pacotes de joias"], ["Baz", "51, 229", "Baú"], ["Mestre das Sementes", "45, 243", "Sementes dos itens com encaixe"], ["Pesquisador de Sementes", "49, 243", "Coloca e tira esferas de encaixe"]]]]},
@@ -267,7 +270,7 @@
   ["p", "Crie a sua com o Mestre da Guilda, em Devias (215, 45). Para entrar em uma, use a tecla *D* no mestre dela. A guilda conversa com *@* antes do texto e pode declarar guerra com */war*."],
   ["h", "PvP e PK"],
   ["p", "Odin e Thor permitem PvP. Segure *Ctrl* e clique para atacar outro jogador. Quem mata sem ser atacado vira *PK* e não entra na Devil Square, no Blood Castle e no Chaos Castle."],
-  ["p", "O PK passa com o tempo. O comando */pkclear* limpa na hora, por 10 milhões de Zen por morte. Defender-se, guerra de guildas e matar um PK não contam."],
+  ["p", "O PK passa com o tempo. O *Confessor*, nas quatro cidades, limpa na hora por 10 milhões de Zen por morte. O VIP limpa de graça com */pkclear*. Defender-se, guerra de guildas e matar um PK não contam."],
   ["h", "Gens"],
   ["p", "No nível 50, escolha um lado: *Duprian*, em Lorencia, ou *Vanert*, em Noria. Em Vulcanus, os dois lados se enfrentam sem virar PK, e cada vitória rende contribuição. A tecla *B* mostra a sua posição."],
   ["aviso", "6-0", "Nunca passe a sua senha. A equipe não pede."]]}
@@ -304,8 +307,8 @@
   {"nome": "Itens +10 a +15", "blocos": [
    ["titulo", "Itens +10 a +15", "Com o Goblin do Caos, em Noria (180, 103)."],
    ["passos", ["Leve o item até *+9* com Joias da Bênção e da Alma.", "Fale com o Goblin do Caos e ponha o item e as joias da tabela na máquina.", "Confira a chance na tela e combine. Cada vez sobe um nível."]],
-   ["tabela", ["Até", ">Caos", ">Bênção", ">Alma", "Zen", ">Chance", ">Sorte", ">Exc."], [["+10", "1", "1", "1", "2 milhões", "60%", "*85%*", "50%"], ["+11", "1", "2", "2", "4 milhões", "60%", "*85%*", "50%"], ["+12", "1", "3", "3", "6 milhões", "55%", "*80%*", "45%"], ["+13", "1", "4", "4", "8 milhões", "55%", "*80%*", "45%"], ["+14", "1", "5", "5", "10 milhões", "50%", "*75%*", "40%"], ["+15", "1", "6", "6", "12 milhões", "50%", "*75%*", "40%"]]],
-   ["p", "*Sorte* e *Exc.* são a chance se o item tiver sorte ou for excelente. Caos, Bênção e Alma são as joias."],
+   ["tabela", ["Até", ">Caos", ">Bênção", ">Alma", "Zen", ">Chance", ">Sorte", ">Exc."], [["+10", "1", "1", "1", "2 milhões", "50%", "*75%*", "40%"], ["+11", "1", "2", "2", "4 milhões", "50%", "*75%*", "40%"], ["+12", "1", "3", "3", "6 milhões", "45%", "*70%*", "35%"], ["+13", "1", "4", "4", "8 milhões", "45%", "*70%*", "35%"], ["+14", "1", "5", "5", "10 milhões", "40%", "*65%*", "30%"], ["+15", "1", "6", "6", "12 milhões", "40%", "*65%*", "30%"]]],
+   ["p", "*Sorte* e *Exc.* são a chance se o item tiver sorte ou for excelente. Com VIP, some *15* a qualquer chance da máquina. Caos, Bênção e Alma são as joias."],
    ["aviso", "14-17", "Se falhar, você *perde o item* e as joias."]]},
   {"nome": "Armas do Caos", "blocos": [
    ["titulo", "Armas do Caos", "O primeiro passo para as asas. Com o Goblin do Caos."],
@@ -326,14 +329,14 @@
    ["itens", ["12-3", "12-4", "12-5", "12-6", "12-42"], "Asas dos Espíritos, da Alma, do Dragão, da Escuridão e do Desespero"],
    ["h", "O que precisa"],
    ["tabela", ["", "Item", "Quanto"], [["<i 12-2>", "Asa de nível 1, de qualquer tipo", "1"], ["<i 13-14>", "Pena de Loch", "1"], ["<i 12-15>", "Joia do Caos", "1"], ["<i 8-1>", "Itens excelentes +4 para cima", "se quiser mais chance"]]],
-   ["p", "Custa *5 milhões de Zen*. A chance vai até *90%* e cresce com o valor da asa e dos excelentes. A asa pode nascer com sorte (20%) ou excelente (20%)."],
+   ["p", "Custa *5 milhões de Zen*. A chance vai até *80%* (95% com VIP) e cresce com o valor da asa e dos excelentes. A asa pode nascer com sorte (20%) ou excelente (20%)."],
    ["aviso", "14-17", "Se falhar, você *perde tudo*, inclusive a asa."]]},
   {"nome": "Capas", "blocos": [
    ["titulo", "Capas", "As asas do Lorde das Trevas e do Lutador da Fúria."],
    ["itens", ["13-30", "12-49"], "Capa do Lorde e Capa do Lutador. Vem uma das duas, por sorteio."],
    ["h", "O que precisa"],
    ["tabela", ["", "Item", "Quanto"], [["<i 12-2>", "Asa de nível 1, de qualquer tipo", "1"], ["<i 13-14>", "Brasão do Monarca", "1"], ["<i 12-15>", "Joia do Caos", "1"], ["<i 8-1>", "Itens excelentes +4 para cima", "se quiser mais chance"]]],
-   ["p", "Custa *5 milhões de Zen*. A chance vai até *90%*. O Brasão do Monarca cai em Icarus, de monstros do nível 82 para cima, 1 em cada 1.000 mortes."],
+   ["p", "Custa *5 milhões de Zen*. A chance vai até *80%*, ou 95% com VIP. O Brasão do Monarca cai em Icarus, de monstros do nível 82 para cima, 1 em cada 1.000 mortes."],
    ["aviso", "14-17", "Se falhar, você *perde tudo*, inclusive a asa."]]},
   {"nome": "Ingressos", "blocos": [
    ["titulo", "Ingressos de evento", "Os dois itens precisam ser do mesmo nível, mais 1 Joia do Caos."],
@@ -348,20 +351,20 @@
    ["itens", ["13-15"]],
    ["h", "O que precisa"],
    ["tabela", ["", "Item", "Quanto"], [["<i 12-15>", "Joia do Caos", "1"], ["<i 14-22>", "Joia da Criação", "1"]]],
-   ["p", "Custa *3 milhões de Zen*, com *90%* de chance. A máquina faz a fruta de *Energia*."],
+   ["p", "Custa *3 milhões de Zen*, com *80%* de chance, ou 95% com VIP. A máquina faz a fruta de *Energia*."],
    ["p", "Para usar, tire todo o equipamento e clique na fruta com o botão direito. Ela soma de 1 a 3 pontos. As dez primeiras sempre dão certo; depois a chance cai aos poucos, até 50%."]]},
   {"nome": "Dinorant", "blocos": [
    ["titulo", "Dinorant", "Montaria que voa, para entrar em Icarus sem asas."],
    ["itens", ["13-3"], "Aumenta o dano em 15% e reduz em 10% o que você recebe. Nível 110."],
    ["h", "O que precisa"],
    ["tabela", ["", "Item", "Quanto"], [["<i 13-2>", "Chifre de Uniria, com a vida cheia", "10"], ["<i 12-15>", "Joia do Caos", "1"]]],
-   ["p", "Custa *500 mil Zen*, com *70%* de chance. Em 3 de cada 10 vezes ele vem com uma opção a mais."],
+   ["p", "Custa *500 mil Zen*, com *60%* de chance, ou 75% com VIP. Em 3 de cada 10 vezes ele vem com uma opção a mais."],
    ["aviso", "14-17", "Se falhar, você perde os chifres e a joia."]]},
   {"nome": "Pets do Lorde", "blocos": [
    ["titulo", "Pets do Lorde", "Com o Treinador de Mascotes, em Lorencia (122, 110) ou Crywolf."],
    ["itens", ["13-4", "13-5"], "Cavalo Negro e Corvo Negro. Os dois ganham níveis com você."],
    ["h", "O que precisa"],
-   ["tabela", ["Pet", ">Bênção", ">Alma", ">Caos", ">Criação", "Zen", ">Chance"], [["Cavalo Negro", "5", "5", "1", "1", "5 milhões", "60%"], ["Corvo Negro", "2", "2", "1", "1", "1 milhão", "60%"]]],
+   ["tabela", ["Pet", ">Bênção", ">Alma", ">Caos", ">Criação", "Zen", ">Chance"], [["Cavalo Negro", "5", "5", "1", "1", "5 milhões", "50%"], ["Corvo Negro", "2", "2", "1", "1", "1 milhão", "50%"]]],
    ["h", "E o espírito de cada um"],
    ["tabela", ["", "Espírito", "Cai de monstros"], [["<i 13-31>", "do Cavalo Negro", "do nível 102 para cima"], ["<i 13-31>", "do Corvo Negro", "do nível 96 para cima"]]],
    ["aviso", "14-17", "O espírito cai em 1 de cada 1.000 mortes. Se falhar, você perde tudo."]]},
@@ -388,15 +391,15 @@
    ["titulo", "Asas nível 3", "Chegam em uma fase futura do servidor."],
    ["h", "Primeiro, a Pena do Condor"],
    ["tabela", ["", "Item", "Quanto"], [["<i 12-5>", "Asa de nível 2, +9 para cima, com adicional", "1"], ["<i 8-1>", "Item ancient +7 para cima, com adicional", "1 ou mais"], ["<i 12-31>", "Pacote de 10 Joias da Alma", "1"], ["<i 14-22>", "Joia da Criação e Joia do Caos", "1 de cada"]], 1.6],
-   ["p", "A chance vai até *60%*, conforme o valor dos ancients."],
+   ["p", "A chance vai até *50%*, ou 65% com VIP, conforme o valor dos ancients."],
    ["h", "Depois, a asa"],
    ["tabela", ["", "Item", "Quanto"], [["<i 13-53>", "Pena do Condor e Chama do Condor", "1 de cada"], ["<i 8-1>", "Excelente +9 para cima, com adicional", "1 ou mais"], ["<i 12-30>", "Pacotes de 10 Bênçãos e de 10 Almas", "1 de cada"], ["<i 14-22>", "Joia da Criação e Joia do Caos", "1 de cada"]], 1.6],
-   ["p", "A chance vai até *40%*. A asa é sorteada entre as sete classes."],
+   ["p", "A chance vai até *30%*, ou 45% com VIP. A asa é sorteada entre as sete classes."],
    ["aviso", "14-17", "Os dois passos custam 200 mil Zen por ponto de chance."]]},
   {"nome": "Fenrir", "blocos": [
    ["titulo", "Fenrir", "O lobo que dá nome ao servidor. Chega em uma fase futura."],
    ["itens", ["13-32", "13-33", "13-34", "13-35", "13-36", "13-37"], "As peças caem em Crywolf"],
-   ["tabela", ["Etapa", "O que precisa", "Zen", ">Chance"], [["Fragmento de Chifre", "20 Estilhaços de Armadura, 20 Bênçãos do Guardião e 1 Joia do Caos", "nada", "70%"], ["Chifre Quebrado", "5 Fragmentos, 10 Garras de Besta e 1 Joia do Caos", "nada", "50%"], ["Chifre de Fenrir", "1 Chifre Quebrado, 3 Joias da Vida e 1 Joia do Caos", "10 milhões", "30%"]]],
+   ["tabela", ["Etapa", "O que precisa", "Zen", ">Chance"], [["Fragmento de Chifre", "20 Estilhaços de Armadura, 20 Bênçãos do Guardião e 1 Joia do Caos", "nada", "60%"], ["Chifre Quebrado", "5 Fragmentos, 10 Garras de Besta e 1 Joia do Caos", "nada", "40%"], ["Chifre de Fenrir", "1 Chifre Quebrado, 3 Joias da Vida e 1 Joia do Caos", "10 milhões", "20%"]]],
    ["h", "Fenrir preto ou azul"],
    ["p", "Com o chifre, 5 Joias da Vida, 1 Joia do Caos e itens +4 com adicional: *armas* fazem o preto, de ataque, e *armaduras* fazem o azul, de defesa. A chance vai até 79%, por 10 milhões de Zen."],
    ["aviso", "13-37", "Pede nível 300 para montar."]]}
@@ -454,13 +457,19 @@
    ["titulo", "Loja do jogo", "Abre com a tecla X. Cada item explica o que faz."],
    ["p", "Tem selos de experiência, pergaminhos, mascotes, poções e mais espaço no inventário e nos baús."],
    ["h", "As moedas"],
-   ["tabela", ["Moeda", "Como conseguir"], [["Pontos Goblin", "Jogando: 100 a cada hora online"], ["W Coin (C)", "Trocando Fenrir Coins na loja, ou de outro jogador. Compra, presenteia e pode ser enviada"], ["W Coin (P)", "Trocando Fenrir Coins na loja. Só compra para a sua conta"], ["Fenrir Coins", "Doação por Pix, na página Doar do site: entram sozinhas depois do pagamento. Ou vendendo no mercado"]]],
+   ["tabela", ["Moeda", "Como conseguir"], [["Fenrir Coins", "Doação por Pix, na página Doar do site: entram sozinhas depois do pagamento. Ou vendendo no mercado, em eventos da equipe e de presente de outro jogador"], ["Pontos Goblin", "Jogando: 100 a cada hora online. Ou trocando Fenrir Coins: cada uma vale 5"]]],
    ["aviso", "14-53", "O que você compra vai para o Baú da loja. Clique no item e em Usar."]]},
+  {"nome": "VIP", "blocos": [
+   ["titulo", "VIP", "30 dias por 500 Fenrir Coins, na loja (tecla X). Vale para a conta toda."],
+   ["tabela", ["", "Normal", "VIP"], [["Reset", "Nível 400, com o Leo", "Nível 380, com o Leo ou */reset*"], ["Pontos por reset", "Os da tabela", "10% a mais, para sempre"], ["MU Helper e /offlevel, juntos", "8 horas por dia", "*16 horas por dia*"], ["Baús", "2, mais os que comprar", "3 a mais"], ["Máquina do caos", "A chance da tabela", "15 pontos a mais"], ["Limpar o PK", "Confessor, com Zen", "*/pkclear*, de graça"], ["Redistribuir pontos", "Frutas da loja", "*/resetstats*"], ["Falar com o servidor todo", "Não", "*/post* e */world*"]]],
+   ["p", "As horas de MU Helper são da conta e voltam à meia-noite, no horário de Brasília. O */vip* mostra quanto resta."],
+   ["p", "Comprar de novo antes de vencer soma mais 30 dias. Quando o VIP vence, os baús dele que têm alguma coisa continuam abrindo, *só para retirar*."],
+   ["aviso", "14-53", "A janela da máquina do caos mostra a chance normal. A do VIP aparece no chat."]]},
   {"nome": "Baús", "blocos": [
-   ["titulo", "Baús", "Toda conta tem 2 e pode chegar a 10. Fale com o Baz."],
+   ["titulo", "Baús", "Toda conta tem 2 e pode chegar a 10. O VIP usa 3 a mais. Fale com o Baz."],
    ["passos", ["Troque de baú pelas *abas* na janela, sem fechar, ou com o comando */bau 2*.", "O *botão da joia* mostra o saldo: soma as joias e as caixas do inventário e de todos os baús. O comando */saldo* faz o mesmo.", "Cada baú guarda o seu próprio Zen. A senha é uma só e vale para todos."]],
    ["h", "Mais espaço, na loja (tecla X)"],
-   ["tabela", ["Item", "O que faz"], [["Baú Extra", "Libera o próximo baú, até o décimo"], ["Expansão do Baú", "Dobra o próximo baú que ainda não foi expandido. Cada compra vale para um"]]],
+   ["tabela", ["Item", "O que faz"], [["Baú Extra", "Libera o próximo baú, até o décimo"], ["Expansão do Baú", "Dobra um baú, do primeiro ao último. Só para quem já tem os 10"]]],
    ["aviso", "14-18", "O mercado do site só enxerga o baú 1. Deixe nele o que quer vender."]]}
  ]}
 ]}

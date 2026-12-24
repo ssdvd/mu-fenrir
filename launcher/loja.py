@@ -150,6 +150,8 @@ def telas() -> dict[str, list[tuple[str, str]]]:
             ('data-event-click="igs_gift"', f'data-event-click="igs_zone({aba_enviar})"'),
             ('data-event-click="igs_charge"', 'data-event-click="igs_banner"'),
             ('<img id="igs_banner" data-if="banner_src != \'\'"', f'<div id="loja_explica">{explica}</div><img id="igs_banner" data-if="false"'),
+            # Eram três saldos; o do meio, a W Coin (P), saiu.
+            ('<div class="igs-wallet-row" data-for="w : wallet">', '<div class="igs-wallet-row" data-for="w, i : wallet" data-if="i != 1">'),
             ('<div id="igs_versions" data-if="script_version != \'\'">', '<div id="igs_versions" data-if="false">'),
         ],
         "themes/legacy/in_game_shop.rcss": [

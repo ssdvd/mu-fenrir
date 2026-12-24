@@ -4,7 +4,7 @@
     "mochila": {"item": [14, 162], "nome": "Mochila Mágica", "antigo": [281, 349], "opcoes": [[69]],
       "texto": "Abre mais 32 espaços no inventário deste personagem (8 x 4).#Cada personagem pode usar até 4.#Os espaços aparecem quando você seleciona o personagem de novo."},
     "bau": {"item": [14, 163], "nome": "Expansão do Baú", "antigo": [282, 350], "opcoes": [[149]],
-      "texto": "Dobra o espaço de um baú (mais 8 x 15), para sempre.#Vale para o próximo baú liberado que ainda não tem, de I a X. Cada compra expande um."},
+      "texto": "Dobra o espaço de um baú (mais 8 x 15), para sempre.#Só para quem já tem os 10 baús. Cada compra expande o próximo, de I a X."},
     "lutador": {"item": [14, 169], "nome": "Lutador da Fúria", "antigo": [284, 353], "opcoes": [[50]],
       "texto": "Libera a criação de personagens Lutador da Fúria na sua conta, sem precisar do nível 150.#Vale para sempre. Se a classe já está liberada, a carta não é gasta."},
     "fruta-forca": {"item": [13, 54], "nome": "Reset de Força", "opcoes": [[25]],

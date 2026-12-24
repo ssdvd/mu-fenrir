@@ -8,6 +8,7 @@ nada dele entra no pacote: só o que é nosso e receitas que partem dos arquivos
 import gzip
 import io
 import json
+import os
 import re
 import struct
 import sys
@@ -21,7 +22,7 @@ import loja
 import programa
 
 AQUI = Path(__file__).parent
-CLIENTE = AQUI.parent / "cliente"
+CLIENTE = Path(os.environ.get("CLIENTE_MU") or AQUI.parent / "cliente")  # a variável serve a outra worktree
 DADOS = CLIENTE / "downloads/MuMain-data-1dca1ec64c46e125.tar.gz"
 ORIGINAIS = CLIENTE / "originais"
 SAIDA = AQUI.parent / "publico/site/app/estatico/atualizacao/fenrir.tar.gz"
@@ -96,7 +97,7 @@ def janela_do_bau() -> list[tuple[str, str]]:
     """Abas de 1 a 10, título com o número e botão do saldo. O clique usa o do botão de baú expandido, com um número (abas() em programa.py)."""
     abas = "".join(f"""<div class="aba aba-{chr(96 + n)}" data-event-click="storage_expand_click({n})"><div class="aba-luz"></div>"""
                    f"""<span class="sharp-text sharp-centre t-aba">{nome}</span>"""
-                   f"""<div class="aba-cadeado" data-hint="Baú {nome} trancado. O Baú Extra, na loja do jogo (X), libera o próximo."><div></div></div></div>"""
+                   f"""<div class="aba-cadeado" data-hint="Baú {nome} trancado. O Baú Extra e o VIP, na loja do jogo (X), liberam mais."><div></div></div></div>"""
                    for n, nome in enumerate(ABAS_DO_BAU, 1))
     titulos = "".join(f"""<div class="titulo-bau titulo-{chr(96 + n)}"><span class="sharp-text sharp-centre t-titulo-bau" data-class-trancado="title_locked">"""
                       f"""Baú {n} ({{{{title_locked ? 'Trancado' : 'Aberto'}}}})</span></div>""" for n in range(1, 11))
@@ -424,6 +425,53 @@ def nomes_em_portugues(dados: bytes) -> bytes:
     return (b"\xef\xbb\xbf" if dados.startswith(b"\xef\xbb\xbf") else b"") + texto.encode()
 
 
+# Chance de cada combinação para o jogador normal, em %. É a mesma do servidor (chances-1, em publico/backup/vip.sql). A do +10 ao +15 não
+# está aqui porque o cliente já vem com 50, 45 e 40, mais 25 com sorte.
+CHANCES = {5: 60, 6: 80, 7: 80, 13: 50, 14: 50, 24: 80, 25: 60, 26: 40, 27: 20, 38: 50, 39: 30}
+
+
+def chances_da_maquina(dados: bytes) -> bytes:
+    """mix.bmd: 14 contadores e as receitas, cada uma com 656 bytes e cifrada à parte. O número fica no byte 4 e a chance máxima no 324."""
+    contadores, inicio, achadas = struct.unpack("<14i", cifrar(dados[:56])), 56, set()
+    saida = dados[:56]
+    for _ in range(sum(contadores)):
+        r = bytearray(cifrar(dados[inicio:inicio + 656]))
+        numero, = struct.unpack_from("<i", r, 4)
+        if numero in CHANCES:
+            struct.pack_into("<i", r, 324, CHANCES[numero])
+            achadas.add(numero)
+        saida += cifrar(bytes(r))
+        inicio += 656
+    assert inicio <= len(dados) and achadas == set(CHANCES), "o mix.bmd mudou"
+    return saida + dados[inicio:]
+
+
+# Trocas no Monsters.json, linha por linha: o Leo também fora de Lorencia, e o Confessor no número 372, antes sem uso, com a aparência do Devin.
+NPCS_NOVOS = [
+    ('{"number": 371, "maps": [0]}', '{"number": 371, "maps": [0, 2, 3, 51]}'),
+    ("""      "name": {"en": "Elite Skull Soldier", "es": "Soldado Calavera de Élite", "pt": "Soldado elite da caveira"},
+      "kind": "monster",
+      "model": "player",
+      "scale": 0.95,
+      "subType": 247,
+""", """      "name": {"en": "Confessor", "es": "Confessor", "pt": "Confessor"},
+      "kind": "npc",
+      "model": "MODEL_NPC_DEVIN",
+
+
+"""),
+]
+
+
+def npcs_novos(dados: bytes) -> bytes:
+    for antes, depois in NPCS_NOVOS:
+        fim = "\r\n" if b"\r\n" in dados else "\n"
+        antes, depois = (t.replace("\n", fim).encode() for t in (antes, depois))
+        assert dados.count(antes) == 1, antes
+        dados = dados.replace(antes, depois)
+    return dados
+
+
 def missoes() -> bytes:
     saida = b""
     for numero, texto in json.loads((AQUI / "textos/missoes.json").read_text(encoding="utf-8")).items():
@@ -486,6 +534,10 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
     sons = (ORIGINAIS / "Data/Audio/SoundFiles.json").read_bytes()
     juntar("Data/Audio/SoundFiles.json", "Data/Audio/SoundFiles.json", sons, derivar.linhas_trocadas(sons, sons_parecidos(sons)))
 
+    combinacoes = (ORIGINAIS / "Data/Local/mix.bmd").read_bytes()
+    novas = chances_da_maquina(combinacoes)
+    juntar("Data/Local/mix.bmd", "Data/Local/mix.bmd", combinacoes, [(i, 1, novas[i:i + 1]) for i in range(len(novas)) if novas[i] != combinacoes[i]])
+
     # Textos que ficam em arquivo.
     por = lambda n: (ORIGINAIS / f"Data/Local/Por/{n}_por.bmd").read_bytes()  # noqa: E731
     harmonia = acentos(cifrar(por("JewelOfHarmonyOption")))
@@ -517,7 +569,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
     # Itens, monstros e efeitos: o "pt" original é tradução automática.
     for f in sorted(f for padrao in ("Items", "Monsters", "Buffs") for f in (ORIGINAIS / "Data" / padrao).rglob("*.json")):
         nome, antes = f.relative_to(ORIGINAIS).as_posix(), f.read_bytes()
-        novo = nomes_em_portugues(antes)
+        novo = nomes_em_portugues(npcs_novos(antes) if nome == "Data/Monsters/Monsters.json" else antes)
         if novo != antes:
             juntar(nome, nome, antes, derivar.linhas_trocadas(antes, novo))
 
@@ -527,9 +579,9 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
 
 
 def main() -> None:
-    if not all((ORIGINAIS / f).exists() for f in ("Data/Monsters/Monsters.json", "Data/Audio/SoundFiles.json", "Data/Local/MasterSkillTreeData.bmd")):
+    if not all((ORIGINAIS / f).exists() for f in ("Data/Monsters/Monsters.json", "Data/Audio/SoundFiles.json", "Data/Local/mix.bmd")):
         with tarfile.open(DADOS) as t:
-            t.extractall(ORIGINAIS, [m for m in t if re.search(r"Data/(Interface/RmlUi|Local/(Por|Eng|MasterSkillTreeData)|Maps/Warps|Audio/SoundFiles|(Items|Monsters|Buffs)/.*\.json$)", m.name)], filter="data")
+            t.extractall(ORIGINAIS, [m for m in t if re.search(r"Data/(Interface/RmlUi|Local/(Por|Eng|MasterSkillTreeData|mix)|Maps/Warps|Audio/SoundFiles|(Items|Monsters|Buffs)/.*\.json$)", m.name)], filter="data")
     lista, prontos = receitas(Path(sys.argv[1]))
     arquivos = {str(f.relative_to(AQUI / "pacote")).replace("\\", "/"): f.read_bytes() for f in sorted((AQUI / "pacote").rglob("*")) if f.is_file()}
     for png in sorted((AQUI.parent / "docs/design/mapas").glob("World*.png")):
