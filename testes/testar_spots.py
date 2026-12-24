@@ -74,7 +74,7 @@ def distancia(a, b):
 
 assert len(mortos) >= 8 and len(caidos) >= 5, f"poucos monstros mortos fora do spot: {len(mortos)}, com {len(caidos)} quedas"
 longe = [c for c in caidos if not any(500 < c[1] - m[1] < 3000 and distancia(c, m) <= 3 for m in mortos)]
-assert not longe, f"caiu longe de onde o monstro morreu: {longe}"
+assert not longe, f"caiu longe de onde o monstro morreu: {longe[:5]}, mortes: {mortos[:12]}"
 tempos = [n[1] - m[1] for m in mortos for n in [next((n for n in nascidos if n[2] == m[2] and n[1] > m[1]), None)] if n]
 assert len(tempos) >= 5, f"poucos renascimentos vistos: {len(tempos)}"
 print(f"{len(mortos)} mortos a 4 casas ou mais do spot, {len(caidos)} quedas, todas no lugar da morte; renasceram em {min(tempos) / 1000:.1f} a {max(tempos) / 1000:.1f} s")
