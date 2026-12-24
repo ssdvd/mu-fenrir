@@ -42,7 +42,7 @@ for pasta, _, arquivos in os.walk(origem):
     (parcial / dentro).mkdir(parents=True, exist_ok=True)
     for f in arquivos:
         nome = (dentro / f).as_posix()
-        if nome.lower() not in existentes and Path(f).suffix.lower() not in (".lib", ".pdb", ".map"):
+        if nome.lower() not in existentes and (pasta != str(origem) or Path(f).suffix.lower() not in (".lib", ".pdb", ".map")):  # na raiz é depuração; em Data, .map é o chão
             if not (parcial / nome).exists():  # já existe quando uma montagem parou no meio: segue de onde estava
                 os.link(origem / nome, parcial / nome)
 for nome, dados in novos.items():
