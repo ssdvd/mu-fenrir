@@ -437,7 +437,7 @@ def nomes_em_portugues(dados: bytes) -> bytes:
 # chega do servidor (MaquinaDoCaos.cs), e a janela mostra ao lado. Em APRIMORAR estão as do +10 ao +15, iguais para todo tipo de item. Nelas o
 # programa soma 25 quando há sorte, mas a máxima corta em 10 a mais, que é o que a sorte vale.
 CHANCES = {5: 60, 6: 80, 7: 80, 13: 50, 14: 50, 24: 80, 25: 60, 26: 40, 27: 20, 38: 50, 39: 30}
-APRIMORAR = {3: 50, 4: 45, 22: 40, 23: 30, 49: 25, 50: 20}
+APRIMORAR = {3: 60, 4: 55, 22: 50, 23: 45, 49: 40, 50: 35}
 
 
 def chances_da_maquina(dados: bytes) -> bytes:

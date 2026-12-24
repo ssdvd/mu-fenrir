@@ -30,7 +30,7 @@ exe = novos["Main.exe"]
 assert exe.count(b"k1Pk2jcET48mxL3b") == 1
 novos["Main.exe"] = exe.replace(b"k1Pk2jcET48mxL3b", manifesto["serial"].encode())
 ajustes = (origem / "config.ini.template").read_text(encoding="utf-8")
-for chave, valor in (("Name", "fenrir-prova"), ("ServerIP", ip), ("ServerPort", "44406")):
+for chave, valor in (("Name", "fenrir-prova"), ("ServerIP", ip), ("ServerPort", "44406"), ("TranslateItemNames", "1")):
     linhas = [x for x in ajustes.splitlines() if x.startswith(chave + "=")]
     assert len(linhas) == 1, chave
     ajustes = ajustes.replace(linhas[0], f"{chave}={valor}")

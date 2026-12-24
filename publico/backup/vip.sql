@@ -15,7 +15,7 @@ select '7c0c1e52-54d3-4c0b-9e9e-4d5552505045', "Id", 'Pontos a mais no reset', '
   from config."GameConfiguration" limit 1
 on conflict ("Id") do nothing;
 
--- 3. Chances da máquina do caos para o jogador normal. Do +10 ao +15 é uma escada, 50, 45, 40, 30, 25 e 20: a sorte soma 10 e mais nada muda
+-- 3. Chances da máquina do caos para o jogador normal. Do +10 ao +15 é uma escada, 60, 55, 50, 45, 40 e 35: a sorte soma 10 e mais nada muda
 --    (o excelente, o conjunto antigo, o encaixe e a opção de guardião tiravam pontos). As outras têm 10 a menos que as de fábrica. O que o
 --    VIP soma está em MaquinaDoCaos.cs, e o que a janela do jogo mostra, no gerar-pacote.py (CHANCES e APRIMORAR): os três andam juntos.
 --    "teto" é para as asas, em que a chance cresce com o valor dos itens. Só muda o que ainda está de fábrica.
@@ -23,7 +23,7 @@ select not exists (select from preparo.aplicado where lote = 'chances-1') as fal
 \if :faltam_chances
 create temp table chance (numero int, npc int, teto boolean, de int, para int) on commit drop;
 insert into chance values
-  (3, 238, false, 60, 50), (4, 238, false, 60, 45), (22, 238, false, 55, 40), (23, 238, false, 55, 30), (49, 238, false, 50, 25), (50, 238, false, 50, 20), -- +10 a +15
+  (3, 238, false, 60, 60), (4, 238, false, 60, 55), (22, 238, false, 55, 50), (23, 238, false, 55, 45), (49, 238, false, 50, 40), (50, 238, false, 50, 35), -- +10 a +15
   (5, 238, false, 70, 60), (6, 238, false, 90, 80),                              -- Dinorant e frutas
   (25, 238, false, 70, 60), (26, 238, false, 50, 40), (27, 238, false, 30, 20),  -- Fenrir, etapas 1 a 3
   (7, 238, true, 90, 80), (24, 238, true, 90, 80), (38, 238, true, 60, 50), (39, 238, true, 40, 30), -- asas nível 2, capa e asas nível 3

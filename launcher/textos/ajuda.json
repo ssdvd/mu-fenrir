@@ -323,8 +323,8 @@
   {"nome": "Itens +10 a +15", "blocos": [
    ["titulo", "Itens +10 a +15", "Com o Goblin do Caos, em Noria (180, 103)."],
    ["passos", ["Leve o item até *+9* com Joias da Bênção e da Alma.", "Fale com o Goblin do Caos e ponha o item e as joias da tabela na máquina.", "Confira a chance na tela e combine. Cada vez sobe um nível."]],
-   ["tabela", ["Até", ">Caos", ">Bênção", ">Alma", "Zen", ">Normal", ">VIP"], [["+10", "1", "1", "1", "2 milhões", "50%", "*75%*"], ["+11", "1", "2", "2", "4 milhões", "45%", "*65%*"], ["+12", "1", "3", "3", "6 milhões", "40%", "*55%*"], ["+13", "1", "4", "4", "8 milhões", "30%", "*50%*"], ["+14", "1", "5", "5", "10 milhões", "25%", "*45%*"], ["+15", "1", "6", "6", "12 milhões", "20%", "*40%*"]]],
-   ["p", "Item *com sorte* tem mais 10 pontos. No resto, vale igual para todo tipo de item. Para o VIP, a tela mostra a soma, como *50% + 25%*. Caos, Bênção e Alma são as joias."],
+   ["tabela", ["Até", ">Caos", ">Bênção", ">Alma", "Zen", ">Normal", ">VIP"], [["+10", "1", "1", "1", "2 milhões", "60%", "*75%*"], ["+11", "1", "2", "2", "4 milhões", "55%", "*65%*"], ["+12", "1", "3", "3", "6 milhões", "50%", "*55%*"], ["+13", "1", "4", "4", "8 milhões", "45%", "*50%*"], ["+14", "1", "5", "5", "10 milhões", "40%", "*45%*"], ["+15", "1", "6", "6", "12 milhões", "35%", "*40%*"]]],
+   ["p", "Item *com sorte* tem mais 10 pontos. No resto, vale igual para todo tipo de item. Para o VIP, a tela mostra a soma, como *60% + 15%*. Caos, Bênção e Alma são as joias."],
    ["aviso", "14-17", "Se falhar, você *perde o item* e as joias."]]},
   {"nome": "Armas do Caos", "blocos": [
    ["titulo", "Armas do Caos", "O primeiro passo para as asas. Com o Goblin do Caos."],
@@ -481,7 +481,7 @@
    ["aviso", "14-53", "Os selos da loja somam com a experiência e com o drop do VIP."]]},
   {"nome": "VIP: chances", "blocos": [
    ["titulo", "VIP e conta normal: chances", "As mesmas para todo tipo de item."],
-   ["tabela", ["Máquina do caos", ">Normal", ">com sorte", ">VIP", ">com sorte"], [["+10", "50%", "60%", "*75%*", "*85%*"], ["+11", "45%", "55%", "*65%*", "*75%*"], ["+12", "40%", "50%", "*55%*", "*65%*"], ["+13", "30%", "40%", "*50%*", "*60%*"], ["+14", "25%", "35%", "*45%*", "*55%*"], ["+15", "20%", "30%", "*40%*", "*50%*"]]],
+   ["tabela", ["Máquina do caos", ">Normal", ">com sorte", ">VIP", ">com sorte"], [["+10", "60%", "70%", "*75%*", "*85%*"], ["+11", "55%", "65%", "*65%*", "*75%*"], ["+12", "50%", "60%", "*55%*", "*65%*"], ["+13", "45%", "55%", "*50%*", "*60%*"], ["+14", "40%", "50%", "*45%*", "*55%*"], ["+15", "35%", "45%", "*40%*", "*50%*"]]],
    ["tabela", ["Joia", ">Normal", ">com sorte", ">VIP", ">com sorte"], [["Bênção", "100%", "100%", "100%", "100%"], ["Alma", "40%", "50%", "*50%*", "*60%*"], ["Vida", "30%", "30%", "*50%*", "*50%*"], ["Harmonia", "30%", "30%", "*50%*", "*50%*"]]],
    ["p", "Nas outras combinações da máquina, como asas, Fenrir, frutas e pets, o VIP soma *15 pontos* à chance da tabela."]]},
   {"nome": "VIP: prazo", "blocos": [

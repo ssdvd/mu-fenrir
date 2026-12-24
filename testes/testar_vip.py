@@ -210,7 +210,7 @@ def mochila(nome, itens):
         join config."ItemOptionType" t on t."Id" = o."OptionTypeId" and t."Name" like 'Luck%' where n.sorte""")
 
 
-ESCADA = {3: (50, 75), 4: (45, 65), 22: (40, 55), 23: (30, 50), 49: (25, 45), 50: (20, 40)}  # combinação: normal e VIP
+ESCADA = {3: (60, 75), 4: (55, 65), 22: (50, 55), 23: (45, 50), 49: (40, 45), 50: (35, 40)}  # combinação: normal e VIP
 
 
 def maquina():
