@@ -543,10 +543,10 @@ NPCS_NOVOS = [
       "scale": 1.1,
 
 """),
-    # Os sete vendedores de classe (vendedores.py), depois do último número usado antes das estátuas.
+    # Os sete vendedores de classe (vendedores.py), na mesma linha da estátua: a receita troca linha por linha.
     ("""    {
       "name": {"en": "Cursed Statue"},
-""", vendedores.monstros() + """    {
+""", "    " + vendedores.monstros() + """{
       "name": {"en": "Cursed Statue"},
 """),
 ]

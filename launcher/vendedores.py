@@ -22,7 +22,7 @@ APARENCIA = {
 # Onde cada um fica, na ordem 590 a 596, e para que lado olha (2 = y menor, 3 = para a câmera, 4 = x maior).
 LUGARES = {
     0: ("Lorencia", [(114, 131), (114, 121), (114, 119), (114, 133), (114, 135), (114, 117), (114, 137)], 4),
-    2: ("Devias", [(204, 23), (207, 30), (209, 30), (204, 21), (204, 19), (211, 30), (204, 17)], 0),
+    2: ("Devias", [(204, 23), (207, 30), (209, 30), (204, 21), (204, 19), (211, 30), (213, 30)], 0),
     3: ("Noria", [(183, 104), (193, 113), (193, 115), (184, 106), (185, 108), (193, 117), (187, 110)], 4),
     51: ("Elvenland", [(39, 225), (39, 215), (39, 217), (40, 223), (40, 221), (39, 213), (38, 227)], 4),
 }
@@ -138,7 +138,7 @@ def sql() -> str:
 
 
 def monstros() -> str:
-    """As entradas dos sete no Monsters.json do cliente, no formato do arquivo."""
+    """As entradas dos sete no Monsters.json do cliente, em uma linha só."""
     saida = ""
     for c in ler()["classes"]:
         classe, passo, armas, conjunto, trocas = APARENCIA[c["npc"]]
@@ -149,7 +149,7 @@ def monstros() -> str:
                 roupa[parte] = peca
         entrada = {"name": {"en": c["en"], "pt": c["nome"]}, "kind": "npc", "model": "player", "scale": 1, "repairShop": True, "class": classe, "classStep": passo,
                    "equipment": roupa, "numbers": [{"number": c["npc"], "maps": list(LUGARES)}]}
-        saida += "    " + json.dumps(entrada, ensure_ascii=False) + ",\n"
+        saida += json.dumps(entrada, ensure_ascii=False) + ", "
     return saida
 
 
