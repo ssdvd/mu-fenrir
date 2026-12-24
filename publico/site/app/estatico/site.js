@@ -385,8 +385,8 @@ formulario("#form-cadastro", "Criando...", async ({ usuario, email, senha, senha
 });
 
 /* ---------- doação: a conta que vale é a do servidor; aqui é a prévia ---------- */
-let faixas = [], doacaoAberta = null;
-const SITUACAO = { aguardando: "esperando a equipe", confirmada: "confirmada", recusada: "a equipe não achou o Pix" };
+let faixas = [], doacaoAberta = null, automatica = false, espera = 0;
+const SITUACAO = { aguardando: "esperando a equipe", confirmada: "confirmada", recusada: "a equipe não achou o Pix", estornada: "devolvida" };
 const faixaDe = (reais) => faixas.find((f) => reais <= f.ate);
 function calcularDoacao() {
   const reais = Number($("#d-reais").value), certo = Number.isInteger(reais) && reais >= 1, f = certo ? faixaDe(reais) : null;
@@ -407,6 +407,28 @@ function passoDoar(pagando) {
   $("#doar-calculo").hidden = pagando;
   $("#doar-pix").hidden = !pagando;
   $("#pix-aviso").textContent = "";
+  clearTimeout(espera);
+}
+// Mercado Pago: a página pergunta de tempos em tempos até o Pix cair, vencer ou a pessoa sair dela.
+function esperarPix(n, desde = Date.now()) {
+  espera = setTimeout(async () => {
+    if (atual !== "doar" || doacaoAberta !== n || $("#doar-pix").hidden) return;
+    let situacao = "aberta";
+    if (!document.hidden) {
+      try { ({ situacao } = await api("doacao/situacao/" + n)); }
+      catch (erro) { if (erro.status === 401 || erro.status === 404) { $("#pix-aviso").textContent = erro.message; return; } }
+    }
+    if (doacaoAberta !== n || $("#doar-pix").hidden) return;
+    if (situacao === "aberta") return esperarPix(n, desde);
+    passoDoar(false);
+    const aviso = $("#form-doar .aviso"), certo = situacao === "confirmada";
+    aviso.className = certo ? "aviso certo" : "aviso";
+    aviso.textContent = certo ? `Obrigado! O Pix da doação nº ${n} caiu e as Fenrir Coins já estão na sua conta.`
+      : situacao === "vencida" ? "Este Pix venceu. Gere outro para doar."
+        : situacao === "aguardando" ? `O valor pago na doação nº ${n} veio diferente. A equipe vai conferir.` : `Doação nº ${n}: ${SITUACAO[situacao] ?? situacao}.`;
+    aviso.scrollIntoView({ block: "center" });
+    listarDoacoes().catch(() => {});
+  }, Date.now() - desde < 600000 ? 5000 : 20000);
 }
 async function abrirDoar() {
   const aviso = $("#doar-aviso");
@@ -415,6 +437,9 @@ async function abrirDoar() {
   try {
     const d = await api("doacao");
     faixas = d.faixas;
+    automatica = d.automatica;
+    $("#d-pagador").hidden = !automatica;
+    $("#d-prazo").textContent = automatica ? "Entram na conta sozinhas, assim que o Pix cai." : "Entram na conta depois que a equipe confere o Pix. Pode levar algumas horas.";
     mostrarFaixas();
     calcularDoacao();
     $("#form-doar [type=submit]").disabled = !d.aberta;
@@ -454,10 +479,11 @@ $("#pix-paguei").addEventListener("click", async (ev) => {
   } catch (erro) { aviso.textContent = erro.message; }
   ev.target.disabled = false;
 });
-formulario("#form-doar", "Gerando o Pix...", async ({ reais }) => {
+formulario("#form-doar", "Gerando o Pix...", async ({ reais, email }) => {
   if (!/^\d+$/.test(reais) || !faixaDe(Number(reais)) || Number(reais) < 1) throw new ErroDeCampo("reais", `Digite um valor inteiro, de 1 a ${numero(faixas.at(-1).ate)} reais.`);
+  if (automatica && !email.trim()) throw new ErroDeCampo("email", "Digite o seu e-mail.");
   let r;
-  try { r = await api("doacao", { reais: Number(reais) }); }
+  try { r = await api("doacao", { reais: Number(reais), email: automatica ? email : "" }); }
   catch (erro) { if (erro.status === 401) throw new Error("Entre em Minha conta antes de doar: é nela que as Fenrir Coins entram."); throw erro; }
   doacaoAberta = r.numero;
   $("#pix-qr").src = r.qr;
@@ -467,8 +493,12 @@ formulario("#form-doar", "Gerando o Pix...", async ({ reais }) => {
   $("#pix-nome").textContent = r.nome ? `Confira se quem recebe é ${r.nome}.` : "";
   $("#pix-copiar").textContent = "Copiar o código";
   passoDoar(true);
+  $("#pix-paguei").hidden = r.automatica;
+  $("#pix-espera").hidden = !r.automatica;
+  $("#pix-espera").textContent = r.automatica ? "Esperando o Pix. Assim que ele cair, esta página avisa. O código vale por 1 hora." : "";
+  if (r.automatica) esperarPix(r.numero);
   $("#doar-pix").focus();
-  setTimeout(() => { $("#d-reais").value = reais; calcularDoacao(); });
+  setTimeout(() => { $("#d-reais").value = reais; $("#pagador-email").value = email; calcularDoacao(); });
 });
 
 formulario("#form-entrar", "Entrando...", async ({ usuario, senha }) => {

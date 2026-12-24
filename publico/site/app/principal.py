@@ -1,5 +1,7 @@
 """Site público do servidor: cadastro, rankings, conta do jogador e mercado de itens."""
 import binascii
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -7,8 +9,9 @@ import threading
 import time
 import unicodedata
 from collections import deque
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 import psycopg
@@ -32,6 +35,9 @@ ABERTO = os.environ.get("SITE_CADASTRO_ABERTO", "1") == "1"
 # Sem a chave a página de doação avisa que ainda não abriu.
 PIX_CHAVE, PIX_NOME = os.environ.get("SITE_PIX_CHAVE", "").strip(), os.environ.get("SITE_PIX_NOME", "").strip()
 PIX_CIDADE = os.environ.get("SITE_PIX_CIDADE", "").strip() or "Brasil"
+# Com o token e a assinatura secreta, o Pix sai pelo Mercado Pago e a doação se confirma sozinha. Sem os dois, vale a chave acima.
+MP_TOKEN, MP_SEGREDO = os.environ.get("SITE_MP_TOKEN", "").strip(), os.environ.get("SITE_MP_SEGREDO", "").strip()
+MP_API, AVISO_MP = "https://api.mercadopago.com", "/api/doacao/aviso"
 SEGURO = ORIGEM.startswith("https://")
 COOKIE = "__Host-conta" if SEGURO else "conta"
 VALIDADE = 2 * 3600
@@ -94,6 +100,7 @@ entradas_total = Limite(120, 60)
 leituras = Limite(120, 60)
 negocios = Limite(40, 60)
 senhas_bau = Limite(10, 600)
+gerar_pix = Limite(10, 3600)
 
 
 def consultar(sql: str, *valores):
@@ -142,8 +149,8 @@ async def proteger(request: Request, seguir):
     if HOST_ANTIGO and request.url.hostname == HOST_ANTIGO and request.method in ("GET", "HEAD") \
             and not request.url.path.startswith("/atualizacao/"):
         return RedirectResponse(ORIGEM + request.url.path, 308)
-    # Só o próprio site pode mandar formulários (CSRF).
-    if request.method not in ("GET", "HEAD") and request.headers.get("origin") != ORIGEM:
+    # Só o próprio site pode mandar formulários (CSRF). O aviso do Mercado Pago vem de fora, não usa o cookie e traz a própria assinatura.
+    if request.method not in ("GET", "HEAD") and request.headers.get("origin") != ORIGEM and request.url.path != AVISO_MP:
         return JSONResponse({"detail": "Origem não permitida."}, 403)
     r = await seguir(request)
     r.headers.update({
@@ -458,8 +465,8 @@ def mercado_comprar(dados: Compra, request: Request):
 
 
 # ---------- doação ----------
-# O site só monta o Pix com o valor e o número da doação; não fala com banco nenhum. Quem confere o recebimento é a equipe, que
-# confirma no jogo com /doacao (publico/backup/loja.sql).
+# Com o Mercado Pago ligado, ele gera o Pix e as Fenrir Coins entram quando a consulta ao pedido diz que foi pago. Sem ele, o site só monta
+# o Pix com a chave, e quem confere o recebimento é a equipe, que confirma no jogo com /doacao (publico/backup/loja.sql).
 def pix(centavos: int, numero: int) -> str:
     """Pix copia e cola (BR Code estático do Banco Central) com valor. O número volta no extrato de quem recebe, como FENRIR<número>."""
     def simples(texto: str, maximo: int) -> str:
@@ -475,8 +482,103 @@ def pix(centavos: int, numero: int) -> str:
     return f"{texto}{binascii.crc_hqx(texto.encode(), 0xFFFF):04X}"
 
 
+def mp_ligado() -> bool:
+    return bool(MP_TOKEN and MP_SEGREDO)
+
+
+def mercado_pago(metodo: str, caminho: str, **kw) -> dict | None:
+    """Resposta da API, ou None se o recurso não existe. No registro não entra a resposta, que pode repetir o e-mail do doador."""
+    try:
+        r = httpx.request(metodo, MP_API + caminho, timeout=15, **kw,
+                          headers={"Authorization": f"Bearer {MP_TOKEN}", **({"X-Idempotency-Key": str(uuid4())} if metodo == "POST" else {})})
+        if r.status_code == 404:
+            return None
+        corpo = r.json()
+        if r.status_code < 300 and isinstance(corpo, dict):
+            return corpo
+        erros = corpo.get("errors") if isinstance(corpo, dict) else None
+        codigos = [e.get("code") for e in erros if isinstance(e, dict)] if isinstance(erros, list) else []
+        print("mercado pago:", metodo, r.status_code, codigos, flush=True)
+    except (httpx.HTTPError, ValueError) as erro:
+        print("mercado pago:", metodo, type(erro).__name__, flush=True)
+    raise HTTPException(503, "O Mercado Pago não respondeu. Tente de novo em instantes.")
+
+
+def primeiro_pagamento(pedido: dict) -> dict:
+    return next(iter((pedido.get("transactions") or {}).get("payments") or []), {})
+
+
+def criar_pedido(numero: int, reais: int, email: str) -> tuple[str, str]:
+    """Cria o pedido e devolve (id, Pix copia e cola). Vence em 1 hora."""
+    valor = f"{reais}.00"
+    pedido = mercado_pago("POST", "/v1/orders", json={
+        "type": "online", "processing_mode": "automatic", "total_amount": valor, "external_reference": f"mufenrir-{numero}",
+        "description": f"MU Fenrir, doação nº {numero}", "payer": {"email": email},
+        "transactions": {"payments": [{"amount": valor, "payment_method": {"id": "pix", "type": "bank_transfer"}, "expiration_time": "PT1H"}]}}) or {}
+    for _ in range(4):  # às vezes o Pix fica pronto um pouco depois do pedido
+        codigo = (primeiro_pagamento(pedido).get("payment_method") or {}).get("qr_code")
+        if pedido.get("id") and codigo:
+            return pedido["id"], codigo
+        if not pedido.get("id") or pedido.get("status") not in ("created", "processing", "action_required"):
+            break
+        time.sleep(1)
+        pedido = mercado_pago("GET", f"/v1/orders/{pedido['id']}") or {}
+    print("mercado pago: pedido sem Pix", pedido.get("status"), pedido.get("status_detail"), flush=True)
+    raise HTTPException(503, "O Mercado Pago não gerou o Pix. Tente de novo em instantes.")
+
+
+def quem_recebe(codigo: str) -> str:
+    """O nome de quem recebe, lido do próprio Pix (campo 59 do BR Code)."""
+    while len(codigo) > 4 and codigo[2:4].isdigit():
+        fim = 4 + int(codigo[2:4])
+        if codigo[:2] == "59":
+            return codigo[4:fim]
+        codigo = codigo[fim:]
+    return ""
+
+
+def conferir_pedido(codigo: str) -> None:
+    """Pergunta ao Mercado Pago como está o pedido e aplica no banco. Só a resposta dele conta, nunca o que o aviso diz."""
+    pedido = mercado_pago("GET", f"/v1/orders/{codigo}")
+    referencia = re.fullmatch(r"mufenrir-(\d{1,18})", str((pedido or {}).get("external_reference")))
+    if not referencia or pedido.get("id") != codigo:
+        return  # não é uma doação daqui
+    situacao, detalhe = pedido.get("status"), pedido.get("status_detail")
+    if (situacao, detalhe) == ("processed", "accredited"):
+        evento = "pago"
+    elif situacao == "refunded" or situacao == "charged_back" and detalhe in ("in_process", "settled"):
+        evento = "estornado"
+    elif situacao in ("canceled", "failed"):
+        evento = "vencido"
+    else:
+        if detalhe in ("partially_refunded", "reimbursed"):
+            print("mercado pago: a equipe precisa olhar a doação", referencia[1], situacao, detalhe, flush=True)
+        return
+    pago = None
+    if evento == "pago":
+        try:
+            pago = int(Decimal(str(pedido.get("total_paid_amount") or primeiro_pagamento(pedido).get("paid_amount"))) * 100)
+        except (InvalidOperation, ValueError, OverflowError):
+            pago = 0
+        pago = max(0, min(pago, 2**31 - 1))
+    mudou = consultar("select site.doacao_mercado_pago(%s, %s, %s, %s) situacao", int(referencia[1]), codigo, evento, pago)[0]["situacao"]
+    if mudou:
+        print("doação", referencia[1], mudou, flush=True)
+
+
+def reconferir(codigo: str, segundos: float) -> None:
+    """Para o aviso que não chegou: confere por conta própria, sem repetir a pergunta antes do prazo nem derrubar a página."""
+    def tentar() -> None:
+        try:
+            conferir_pedido(codigo)
+        except HTTPException:
+            pass
+    guardado("mp-" + codigo, segundos, tentar)
+
+
 class Doacao(BaseModel):
     reais: int = Field(ge=1, le=10_000)
+    email: str = Field("", max_length=300)
 
 
 class DoacaoPaga(BaseModel):
@@ -486,28 +588,76 @@ class DoacaoPaga(BaseModel):
 @app.get("/api/doacao")
 def doacao(request: Request):
     leituras.usar(ip_de(request))
-    return {"aberta": bool(PIX_CHAVE), "faixas": guardado("doacao", 60, lambda: consultar("select * from site.doacao_faixas()"))}
+    return {"aberta": mp_ligado() or bool(PIX_CHAVE), "automatica": mp_ligado(), "faixas": guardado("doacao", 60, lambda: consultar("select * from site.doacao_faixas()"))}
 
 
 @app.get("/api/doacao/minhas")
 def doacao_minhas(request: Request):
     leituras.usar(ip_de(request))
-    return consultar("select * from site.doacao_minhas(%s)", usuario_atual(request))
+    usuario = usuario_atual(request)
+    if mp_ligado():
+        for pendente in consultar("select * from site.doacao_pendentes(%s)", usuario):
+            reconferir(pendente["pedido"], 60)
+    return consultar("select * from site.doacao_minhas(%s)", usuario)
 
 
 @app.post("/api/doacao", status_code=201)
 def doacao_abrir(dados: Doacao, request: Request):
-    if not PIX_CHAVE:
+    if not (mp_ligado() or PIX_CHAVE):
         raise HTTPException(403, "A doação ainda não está aberta.")
-    r = consultar("select * from site.doacao_abrir(%s, %s)", negociante(request), dados.reais)[0]
-    codigo = pix(dados.reais * 100, r["numero"])
-    return {"numero": r["numero"], "coins": r["ganho"], "nome": PIX_NOME, "codigo": codigo,
+    usuario, nome = negociante(request), PIX_NOME
+    if mp_ligado():
+        email = validar_email(dados.email)
+        gerar_pix.usar(usuario)
+    r = consultar("select * from site.doacao_abrir(%s, %s)", usuario, dados.reais)[0]
+    if mp_ligado():
+        pedido, codigo = criar_pedido(r["numero"], dados.reais, email)
+        consultar("select site.doacao_pedido(%s, %s, %s)", r["numero"], dados.reais, pedido)
+        nome = quem_recebe(codigo)
+    else:
+        codigo = pix(dados.reais * 100, r["numero"])
+    return {"numero": r["numero"], "coins": r["ganho"], "nome": nome, "codigo": codigo, "automatica": mp_ligado(),
             "qr": segno.make(codigo, error="m").svg_data_uri(scale=5, border=3, dark="#000", light="#fff")}
 
 
 @app.post("/api/doacao/paguei")
 def doacao_paguei(dados: DoacaoPaga, request: Request):
+    if mp_ligado():
+        raise HTTPException(409, "Esta doação se confirma sozinha assim que o Pix cai.")
     consultar("select site.doacao_paguei(%s, %s)", negociante(request), dados.numero)
+    return {"ok": True}
+
+
+@app.get("/api/doacao/situacao/{numero}")
+def doacao_situacao(numero: int, request: Request):
+    leituras.usar(ip_de(request))
+    usuario = usuario_atual(request)
+    if not 1 <= numero <= 2**62:
+        raise HTTPException(404, "Doação não encontrada.")
+    for vez in range(2):
+        linhas = consultar("select * from site.doacao_situacao(%s, %s)", usuario, numero)
+        if not linhas:
+            raise HTTPException(404, "Doação não encontrada.")
+        if vez or linhas[0]["situacao"] != "aberta" or not linhas[0]["pedido"] or not mp_ligado():
+            break
+        reconferir(linhas[0]["pedido"], 15)
+    return {"situacao": linhas[0]["situacao"]}
+
+
+@app.post(AVISO_MP)
+def aviso_mercado_pago(request: Request):
+    """O aviso só diz qual pedido olhar. Erro faz o Mercado Pago mandar de novo mais tarde."""
+    if not mp_ligado():
+        raise HTTPException(404, "Página não encontrada.")
+    codigo = request.query_params.get("data.id", "")
+    partes = dict(p.strip().split("=", 1) for p in request.headers.get("x-signature", "").split(",") if "=" in p)
+    manifesto = "".join(f"{nome}:{valor};" for nome, valor in
+                        (("id", codigo.lower()), ("request-id", request.headers.get("x-request-id", "")), ("ts", partes.get("ts", ""))) if valor)
+    esperado = hmac.new(MP_SEGREDO.encode(), manifesto.encode(), hashlib.sha256).hexdigest()
+    if not codigo or not partes.get("ts") or not hmac.compare_digest(esperado.encode(), partes.get("v1", "").encode()):
+        raise HTTPException(401, "Assinatura inválida.")
+    if request.query_params.get("type", "order") == "order" and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", codigo):
+        conferir_pedido(codigo)
     return {"ok": True}
 
 

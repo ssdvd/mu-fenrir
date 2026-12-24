@@ -11,9 +11,9 @@
 <meta property="og:description" content="Dois servidores, Odin e Thor, a 400x e com PvP.">
 <meta property="og:image" content="https://mu-fenrir.ssdvdlab.tech/capa.jpg?v=6">
 <link rel="icon" href="/favicon.png?v=6" type="image/png">
-<link rel="stylesheet" href="/estilo.css?v=8">
-<script src="/site.js?v=8" defer></script>
-<script src="/mercado.js?v=8" defer></script>
+<link rel="stylesheet" href="/estilo.css?v=9">
+<script src="/site.js?v=9" defer></script>
+<script src="/mercado.js?v=9" defer></script>
 </head>
 <body>
 <svg class="simbolos" aria-hidden="true" width="0" height="0">
@@ -336,8 +336,13 @@
           <div class="reais"><span aria-hidden="true">R$</span><input id="d-reais" name="reais" type="number" inputmode="numeric" min="1" max="10000" step="1" value="50" required aria-label="Quanto você quer doar, em reais"></div>
           <p class="ganho" role="status"><b id="d-coins">0</b> Fenrir Coins</p>
           <p class="nota" id="d-vezes"></p>
+          <div class="pagador" id="d-pagador" hidden>
+            <label for="pagador-email">Seu e-mail</label>
+            <input id="pagador-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="100" aria-describedby="pagador-nota">
+            <p class="nota" id="pagador-nota">Vai para o Mercado Pago, que exige um e-mail para gerar o Pix. O site não guarda.</p>
+          </div>
           <button class="botao grande" type="submit">Doar com Pix</button>
-          <p class="nota">Entram na conta depois que a equipe confere o Pix. Pode levar algumas horas.</p>
+          <p class="nota" id="d-prazo">Entram na conta depois que a equipe confere o Pix. Pode levar algumas horas.</p>
           <p class="aviso" role="alert"></p>
         </form>
         <ul class="faixas" id="faixas"></ul>
@@ -350,6 +355,7 @@
           <label for="pix-codigo">Pix copia e cola</label>
           <input id="pix-codigo" readonly>
           <p class="acoes"><button class="botao vazado" type="button" id="pix-copiar">Copiar o código</button> <button class="botao" type="button" id="pix-paguei">Já paguei e quero confirmar</button></p>
+          <p id="pix-espera" role="status" hidden></p>
           <p class="nota"><button class="link" type="button" id="pix-voltar">Mudar o valor</button></p>
           <p class="aviso" id="pix-aviso" role="alert"></p>
         </div>
@@ -385,7 +391,8 @@
       </div>
       <div>
         <h2>Seus dados</h2>
-        <p>Guardamos o usuário, o e-mail, a senha de forma cifrada, os avisos de doação, os personagens e registros técnicos com o endereço IP para evitar abuso. O site usa um único cookie, que mantém você conectado por 2 horas.</p>
+        <p>Guardamos o usuário, o e-mail, a senha de forma cifrada, as doações, os personagens e registros técnicos com o endereço IP para evitar abuso. O site usa um único cookie, que mantém você conectado por 2 horas.</p>
+        <p>Quando a doação é paga pelo Mercado Pago, o e-mail digitado na hora vai para ele, que processa o Pix. Nós não guardamos esse e-mail.</p>
       </div>
       <div>
         <h2>Marcas e créditos</h2>

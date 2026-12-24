@@ -21,7 +21,12 @@ create table if not exists loja.doacoes (
   situacao text not null default 'aberta' check (situacao in ('aberta', 'aguardando', 'confirmada', 'recusada')),
   criado timestamptz not null default now(), fechado timestamptz, equipe text);
 create index if not exists doacoes_da_conta on loja.doacoes (conta, id desc);
-delete from loja.doacoes where situacao = 'aberta' and criado < now() - interval '7 days';
+-- Pelo Mercado Pago: o pedido de lá, quanto foi pago e, no estorno, quantas Fenrir Coins já tinham sido gastas.
+alter table loja.doacoes add column if not exists pedido text unique, add column if not exists pago int, add column if not exists faltou int not null default 0;
+alter table loja.doacoes drop constraint if exists doacoes_situacao_check;
+alter table loja.doacoes add constraint doacoes_situacao_check
+  check (situacao in ('aberta', 'aguardando', 'confirmada', 'recusada', 'vencida', 'estornada'));
+delete from loja.doacoes where (situacao = 'aberta' and pedido is null or situacao = 'vencida') and criado < now() - interval '7 days';
 
 -- Conversão na loja. Devolve quanto sobrou, ou recusa com o texto que o jogador vê.
 create or replace function loja.cobrar_fenrir_coins(u text, qtd int, detalhe text) returns int language plpgsql set search_path = pg_catalog as $$
@@ -39,7 +44,7 @@ create or replace function site.doacao_faixas() returns table (ate int, vezes in
 create or replace function site.doacao_minhas(u text) returns table (id bigint, centavos int, situacao text, coins int, criado timestamptz)
 language sql stable security definer set search_path = pg_catalog as $$
   select d.id, d.centavos, d.situacao, d.coins, d.criado from loja.doacoes d join data."Account" a on a."Id" = d.conta
-  where a."LoginName" = u and d.situacao <> 'aberta' order by d.id desc limit 10 $$;
+  where a."LoginName" = u and d.situacao not in ('aberta', 'vencida') order by d.id desc limit 10 $$;
 
 create or replace function site.doacao_abrir(u text, reais int, out numero bigint, out ganho int) language plpgsql security definer set search_path = pg_catalog as $$
 declare c mercado.contas; nome text; vez int; begin
@@ -52,9 +57,9 @@ declare c mercado.contas; nome text; vez int; begin
     perform mercado.erro('Você já tem 3 doações esperando a equipe.');
   end if;
   ganho := reais * vez;
-  -- Trocar o valor antes de pagar aproveita o mesmo número.
+  -- Trocar o valor antes de pagar aproveita o mesmo número, menos quando ele já virou pedido no Mercado Pago, que ainda pode ser pago.
   update loja.doacoes d set centavos = reais * 100, coins = ganho, personagem = nome, criado = now()
-    where d.id = (select max(id) from loja.doacoes where conta = c.conta and situacao = 'aberta') returning d.id into numero;
+    where d.id = (select max(id) from loja.doacoes where conta = c.conta and situacao = 'aberta' and pedido is null) returning d.id into numero;
   if numero is null then
     insert into loja.doacoes (conta, personagem, centavos, coins) values (c.conta, nome, reais * 100, ganho) returning id into numero;
   end if;
@@ -65,10 +70,57 @@ create or replace function site.doacao_paguei(u text, n bigint) returns void lan
   if not found then perform mercado.erro('Esta doação já foi avisada.'); end if;
 end $$;
 
+-- Mercado Pago. O site cria o pedido lá, anota aqui e só então mostra o Pix. O valor entra junto porque outra aba pode ter trocado o da doação.
+create or replace function site.doacao_pedido(n bigint, reais int, codigo text) returns void language plpgsql security definer set search_path = pg_catalog as $$ begin
+  update loja.doacoes set pedido = codigo where id = n and situacao = 'aberta' and pedido is null and centavos = reais * 100;
+  if not found then perform mercado.erro('O valor mudou em outra janela. Gere o Pix de novo.'); end if;
+end $$;
+
+create or replace function site.doacao_situacao(u text, n bigint) returns table (situacao text, pedido text) language sql stable security definer set search_path = pg_catalog as $$
+  select d.situacao, d.pedido from loja.doacoes d join data."Account" a on a."Id" = d.conta where a."LoginName" = u and d.id = n $$;
+
+-- Pedidos dos últimos 2 dias ainda sem pagamento, para conferir de novo se o aviso não chegou.
+create or replace function site.doacao_pendentes(u text) returns table (pedido text) language sql stable security definer set search_path = pg_catalog as $$
+  select d.pedido from loja.doacoes d join data."Account" a on a."Id" = d.conta
+  where a."LoginName" = u and d.situacao = 'aberta' and d.pedido is not null and d.criado > now() - interval '2 days' order by d.id desc limit 3 $$;
+
+-- O que o Mercado Pago respondeu sobre um pedido: 'pago', 'estornado' ou 'vencido'. Pode chegar repetido e fora de ordem: a linha fica
+-- travada e cada passo só acontece uma vez. Devolve a situação nova, ou nulo se nada mudou.
+create or replace function site.doacao_mercado_pago(n bigint, codigo text, evento text, centavos_pagos int) returns text
+language plpgsql security definer set search_path = pg_catalog as $$
+declare d loja.doacoes; saldo int; nova text; tira int := 0; begin
+  select * into d from loja.doacoes x where x.id = n and x.pedido = codigo for update;
+  if d.id is null then return null; end if;
+  if evento = 'pago' and d.situacao in ('aberta', 'vencida', 'aguardando', 'recusada') then
+    if centavos_pagos = d.centavos then
+      nova := 'confirmada';
+      perform 1 from mercado.contas where conta = d.conta for update;
+      perform mercado.lancar(d.conta, 'doacao', 0, 0, d.coins, null, 'Doação nº ' || n, 'Mercado Pago', d.personagem);
+    elsif d.situacao in ('aberta', 'vencida') then
+      nova := 'aguardando'; -- valor diferente do combinado: quem decide é a equipe
+    end if;
+  elsif evento = 'estornado' and d.situacao <> 'estornada' then
+    nova := 'estornada';
+    if d.situacao = 'confirmada' then
+      select coins into saldo from mercado.contas where conta = d.conta for update;
+      tira := least(saldo, d.coins);
+      perform mercado.lancar(d.conta, 'doacao', 0, 0, -tira, null, 'Estorno da doação nº ' || n, 'Mercado Pago', d.personagem);
+    end if;
+  elsif evento = 'vencido' and d.situacao = 'aberta' then
+    nova := 'vencida';
+  end if;
+  if nova is null then return null; end if;
+  update loja.doacoes x set situacao = nova, fechado = now(), equipe = case when nova = 'aguardando' then null else 'Mercado Pago' end,
+    pago = coalesce(centavos_pagos, x.pago), faltou = case when nova = 'estornada' and d.situacao = 'confirmada' then d.coins - tira else 0 end where x.id = n;
+  return nova;
+end $$;
+
 create or replace function loja.doacoes_abertas() returns text language sql stable set search_path = pg_catalog as $$
   select coalesce(string_agg('Nº ' || id || ': R$ ' || replace(to_char(centavos / 100.0, 'FM999990.00'), '.', ',') || ' de ' || personagem || ' por ' || coins
-    || ', ' || to_char(criado at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI'), E'\n' order by id), 'Nenhuma doação esperando.')
-  from (select * from loja.doacoes where situacao = 'aguardando' order by id limit 10) d $$;
+    || ', ' || to_char(criado at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI')
+    || case when situacao = 'estornada' then '. Estornada, e ' || faltou || ' já tinham sido gastas'
+      when pago is not null then '. Pagou R$ ' || replace(to_char(pago / 100.0, 'FM999990.00'), '.', ',') || ' no Mercado Pago' else '' end, E'\n' order by id), 'Nenhuma doação esperando.')
+  from (select * from loja.doacoes where situacao = 'aguardando' or situacao = 'estornada' and faltou > 0 and fechado > now() - interval '7 days' order by id limit 10) d $$;
 
 create or replace function loja.doacao_fechar(n bigint, aceita boolean, por text) returns text language plpgsql set search_path = pg_catalog as $$
 declare d loja.doacoes; begin
@@ -84,8 +136,10 @@ declare d loja.doacoes; begin
 end $$;
 
 revoke all on all functions in schema loja from public;
-revoke all on function site.doacao_faixas(), site.doacao_minhas(text), site.doacao_abrir(text, int), site.doacao_paguei(text, bigint) from public;
-grant execute on function site.doacao_faixas(), site.doacao_minhas(text), site.doacao_abrir(text, int), site.doacao_paguei(text, bigint) to site;
+revoke all on function site.doacao_faixas(), site.doacao_minhas(text), site.doacao_abrir(text, int), site.doacao_paguei(text, bigint),
+  site.doacao_pedido(bigint, int, text), site.doacao_situacao(text, bigint), site.doacao_pendentes(text), site.doacao_mercado_pago(bigint, text, text, int) from public;
+grant execute on function site.doacao_faixas(), site.doacao_minhas(text), site.doacao_abrir(text, int), site.doacao_paguei(text, bigint),
+  site.doacao_pedido(bigint, int, text), site.doacao_situacao(text, bigint), site.doacao_pendentes(text), site.doacao_mercado_pago(bigint, text, text, int) to site;
 
 -- ---------- catálogo ----------
 -- Sem a loja no banco (jogo ainda criando), falha e a rotina tenta de novo.

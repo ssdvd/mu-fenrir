@@ -2,6 +2,7 @@
 
 Dentro de publico/site: python tests/dev.py [vazio|povoado|fora]
 O modo também muda com o site no ar, sem reiniciar: http://127.0.0.1:8095/dev/povoado
+A doação sai por um Mercado Pago de mentira, sem rede: http://127.0.0.1:8095/dev/pago faz o Pix cair, /dev/vencido e /dev/diferente mudam o desfecho.
 """
 import json
 import os
@@ -20,6 +21,8 @@ from starlette.responses import PlainTextResponse  # noqa: E402
 from app import principal as p  # noqa: E402
 
 MODOS = ("vazio", "povoado", "fora")
+DESFECHOS = {"pago": "confirmada", "vencido": "vencida", "diferente": "aguardando"}
+doacoes = []
 modo = sys.argv[1] if len(sys.argv) > 1 else "vazio"
 contas = {"joana": "senha-boa-1", "novato": "senha-boa-1"}
 sorte = random.Random(4)
@@ -101,9 +104,29 @@ def jogo(metodo, caminho, **kw):
     return Resposta(200)
 
 
+def doacao_de_mentira(sql, v):
+    if "faixas" in sql:
+        return [{"ate": a, "vezes": x} for a, x in ((50, 10), (100, 11), (200, 12), (10000, 14))]
+    if "minhas" in sql:
+        return [d for d in reversed(doacoes) if d["situacao"] not in ("aberta", "vencida")]
+    if "situacao" in sql:
+        return [{"situacao": d["situacao"], "pedido": None} for d in doacoes if d["id"] == v[1]]
+    if "abrir" in sql:
+        doacoes.append({"id": len(doacoes) + 1, "centavos": v[1] * 100, "coins": v[1] * 10, "situacao": "aberta", "criado": "2026-12-22T20:00:00Z"})
+        return [{"numero": len(doacoes), "ganho": v[1] * 10}]
+    return []
+
+
+def pedido_de_mentira(numero, reais, email):
+    p.PIX_CHAVE, p.PIX_NOME = "chave@exemplo.com", "Loja Exemplo"
+    return f"ORD{numero}", p.pix(reais * 100, numero)
+
+
 def banco(sql, *v):
     if modo == "fora":
         raise HTTPException(503, p.FORA_DO_AR)
+    if "doacao_" in sql:
+        return doacao_de_mentira(sql, v)
     if "mercado" in sql:
         return mercado_de_mentira(sql)
     if "conferir" in sql:
@@ -125,12 +148,15 @@ def banco(sql, *v):
 
 def trocar_modo(request):
     global modo
+    if request.path_params["modo"] in DESFECHOS and doacoes:
+        doacoes[-1]["situacao"] = DESFECHOS[request.path_params["modo"]]
     modo = request.path_params["modo"] if request.path_params["modo"] in MODOS else modo
     p._cache.clear()
     return PlainTextResponse(modo)
 
 
-p.chamar_jogo, p.consultar = jogo, banco
+p.chamar_jogo, p.consultar, p.criar_pedido = jogo, banco, pedido_de_mentira
+p.MP_TOKEN = p.MP_SEGREDO = "" if os.environ.get("DEV_SEM_MP") else "dev"
 p.app.router.routes.insert(0, Route("/dev/{modo}", trocar_modo))
 
 if __name__ == "__main__":
