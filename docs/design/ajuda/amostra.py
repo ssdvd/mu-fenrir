@@ -94,7 +94,7 @@ def pagina_mapas():
             vistos.add(m)
             lista.append((mapas[m], nivel))
     n = 4
-    spots = sorted((s for s in dados["spots"] if s[0] == n), key=lambda s: monstros[s[1]]["nivel"])
+    spots = sorted((s[:5] for s in dados["spots"] if s[0] == n), key=lambda s: monstros[s[1]]["nivel"])
     entradas = {}
     for nome, zen, nivel, m in dados["viagens"]:
         if m == n:
