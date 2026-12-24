@@ -51,6 +51,12 @@ jobs:
           pip install -r requirements.txt pytest
           python -m pytest -q
 
+      - name: Testes do crédito pelo hub
+        working-directory: publico/equipe
+        run: |
+          pip install -r requirements.txt pytest httpx
+          python -m pytest -q
+
       - name: Subir a versão pública
         run: bash testes/ensaio-publico.sh subir
 

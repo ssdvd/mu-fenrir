@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 P=${PROJETO_ENSAIO:-mu-ensaio} IP=${IP_ENSAIO:-127.127.127.128}
 export IP_ESCUTA=$IP IP_PUBLICO=$IP IMAGEM_BOT=$P-carga SITE_ORIGEM=http://127.0.0.1:${PORTA_ENSAIO:-8091}
 # Senhas fixas de propósito: só existem no ensaio, que não abre porta para fora da máquina.
-export DB_ADMIN_PW=ensaio OPENMU_ADMIN_PASSWORD=ensaio SITE_DB_PW=ensaio SITE_CHAVE_API=omu_ensaio SITE_SEGREDO_SESSAO=ensaio SITE_PIX_CHAVE=ensaio@exemplo.com
+export DB_ADMIN_PW=ensaio OPENMU_ADMIN_PASSWORD=ensaio SITE_DB_PW=ensaio SERVICE_PASSWORD_EQUIPE=ensaio SITE_CHAVE_API=omu_ensaio SITE_SEGREDO_SESSAO=ensaio SITE_PIX_CHAVE=ensaio@exemplo.com
 compor() { docker compose -p "$P" -f docker-compose.vps.yml -f docker-compose.vps-local.yml "$@"; }
 # Teste com robô: ele entra no jogo pela rede do ensaio.
 # Uma falha não para os outros testes; no fim, a lista do que falhou.
@@ -24,6 +24,8 @@ case "${1:-}" in
           ip_jogo=$(docker inspect -f "{{(index .NetworkSettings.Networks \"${P}_default\").IPAddress}}" "$jogo")
           com_robo testar_publico "$IP" "$SITE_ORIGEM"
           fazer testar_mercado python3 testes/testar_mercado.py "$banco"
+          # O serviço do hub entra no banco com a senha dele e enxerga o registro.
+          fazer equipe_no_banco compor exec -T mu-fenrir-equipe python -c "from app.principal import consultar; print(consultar('select * from equipe.registro()'))"
           fazer fases docker run --rm --network "${P}_default" -e DB_HOST=mu-online-db -e DB_ADMIN_PW "$P-fases"
           com_robo testar_mercado_jogo "$banco" "$SITE_ORIGEM"
           com_robo testar_baus "$banco"

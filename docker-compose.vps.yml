@@ -81,6 +81,8 @@ services:
       PGDATABASE: openmu
       SITE_DB_PW: ${SITE_DB_PW:?defina SITE_DB_PW}
       SITE_CHAVE_API: ${SITE_CHAVE_API:?defina SITE_CHAVE_API}
+      # O Coolify cria esta senha sozinho. Vazia, só o crédito pelo hub fica desligado.
+      EQUIPE_DB_PW: ${SERVICE_PASSWORD_EQUIPE}
     volumes:
       - ${DIR_BACKUPS:-/srv/mu-online/backups}:/backups
     security_opt:
@@ -118,6 +120,29 @@ services:
     networks:
       default:
       coolify:
+
+  # Fenrir Coins pelo hub do David. Sem porta, domínio nem router: só o hub-api chega aqui, pela rede "coolify", e todo pedido
+  # precisa do cookie do login compartilhado, conferido de novo pelo serviço.
+  mu-fenrir-equipe:
+    build: ./publico/equipe
+    restart: unless-stopped
+    environment:
+      DB_HOST: mu-online-db
+      EQUIPE_DB_PW: ${SERVICE_PASSWORD_EQUIPE}
+    expose:
+      - "8000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.25
+    networks:
+      default:
+      coolify:
+        aliases:
+          - mu-fenrir-equipe
 
   mu-online-painel:
     build: ./publico/painel

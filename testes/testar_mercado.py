@@ -5,6 +5,7 @@ Cria contas descartáveis (mt...) e as apaga no fim. Só rodar em cópia de test
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
 
 BANCO = sys.argv[1]
 
@@ -130,5 +131,38 @@ confere("extrato bate com o saldo", sql("""select count(*) from mercado.contas c
   where (c.bencao, c.alma, c.coins) is distinct from (s.b, s.a, s.f)"""), "0")
 for proibido in ("select * from mercado.contas", "select mercado.mover('sacar_joias', 'mt2', '{}')", "select mercado.entregar('a', 'mt2', 1, 'b')", "select mercado.registro('')", 'select * from data."Item"'):
     confere("site sem acesso: " + proibido[:32], sql(proibido, "site"), "ERRO: permission denied")
-sql(LIMPAR)
+
+
+# ---------- crédito pelo hub (publico/backup/equipe.sql) ----------
+def creditar(pedido, pers, qtd, motivo="prova"):
+    return sql(f"select personagem || ' ' || coins || ' ' || saldo || ' ' || repetido from equipe.creditar('{pedido}', '{pers}', {qtd}, '{motivo}')", "equipe")
+
+
+preparar()
+um = uuid4()
+confere("busca pelo nome", sql("select personagem || ' ' || conta || ' ' || coins from equipe.buscar('MT2')", "equipe"), "Mt2 mt2 0")
+confere("busca avisa conta da equipe", sql("select recusa from equipe.buscar('mt4')", "equipe"), "Conta da equipe")
+confere("busca curta não lista ninguém", sql("select count(*) from equipe.buscar('m')", "equipe"), "0")
+confere("credita", creditar(um, "mt2", 50), "Mt2 50 50 false")
+confere("repetir o pedido não credita", creditar(um, "mt2", 50), "Mt2 50 50 true")
+confere("pedido reaproveitado com outro valor", creditar(um, "mt2", 60), "ERRO: Este pedido já foi usado")
+dois = uuid4()
+with ThreadPoolExecutor(8) as p:
+    r = list(p.map(lambda _: creditar(dois, "mt3", 30), range(8)))
+confere("oito cliques ao mesmo tempo, um crédito", " ".join(sorted(set(r))), "Mt3 30 30 false Mt3 30 30 true")
+confere("só um deles valeu", str(sum(x.endswith("false") for x in r)), "1")
+tres = uuid4()
+confere("tirar mais do que tem", creditar(tres, "mt2", -51), "ERRO: Mt2 só tem 50")
+confere("recusa libera o pedido", creditar(tres, "mt2", -20), "Mt2 -20 30 false")
+confere("sem motivo", creditar(uuid4(), "mt2", 5, " "), "ERRO: Diga o motivo")
+confere("zero", creditar(uuid4(), "mt2", 0), "ERRO: A quantidade")
+confere("conta da equipe não recebe", creditar(uuid4(), "mt4", 5), "ERRO: Contas da equipe")
+confere("registro", sql("select personagem || ' ' || coins || ' ' || autor from equipe.registro() limit 1", "equipe"), "Mt2 -20 Hub")
+confere("extrato bate com o saldo", sql("""select count(*) from mercado.contas c where c.coins <> (select coalesce(sum(coins), 0) from mercado.extrato e where e.conta = c.conta)"""), "0")
+for proibido in ("select * from equipe.creditos", "select * from mercado.contas", "select mercado.entregar('a', 'mt2', 1, 'b')", 'select * from data."Account"',
+                 "select * from site.personagens_todos"):
+    confere("equipe sem acesso: " + proibido[:40], sql(proibido, "equipe"), "ERRO: permission denied")
+for proibido in (f"select equipe.creditar('{uuid4()}', 'mt2', 1, 'b')", "select * from equipe.buscar('mt')"):
+    confere("site não credita: " + proibido[:30], sql(proibido, "site"), "ERRO: permission denied")
+sql("delete from equipe.creditos where personagem like 'Mt%';" + LIMPAR)
 print("TUDO OK")
