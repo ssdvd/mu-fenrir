@@ -3,6 +3,9 @@
     "resumo": "Os itens de consumir agora dizem o que fazem.",
     "novo": [
       "Passe o mouse em uma poção, comida, joia, caixa, selo ou pergaminho para ver o que faz, quanto e por quanto tempo. Os pergaminhos e orbes de habilidade contam o que a habilidade faz."
+    ],
+    "melhorou": [
+      "A Maçã agora serve em qualquer nível: recupera 8% da vida máxima. Antes, não curava nada do nível 50 em diante."
     ]
   },
   {
