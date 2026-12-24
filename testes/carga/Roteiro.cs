@@ -39,7 +39,7 @@ sealed partial class Bot
     public async Task RoteiroAsync(IPAddress ip, int porta, string[] passos)
     {
         _roteiro = true;
-        _party = passos.Any(p => p.Split(':')[0] is "convidar" or "desafiar" or "aceitar" or "bater" or "combo"); // só assim guarda quem está na tela
+        _party = passos.Any(p => p.Split(':')[0] is "convidar" or "desafiar" or "aceitar" or "recusar" or "bater" or "combo"); // só assim guarda quem está na tela
         using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         await EntrarAsync(ip, porta, prazo.Token);
         if (!NoJogo)
@@ -121,7 +121,7 @@ sealed partial class Bot
                     break;
                 case "aceitar" or "recusar": // espera o pedido chegar
                     await AteAsync(() => _duelo.ContainsKey(2), 60, passo);
-                    await c.SendDuelStartResponseAsync(p[0] == "aceitar", _vistos[p[1]], p[1]);
+                    await c.SendDuelStartResponseAsync(p[0] == "aceitar", System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(_vistos[p[1]]), p[1]); // como o cliente real, 0.11
                     break;
                 case "bater": // no outro personagem, enquanto o tempo não acaba
                     for (var ate = Environment.TickCount64 + (1000 * N(2)); NoJogo && Environment.TickCount64 < ate;)
