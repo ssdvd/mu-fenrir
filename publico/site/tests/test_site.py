@@ -1,5 +1,7 @@
 """Testes do site sem banco nem jogo: as duas dependências são trocadas por dublês."""
 import base64
+import hashlib
+import hmac
 import json
 import os
 
@@ -59,7 +61,7 @@ def site(monkeypatch):
     monkeypatch.setattr(p, "consultar", banco)
     p._cache.clear()
     for limite in (p.pedidos_cadastro, p.contas_por_ip, p.contas_total, p.entradas_ip, p.entradas_conta, p.entradas_total, p.leituras,
-                   p.negocios, p.senhas_bau):
+                   p.negocios, p.senhas_bau, p.gerar_pix):
         limite.usos.clear()
     c = TestClient(p.app, base_url="https://mu.teste", headers=ORIGEM)
     c.contas, c.chamadas, c.emails = contas, chamadas, emails
@@ -117,7 +119,7 @@ def test_cadastro_sem_email_e_recusado(site):
 
 
 def test_doacao(site, monkeypatch):
-    assert site.get("/api/doacao").json() == {"aberta": False, "faixas": [{"ate": 50, "vezes": 10}, {"ate": 10000, "vezes": 14}]}
+    assert site.get("/api/doacao").json() == {"aberta": False, "automatica": False, "faixas": [{"ate": 50, "vezes": 10}, {"ate": 10000, "vezes": 14}]}
     assert site.post("/api/doacao", json={"reais": 10}).status_code == 403  # sem chave Pix não abre
     monkeypatch.setattr(p, "PIX_CHAVE", "chave@exemplo.com")
     assert site.post("/api/doacao", json={"reais": 10}).status_code == 401
@@ -313,3 +315,146 @@ def test_vitrine_e_publica(site, loja):
     fora = TestClient(p.app, base_url="https://mu.teste")
     assert fora.get("/api/mercado").status_code == 200
     assert fora.get("/api/mercado/conta").status_code == 401
+
+
+# ---------- Mercado Pago ----------
+PIX_MP = "00020126580014br.gov.bcb.pix0136b76aa9c2-2ec4-4110-954e-ebfe34f05b61520400005303986540525.005802BR5912Loja Exemplo6009Sao Paulo62070503***6304B70B"
+
+
+@pytest.fixture
+def mp(site, monkeypatch):
+    """O site com o Mercado Pago ligado: `pedido` é o que a API devolve, `aplicados` o que chega ao banco."""
+    monkeypatch.setattr(p, "MP_TOKEN", "token-de-mentira")
+    monkeypatch.setattr(p, "MP_SEGREDO", "assinatura")
+    monkeypatch.setattr(p.time, "sleep", lambda s: None)
+    site.pedido = {"id": "ORD01ABC", "status": "action_required", "status_detail": "waiting_transfer", "external_reference": "mufenrir-7",
+                   "total_paid_amount": None, "transactions": {"payments": [{"payment_method": {"id": "pix", "qr_code": PIX_MP}}]}}
+    site.enviados, site.aplicados, site.ligados, site.api, site.doacao = [], [], [], 200, "aberta"
+    antes = p.consultar
+
+    def api(metodo, url, **kw):
+        site.enviados.append((metodo, url, kw))
+        return Resposta(site.api if site.api != 200 or metodo == "GET" else 201, site.pedido)
+
+    def banco(sql, *v):
+        if "doacao_mercado_pago" in sql:
+            site.aplicados.append(v)
+            site.doacao = {"pago": "confirmada", "estornado": "estornada", "vencido": "vencida"}[v[2]]
+            return [{"situacao": site.doacao}]
+        if "doacao_situacao" in sql:
+            return [{"situacao": site.doacao, "pedido": "ORD01ABC"}] if v == ("joana", 7) else []
+        if "doacao_pendentes" in sql:
+            return [{"pedido": "ORD01ABC"}]
+        if "doacao_pedido" in sql:
+            site.ligados.append(v)
+            return [{}]
+        return antes(sql, *v)
+
+    monkeypatch.setattr(p.httpx, "request", api)
+    monkeypatch.setattr(p, "consultar", banco)
+    return site
+
+
+def avisar(site, codigo="ORD01ABC", segredo="assinatura", tipo="order", **cabecalhos):
+    manifesto = f"id:{codigo.lower()};request-id:pedido-1;ts:1742505638683;"
+    v1 = hmac.new(segredo.encode(), manifesto.encode(), hashlib.sha256).hexdigest()
+    return site.post(f"/api/doacao/aviso?data.id={codigo}&type={tipo}", json={"data": {"status": "processed"}},
+                     headers={"origin": "", "x-request-id": "pedido-1", "x-signature": f"ts=1742505638683,v1={v1}", **cabecalhos})
+
+
+def pagar(site, valor="25.00"):
+    site.pedido.update(status="processed", status_detail="accredited", total_paid_amount=valor)
+
+
+def test_mp_gera_o_pix(mp):
+    assert mp.get("/api/doacao").json()["automatica"] is True
+    assert mp.post("/api/doacao", json={"reais": 25, "email": "a@b.com"}).status_code == 401
+    mp.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
+    for ruim in ("", "sem-arroba", "a@b"):
+        assert mp.post("/api/doacao", json={"reais": 25, "email": ruim}).status_code == 400 and not mp.enviados
+    r = mp.post("/api/doacao", json={"reais": 25, "email": "Doador@Exemplo.com"})
+    assert r.status_code == 201 and "token-de-mentira" not in r.text
+    assert (r.json()["codigo"], r.json()["nome"], r.json()["automatica"]) == (PIX_MP, "Loja Exemplo", True)
+    metodo, url, kw = mp.enviados[0]
+    assert (metodo, url) == ("POST", "https://api.mercadopago.com/v1/orders") and kw["headers"]["X-Idempotency-Key"]
+    assert (kw["json"]["external_reference"], kw["json"]["total_amount"], kw["json"]["payer"]) == ("mufenrir-7", "25.00", {"email": "doador@exemplo.com"})
+    assert mp.ligados == [(7, 25, "ORD01ABC")]
+    assert mp.post("/api/doacao/paguei", json={"numero": 7}).status_code == 409
+
+
+def test_mp_fora_do_ar_nao_mostra_pix(mp, capsys):
+    mp.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
+    mp.api = 500
+    assert mp.post("/api/doacao", json={"reais": 25, "email": "doador@exemplo.com"}).status_code == 503
+    mp.api, mp.pedido = 200, {"id": "ORD01ABC", "status": "processing", "transactions": {}}
+    assert mp.post("/api/doacao", json={"reais": 25, "email": "doador@exemplo.com"}).status_code == 503
+    assert not mp.ligados and "doador@exemplo.com" not in capsys.readouterr().out
+
+
+def test_mp_aviso_so_vale_com_assinatura_e_consulta(mp):
+    pagar(mp)
+    assert avisar(mp, segredo="outra").status_code == 401
+    assert avisar(mp, **{"x-signature": ""}).status_code == 401
+    assert avisar(mp, **{"x-signature": "ts=1,v1=é".encode("latin-1")}).status_code == 401
+    assert avisar(mp, **{"x-request-id": "trocado"}).status_code == 401
+    assert mp.enviados == [] and mp.aplicados == []
+    assert avisar(mp).status_code == 200
+    assert mp.aplicados == [(7, "ORD01ABC", "pago", 2500)]
+    # O corpo do aviso diz "processed", mas quem decide é a consulta.
+    mp.aplicados.clear()
+    mp.pedido.update(status="action_required", status_detail="waiting_transfer")
+    assert avisar(mp).status_code == 200 and mp.aplicados == []
+
+
+@pytest.mark.parametrize("situacao,detalhe,evento", [
+    ("refunded", "refunded", "estornado"), ("charged_back", "in_process", "estornado"), ("charged_back", "settled", "estornado"),
+    ("charged_back", "reimbursed", None), ("processed", "partially_refunded", None), ("canceled", "expired", "vencido"),
+    ("failed", "expired", "vencido"), ("processing", "in_process", None)])
+def test_mp_situacoes(mp, situacao, detalhe, evento):
+    mp.pedido.update(status=situacao, status_detail=detalhe, total_paid_amount="25.00")
+    assert avisar(mp).status_code == 200
+    assert mp.aplicados == ([(7, "ORD01ABC", evento, None)] if evento else [])
+
+
+def test_mp_ignora_o_que_nao_e_daqui(mp):
+    pagar(mp)
+    for referencia in ("cobranca-7", None, "mufenrir-7x", "xmufenrir-7"):
+        mp.pedido["external_reference"] = referencia
+        assert avisar(mp).status_code == 200
+    mp.pedido["external_reference"] = "mufenrir-7"
+    assert avisar(mp, "ORDOUTRO").status_code == 200  # a API devolveu outro pedido
+    assert avisar(mp, tipo="payment").status_code == 200
+    mp.api = 404  # o botão de teste do painel manda um pedido que não existe
+    assert avisar(mp).status_code == 200
+    assert mp.aplicados == []
+    mp.api = 500
+    assert avisar(mp).status_code == 503  # o Mercado Pago tenta de novo
+
+
+def test_mp_valor_estranho_vai_como_veio(mp):
+    for valor, centavos in (("25.01", 2501), ("10", 1000), ("nada", 0), (None, 0), ("NaN", 0)):
+        mp.aplicados.clear()
+        pagar(mp, valor)
+        assert avisar(mp).status_code == 200 and mp.aplicados[0][3] == centavos
+
+
+def test_mp_pagina_confere_sem_o_aviso(mp):
+    assert mp.get("/api/doacao/situacao/7").status_code == 401
+    mp.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
+    assert mp.get("/api/doacao/situacao/8").status_code == 404
+    assert mp.get("/api/doacao/situacao/7").json() == {"situacao": "aberta"}
+    mp.get("/api/doacao/situacao/7")
+    assert len(mp.enviados) == 1  # não repete a pergunta a cada consulta da página
+    p._cache.clear()
+    pagar(mp)
+    assert mp.get("/api/doacao/situacao/7").json() == {"situacao": "confirmada"}
+
+
+def test_mp_so_liga_com_as_duas_credenciais(mp, monkeypatch):
+    monkeypatch.setattr(p, "MP_SEGREDO", "")
+    assert mp.get("/api/doacao").json()["aberta"] is False
+    assert avisar(mp, segredo="").status_code == 404
+    monkeypatch.setattr(p, "PIX_CHAVE", "chave@exemplo.com")
+    assert mp.get("/api/doacao").json() | {"faixas": 0} == {"aberta": True, "automatica": False, "faixas": 0}
+    # Só o aviso dispensa a origem; o resto continua fechado.
+    assert mp.post("/api/doacao", json={"reais": 5}, headers={"origin": "https://outro.site"}).status_code == 403

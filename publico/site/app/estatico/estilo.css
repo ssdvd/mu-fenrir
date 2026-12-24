@@ -313,6 +313,7 @@ dialog .peca .preco { margin: 0; }
 .reais input:not([type="checkbox"]) { font-size: 1.7rem; font-weight: 700; padding-left: 3.4rem; min-height: 3.8rem; }
 .ganho { margin: 1rem 0 0; color: var(--prata); font-weight: 700; }
 .ganho b { font: 700 2.9rem/1 var(--titulo); color: var(--ouro-claro); margin-right: .3rem; }
+.pagador, #pix-espera { margin-top: 1.2rem; }
 .doar .nota { margin: .5rem 0 0; font-size: 1.0625rem; }
 .faixas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; border-left: 1px solid var(--junta); }
 .faixas li { display: flex; flex-direction: column; justify-content: center; padding: 1.4rem 1.8rem; box-shadow: inset 0 0 0 .5px var(--junta); }
