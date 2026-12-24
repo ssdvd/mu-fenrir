@@ -1,4 +1,4 @@
-"""Remonta as pinturas originais do jogo, que o cliente guarda cortadas em pedaços, e grava as imagens do site.
+"""Remonta as pinturas originais do jogo, que o cliente guarda cortadas em pedaços, e grava as imagens do site e do launcher.
 
 Uso, na raiz do repo: python docs/design/montar-capa.py <pasta Data do cliente>   (precisa de Pillow)
 Use um cliente com a arte de fábrica: o gerar-telas.py troca essas mesmas telas pelas nossas no pacote do launcher.
@@ -9,7 +9,7 @@ import io
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 INTERFACE, LOGO = Path(sys.argv[1]) / "Interface", Path(sys.argv[1]) / "Logo"
 SAIDA = Path(__file__).resolve().parents[2] / "publico/site/app/estatico"
@@ -52,6 +52,20 @@ for y in range(cena.height):
 previa.paste(cena, (-150, 0), sombra.resize(cena.size))
 ImageDraw.Draw(previa).text((600, 505), "MU Fenrir", "#f1ede6", ImageFont.truetype(SAIDA / "fontes/grenze-gotisch.woff2", 170), "mm")
 previa.save(SAIDA / "capa.jpg", quality=88, optimize=True)
+
+# Fundo do launcher: 960 x 600, gravado no dobro para telas com escala. O cavaleiro fica à direita; a esquerda escurece para o texto.
+L, A = 1920, 1200
+fundo = Image.new("RGB", (L, A), "#07090f")
+cena = capa.resize((capa.width * 5 // 4, ALTURA * 5 // 4), Image.LANCZOS)
+lado = Image.new("L", (L, 1))
+for x in range(L):
+    lado.putpixel((x, 0), round(255 * min(1, max(0, (x - 480) / 520))))
+baixo = Image.new("L", (1, A))
+for y in range(A):
+    baixo.putpixel((0, y), round(255 * min(1, max(0, (cena.height - 10 - y) / 420))))
+fundo.paste(cena.crop((-(1350 - cena.width // 2), 0, L - (1350 - cena.width // 2), A)), (0, 0), ImageChops.multiply(lado.resize((L, A)), baixo.resize((L, A))))
+ImageDraw.Draw(fundo).text((80, 122), "MU Fenrir", "#f1ede6", ImageFont.truetype(SAIDA / "fontes/grenze-gotisch.woff2", 128), "lm")
+fundo.save(SAIDA.parents[3] / "launcher/app/fundo.jpg", quality=88, optimize=True)
 
 pintura("lo_back_s5_im0{}.OZJ").save(SAIDA / "season6.jpg", quality=84, optimize=True, progressive=True)
 

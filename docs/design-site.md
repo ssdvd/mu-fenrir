@@ -72,8 +72,9 @@ Estados cobertos: carregando, vazio, erro com nova tentativa, fora do ar, cadast
 
 ## 6. Arte, fontes e licenças
 
-- **Ilustrações:** a capa, a Season 6, o céu e a prévia do link saem do cliente do jogo por `docs/design/montar-capa.py`. Use um cliente com a arte de fábrica, porque o pacote do launcher troca essas telas. O lobo do ícone, do jogo e do launcher continua saindo de `gerar-telas.py` e `adaptar-arte.py`.
+- **Ilustrações:** a capa, a Season 6, o céu e a prévia do link saem do cliente do jogo por `docs/design/montar-capa.py`. Use um cliente com a arte de fábrica, porque o pacote do launcher troca essas telas. O lobo do ícone e do jogo continua saindo de `gerar-telas.py` e `adaptar-arte.py`.
 - **Itens do mercado:** `docs/design/gerar-itens.py` desenha cada item a partir do modelo 3D do cliente, na posição do inventário, e grava em `estatico/itens`, junto com os nomes em português do jogo (`itens.json`). Rodar de novo quando o pacote de dados do cliente mudar (uns 2 minutos).
+- **Launcher:** o mesmo visual, em `launcher/app/Janela.cs`. O fundo sai de `montar-capa.py`, e a Figtree vai dentro do programa (`figtree-400.ttf` e `figtree-700.ttf`).
 - **Fontes:** Figtree e Grenze Gotisch, as duas com SIL Open Font License 1.1, servidas pelo próprio site com as licenças em `estatico/fontes/`. A Alegreya Sans continua na pasta porque `telas.html` a usa nas artes do jogo.
 
 ## 7. Limites

@@ -25,5 +25,8 @@
     <Reference Include="System.Web.Extensions" />
     <Reference Include="Microsoft.CSharp" />
     <EmbeddedResource Include="fundo.jpg" LogicalName="fundo.jpg" Condition="Exists('fundo.jpg')" />
+    <EmbeddedResource Include="figtree-400.ttf" LogicalName="figtree-400.ttf" />
+    <EmbeddedResource Include="figtree-700.ttf" LogicalName="figtree-700.ttf" />
+    <EmbeddedResource Include="OFL-Figtree.txt" LogicalName="OFL-Figtree.txt" />
   </ItemGroup>
 </Project>

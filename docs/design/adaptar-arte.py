@@ -47,12 +47,6 @@ def ampliar(imagens: dict[str, Image.Image]) -> dict[str, Image.Image]:
 
 def abertura(grande: Image.Image) -> None:
     telas.titulo_e_carga(grande, sem_barra(grande))
-    # Fundo do launcher: 1200 x 630, com o nome. As imagens do site saem do montar-capa.py.
-    banda = grande.crop((0, round(a * .1165), l, round(a * .832)))
-    corte = banda.resize((round(630 * banda.width / banda.height), 630), Image.LANCZOS)
-    sobra = corte.width - 1200
-    corte = corte.crop((sobra // 3, 0, sobra // 3 + 1200, 630))
-    corte.save(RAIZ / "launcher/app/fundo.jpg", quality=90)
 
 
 def sem_barra(grande: Image.Image) -> Image.Image:
