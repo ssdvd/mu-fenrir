@@ -122,6 +122,30 @@ assert saida.count("compra: 0") == 9 and saida.count("uso: 0") == 8, saida
 assert saldos(saida)[-1][1] == 100000 - 150, saldos(saida)
 print("ok joias e caixas com Pontos Goblin, e compra com W Coin (P)")
 
+# Caixas em quantidade, com 60 casas livres no inventário: o resto vai para o Baú 1, e se faltar lugar nos dois nada entra nem é gasto.
+def caixas(nome, onde):
+    dono = f"""(select "VaultId" from data."Account" where "LoginName" = '{nome}')""" if onde == "bau" else f"""(select "InventoryId" from data."Character" where "Name" = '{nome}')"""
+    return int(sql(f"""select count(*) from data."Item" i join config."ItemDefinition" d on d."Id" = i."DefinitionId" where i."ItemStorageId" = {dono} and d."Group" = 14 and d."Number" = 11 and i."Level" = 12"""))
+
+
+MUITAS = "cai" + sufixo
+sql(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
+  values (gen_random_uuid(), '{MUITAS}', public.crypt('{SENHA}', public.gen_salt('bf', 8)), '', '', now(), 0, 0, '', false)""")
+bot(MUITAS, "saldo")
+sql(f"""update data."Account" set "GoblinPoints" = 1000000 where "LoginName" = '{MUITAS}';
+delete from data."Item" where "ItemStorageId" in (select "InventoryId" from data."Character" where "Name" = '{MUITAS}');
+insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
+  select gen_random_uuid(), c."InventoryId", d."Id", 12 + n, 1, 0, false, 0, 0 from data."Character" c, config."ItemDefinition" d, generate_series(0, 3) n where c."Name" = '{MUITAS}' and d."Group" = 14 and d."Number" = 13""")
+saida = bot(MUITAS, comprar("kundun-5", "Goblin", 36), usar("kundun-5", 36), "saldo")  # a opção de índice q - 1 é a de q caixas
+assert "compra: 0" in saida and "uso: 0" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (37, 0), saida
+assert saldos(saida)[-1][2] == 1000000 - 37 * 3200, saldos(saida)
+saida = bot(MUITAS, comprar("kundun-5", "Goblin", 119), usar("kundun-5", 119), "saldo")
+assert "uso: 0" in saida and "97 de 120 foram para o Baú 1" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 97), saida
+saida = bot(MUITAS, comprar("kundun-5", "Goblin", 23), usar("kundun-5", 23), usar("kundun-5", 23))
+assert "uso: 0" not in saida and "Falta lugar" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 97), saida
+assert saldos(bot(MUITAS, "saldo"))[-1][2] == 1000000 - 181 * 3200
+print("ok caixas em quantidade: 37 no inventário, 120 divididas com o Baú 1, e sem lugar nada se perde")
+
 seq, moeda = pacote("enviar-500", "Enviar")
 antes = saldos(bot(RUI, "saldo"))[0]
 envio = bot(LIA, "saldo", f"presente:{seq}:{moeda}:{RUI}", "saldo", f"comprar:{seq}:0:{moeda}", f"presente:{seq}:{moeda}:ninguem", "saldo")

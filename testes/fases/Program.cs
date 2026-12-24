@@ -3,6 +3,7 @@
 // Muda a fase do banco e deixa na que estava. Só rodar em cópia de teste. Uso: Fenrir.TesteFases <fases.json> [sorteios por grupo]
 using System.Reflection;
 using System.Text.Json;
+using Fenrir.Trava;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using MUnique.OpenMU.DataModel.Configuration;
@@ -239,12 +240,29 @@ async Task TestarFase(int fase)
 
     // Caixas, com os grupos de cada nível juntos (como ao abrir) e cada um por si.
     var caixas = 0;
+    var deEquipamento = new List<string>();
     foreach (var caixa in config.Items.Where(i => i.DropItems.Count > 0))
     {
         foreach (var grupos in caixa.DropItems.GroupBy(g => g.SourceItemLevel))
         {
             caixas++;
             var nome = $"{caixa.Name.ValueInNeutralLanguage}+{grupos.Key}";
+            if (SorteioDaCaixa.Possiveis(caixa, grupos.Key) is { Count: > 0 } possiveis)
+            {
+                deEquipamento.Add(nome);
+                for (var i = 0; i < sorteios; i++)
+                {
+                    var item = SorteioDaCaixa.Sortear(gerador.Original, possiveis, new());
+                    Confere(item?.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent) is true, $"fase {fase}: {nome} não deu item excelente");
+                    if (item is not null)
+                    {
+                        Examinar(item, nome);
+                    }
+                }
+
+                continue;
+            }
+
             for (var i = 0; i < sorteios; i++)
             {
                 if (gerador.Original.GenerateItemDrop(grupos).Item is { } item)
@@ -266,6 +284,37 @@ async Task TestarFase(int fase)
                 }
             }
         }
+    }
+
+    Confere(!deEquipamento.Contains("Box of Luck+0"), $"fase {fase}: a Caixa da Sorte mudou");
+    foreach (var nivel in Enumerable.Range(8, 5))
+    {
+        Confere(deEquipamento.Contains($"Box of Luck+{nivel}"), $"fase {fase}: a Kundun +{nivel - 7} não dá só excelente");
+    }
+
+    if (fase == 1)
+    {
+        const int Abertas = 200_000;
+        var (regras, kundun) = (new ConfiguracaoDasCaixas(), config.Items.Single(i => i.Group == 14 && i.Number == 11));
+        var possiveis = SorteioDaCaixa.Possiveis(kundun, 12).Where(d => d.Group <= 11).ToList();
+        int full = 0, duas = 0;
+        for (var i = 0; i < Abertas; i++)
+        {
+            var item = SorteioDaCaixa.Sortear(gerador.Original, possiveis, regras)!;
+            var sorte = item.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.Luck);
+            var opcoes = item.ItemOptions.Count(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent);
+            full += opcoes == 2 && sorte ? 1 : 0;
+            duas += opcoes == 2 && !sorte ? 1 : 0;
+        }
+
+        foreach (var (nome, vieram, chance) in new[] { ("full", full, regras.Full), ("com 2 opções sem sorte", duas, regras.DuasOpcoes) })
+        {
+            var esperado = Abertas * chance / 100;
+            Confere(Math.Abs(vieram - esperado) <= 5 * Math.Sqrt(esperado), $"Kundun +5: {vieram} {nome} em {Abertas}, esperava {esperado:0}");
+        }
+
+        Console.WriteLine($"   só excelente em {string.Join(", ", deEquipamento)}");
+        Console.WriteLine($"   Kundun +5: {100.0 * full / Abertas:0.00}% full e {100.0 * duas / Abertas:0.00}% com 2 opções sem sorte, em {Abertas} abertas");
     }
 
     // Prêmios de evento (Chaos Castle, Blood Castle e os outros).

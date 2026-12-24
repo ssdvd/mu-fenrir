@@ -12,6 +12,7 @@ AQUI = Path(__file__).parent
 SQL = AQUI.parent / "publico/backup/loja.sql"
 SITE = "https://mu-fenrir.ssdvdlab.tech/#doar"
 MOEDAS = {"C": (0, 508), "P": (1, 509), "G": (2, 0)}  # número no servidor e no cliente
+QUANTIDADES = 8000  # primeira opção dos itens com "ate" no loja.json: 200 números por item, e o número é 8000 + 200 * item + quantidade
 TROCA = 7000  # série da aba Converter: o preço é em Fenrir Coins, que o OpenMU não conhece; quem cobra é o Loja.cs
 
 # Onde o jogo desenha cada ícone, medido nos modelos 3D: âncora (x, y), deslocamento (x, y), escala e centro do modelo (x, y).
@@ -55,6 +56,10 @@ def montar() -> tuple[dict, list[dict], dict[str, dict]]:
         opcoes = [{"preco": o[0], "dias": o[1] if len(o) > 1 else 0, "qtd": o[2] if len(o) > 2 else 1,
                    "seq": antigo[1] if antigo else 3000 + 10 * n + i} for i, o in enumerate(item["opcoes"])]
         assert (not antigo or len(opcoes) == 1) and len(opcoes) <= 3, "a janela mostra três opções sem rolar"
+        if "ate" in item:  # quantidade à escolha: uma opção por quantidade, e a tela (telas) escolhe pelo número digitado
+            faixa, um = QUANTIDADES + 200 * sum("ate" in x for x in list(loja["itens"].values())[:n]), opcoes[0]
+            assert item["ate"] <= 199 and faixa + 199 < 10000
+            opcoes += [{"preco": um["preco"] * q, "dias": 0, "qtd": q, "seq": faixa + q} for q in range(2, item["ate"] + 1)]
         produtos[chave] = {**item, "texto": texto, "opcoes": opcoes, "seq": antigo[0] if antigo else 3000 + n, "nivel": item.get("nivel", 0)}
     for a, aba in enumerate(loja["abas"]):
         ordem = 0
@@ -87,7 +92,7 @@ def arquivos() -> dict[str, bytes]:
             propriedades = [("Prazo", o["dias"] * 86400, "s", 10, 140, 386)] if o["dias"] else []
             propriedades.append(("Quantidade", o["qtd"], "un.", 7, 138, 680))
             # A escolha do prazo só mostra o nome do produto.
-            prazo = f", {o['dias']} dia{'s' * (o['dias'] > 1)}" if o["dias"] else ""
+            prazo = f", {o['dias']} dia{'s' * (o['dias'] > 1)}" if o["dias"] else f", {o['qtd']} un." if "ate" in x else ""
             for nome, valor, unidade, numero, tipo, medida in propriedades:
                 itens.append([x["seq"], x["nome"] + prazo, nome, valor, unidade, o["preco"], o["seq"], 142, 145, 1, 144, 673, 518, codigo, numero, tipo, medida])
     conferir_larguras()
@@ -159,8 +164,26 @@ def telas() -> dict[str, list[tuple[str, str]]]:
             (ligado, f'data-class-disabled="!b.enabled || (i == 0 &amp;&amp; ({enviar}))"'),
         ],
         "igs_send_gift.rml": [depurar],
-        "igs_buy_select.rml": [depurar, preco, ('<div id="igs_item_box"></div>', f'<div id="igs_item_box"{centralizar("name", JANELA, (60, 33, 96, 60))}></div>')],
+        "igs_buy_select.rml": [depurar, preco, *quantidade(produtos), ('<div id="igs_item_box"></div>', f'<div id="igs_item_box"{centralizar("name", JANELA, (60, 33, 96, 60))}></div>')],
     }
+
+
+def quantidade(produtos: dict[str, dict]) -> list[tuple[str, str]]:
+    """Itens com "ate": no lugar da lista de opções, um campo para digitar quantos comprar. Cada quantidade é uma opção do catálogo, da maior
+    para a menor, então a de número q é a linha total - q. O campo mostra o que está escolhido: o preço dividido pelo de um. Estilo em quantidade.rcss.
+    """
+    e = lambda x: x.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")  # noqa: E731
+    muitas, digitado = "options.size > 3", "(ev.value * 1)"
+    um = "".join(f"name == '{x['nome']}' ? {x['opcoes'][0]['preco']} : " for x in produtos.values() if "ate" in x) + "1"
+    escolher = f"{digitado} > options.size ? 0 : {digitado} < 1 ? -1 : options.size - {digitado}"
+    atalhos = "".join(f"""<div class="qt-botao qt-{i}" data-event-click="igs_select_option({linha})"><span class="sharp-text sharp-centre sharp-middle">{nome}</span></div>"""
+                      for i, (nome, linha) in enumerate((("1", "options.size - 1"), ("10", "options.size - 10"), ("64", "options.size - 64"), ("Máx.", "0"))))
+    quadro = (f"""<div class="qt-quadro" data-if="{e(muitas)}"><span class="sharp-text qt-titulo">Quantas você quer?</span><div class="qt-caixa"></div>"""
+              f"""<input type="text" class="text-field sharp-text qt-campo" maxlength="3" data-attr-value="((price * 1) / ({um})) | format(0)" """
+              f"""data-event-change="igs_select_option({e(escolher)})"/>{atalhos}"""
+              """<span class="sharp-text qt-limite">De 1 a {{options.size}} por compra.</span></div>""")
+    return [('href="igs_buy_select.rcss"/>', 'href="igs_buy_select.rcss"/><link type="text/rcss" href="quantidade.rcss"/>'),
+            ('<div id="igs_option_list" class="scroll-pane igs-pane counter-scaled"', f'{quadro}<div id="igs_option_list" class="scroll-pane igs-pane counter-scaled" data-class-qt-some="{e(muitas)}"')]
 
 
 def conferir_larguras() -> None:

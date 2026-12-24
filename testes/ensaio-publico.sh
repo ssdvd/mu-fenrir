@@ -19,7 +19,7 @@ case "${1:-}" in
          # O preparo.sql muda servidores e limites no banco; o jogo só lê na subida.
          compor restart mu-online && compor up -d --wait --wait-timeout 300 ;;
   testar) docker build -q -t "$IMAGEM_BOT" testes/carga >/dev/null
-          docker build -q -t "$P-fases" --build-context backup=publico/backup testes/fases >/dev/null
+          docker build -q -t "$P-fases" --build-context backup=publico/backup --build-context trava=publico/jogo/trava testes/fases >/dev/null
           jogo=$(compor ps -q mu-online) banco=$(compor ps -q mu-online-db)
           ip_jogo=$(docker inspect -f "{{(index .NetworkSettings.Networks \"${P}_default\").IPAddress}}" "$jogo")
           com_robo testar_publico "$IP" "$SITE_ORIGEM"
@@ -34,6 +34,7 @@ case "${1:-}" in
           com_robo testar_efeitos "$banco"
           com_robo testar_pocoes_reset "$banco"
           com_robo testar_jerint "$banco"
+          com_robo testar_itens_npcs "$banco"
           com_robo testar_zen_party "$banco"
           com_robo testar_bonus_novato "$banco"
           com_robo testar_bonus_party "$banco"
