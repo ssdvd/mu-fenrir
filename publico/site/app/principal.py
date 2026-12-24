@@ -636,6 +636,9 @@ def doacao_abrir(dados: Doacao, request: Request):
         pedido, codigo = criar_pedido(r["numero"], dados.reais, email)
         consultar("select site.doacao_pedido(%s, %s, %s)", r["numero"], dados.reais, pedido)
         nome = quem_recebe(codigo)
+        # Conta sem nome de negócio vem com um código, como BDAHFCBEG54907, que não é o que o banco mostra a quem paga.
+        if re.fullmatch(r"[A-Z]+\d+", nome):
+            nome = ""
     else:
         codigo = pix(dados.reais * 100, r["numero"])
     return {"numero": r["numero"], "coins": r["ganho"], "nome": nome, "codigo": codigo, "automatica": mp_ligado(),

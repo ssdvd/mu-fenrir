@@ -492,3 +492,10 @@ def test_mp_aviso_de_teste_e_ignorado(mp):
     mp.conta = None  # sem saber da conta, um pedido sem sinal de teste segue valendo
     mp.pedido["transactions"]["payments"][0]["payment_method"]["ticket_url"] = "https://www.mercadopago.com.br/payments/1/ticket"
     assert avisar(mp).status_code == 200 and len(mp.aplicados) == 1
+
+
+@pytest.mark.parametrize("no_pix, mostrado", [("5914BDAHFCBEG54907", ""), ("5912Loja Exemplo", "Loja Exemplo"), ("5907FENRIR7", "")])
+def test_mp_nao_mostra_codigo_no_lugar_do_nome(mp, monkeypatch, no_pix, mostrado):
+    monkeypatch.setattr(p, "criar_pedido", lambda *_: ("ORD01ABC", PIX_MP.replace("5912Loja Exemplo", no_pix)))
+    mp.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
+    assert mp.post("/api/doacao", json={"reais": 25, "email": "a@b.com"}).json()["nome"] == mostrado
