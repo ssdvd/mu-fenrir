@@ -421,10 +421,12 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
         return CashShopUseResult.Success;
     }
 
-    // Tudo ou nada: se um item não couber, os que já entraram saem.
+    // O que não couber no inventário vai para o Baú 1. Tudo ou nada: se faltar lugar nos dois, os que já entraram saem.
     private static async ValueTask<CashShopUseResult> GuardarAsync(Player player, ItemDefinition definicao, byte nivel, int quantidade)
     {
-        var postos = new List<Item>();
+        var postos = new List<(IStorage Lugar, Item Item)>();
+        IStorage lugar = player.Inventory!;
+        IStorage? bau = null;
         for (var falta = Math.Max(quantidade, 1); falta > 0;)
         {
             var item = player.PersistenceContext.CreateNew<Item>();
@@ -433,25 +435,40 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
             var pilha = item.IsStackable() ? Math.Min(falta, (int)definicao.Durability) : 1; // nas poções a durabilidade é a quantidade
             item.Durability = item.IsStackable() ? pilha : definicao.Durability;
             falta -= pilha;
-            if (await player.Inventory!.AddItemAsync(item).ConfigureAwait(false))
+            var coube = await lugar.AddItemAsync(item).ConfigureAwait(false);
+            if (!coube && bau is null)
             {
-                postos.Add(item);
+                // Sem janela de baú aberta, porque a loja só funciona fora de conversa com NPC: ninguém mais mexe nele agora.
+                lugar = bau = await Baus.CarregarAsync(player, 1).ConfigureAwait(false);
+                coube = await lugar.AddItemAsync(item).ConfigureAwait(false);
+            }
+
+            if (coube)
+            {
+                postos.Add((lugar, item));
                 continue;
             }
 
             await player.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);
-            foreach (var posto in postos)
+            foreach (var (onde, posto) in postos)
             {
-                await player.Inventory.RemoveItemAsync(posto).ConfigureAwait(false);
+                await onde.RemoveItemAsync(posto).ConfigureAwait(false);
                 await player.PersistenceContext.DeleteAsync(posto).ConfigureAwait(false);
             }
 
+            await player.ShowBlueMessageAsync("Falta lugar no inventário e no Baú 1. Libere espaço e tente de novo.").ConfigureAwait(false);
             return CashShopUseResult.InventoryFull;
         }
 
-        foreach (var item in postos)
+        foreach (var (_, item) in postos.Where(p => p.Lugar != bau))
         {
             await player.InvokeViewPlugInAsync<IItemAppearPlugIn>(p => p.ItemAppearAsync(item)).ConfigureAwait(false);
+        }
+
+        if (bau is not null)
+        {
+            var noBau = postos.Count(p => p.Lugar == bau);
+            await player.ShowBlueMessageAsync($"O inventário encheu: {noBau} de {postos.Count} foram para o Baú 1.").ConfigureAwait(false);
         }
 
         return CashShopUseResult.Success;

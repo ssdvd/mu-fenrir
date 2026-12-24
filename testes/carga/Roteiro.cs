@@ -3,6 +3,7 @@
 // LENTIDAO=4 no ambiente multiplica as pausas entre os passos, para máquina ocupada.
 // Passos: falar:<tipo do NPC>  fechar  comprar:<casa da loja>  vender:<casa>  mover:<de>:<para>  guardar:<de>:<para>  retirar:<de>:<para>
 //         cacar:<número do monstro>:<segundos> (bate em todos os desse tipo na tela)
+//         largar:<casa> (joga no chão, sem sair do lugar; caixa abre)
 //         sim  sim3 (três de uma vez)  andar:<direção>  esperar:<segundos>  entrar (botão da janela do Jerint)
 using System.Collections.Concurrent;
 using System.Net;
@@ -56,6 +57,7 @@ sealed partial class Bot
                 case "mover": await c.SendItemMoveRequestExtendedAsync(ItemStorageKind.Inventory, N(1), ItemStorageKind.Inventory, N(2)); break;
                 case "guardar": await c.SendItemMoveRequestExtendedAsync(ItemStorageKind.Inventory, N(1), ItemStorageKind.Vault, N(2)); break;
                 case "retirar": await c.SendItemMoveRequestExtendedAsync(ItemStorageKind.Vault, N(1), ItemStorageKind.Inventory, N(2)); break;
+                case "largar": await c.SendDropItemRequestAsync(_x, _y, N(1)); break;
                 case "sim": await c.SendLeoHelperItemRequestAsync(); break;
                 case "sim3": await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => c.SendLeoHelperItemRequestAsync().AsTask())); break;
                 case "cacar":
@@ -105,6 +107,8 @@ sealed partial class Bot
                 break;
             case 0x32: Console.WriteLine(p[3] == 0xFF ? "compra: recusada" : $"compra: casa {p[3]}"); break;
             case 0x33: Console.WriteLine($"venda: {p[3]}"); break;
+            case 0x20: Console.WriteLine("chão: " + Convert.ToHexString(p)); break;
+            case 0x23: Console.WriteLine($"largou: {p[3]}"); break;
             case 0x2A: Console.WriteLine($"quantidade: casa {p[3]} = {p[4]}"); break;
             case 0xF1 when sub == 0x02: Console.WriteLine($"saída: {p[4]}"); break;
         }
