@@ -3,6 +3,8 @@
 // LENTIDAO=4 no ambiente multiplica as pausas entre os passos, para máquina ocupada.
 // Passos: falar:<tipo do NPC>  fechar  comprar:<casa da loja>  vender:<casa>  mover:<de>:<para>  guardar:<de>:<para>  retirar:<de>:<para>
 //         cacar:<número do monstro>:<segundos> (bate em todos os desse tipo na tela)
+//         medir:<número do monstro>:<segundos>:<x>:<y> (só bate nos que estão a 4 casas ou mais desse ponto, e mostra onde cada um
+//         morreu, onde caiu o que ele deixou e onde e quando renasceu)
 //         sim  sim3 (três de uma vez)  andar:<direção>  esperar:<segundos>  entrar (botão da janela do Jerint)
 using System.Collections.Concurrent;
 using System.Net;
@@ -14,7 +16,8 @@ sealed partial class Bot
 {
     private readonly ConcurrentDictionary<int, ushort> _npcs = new();
     private readonly ConcurrentDictionary<ushort, int> _tipos = new();
-    private bool _roteiro;
+    private readonly ConcurrentDictionary<ushort, (byte X, byte Y)> _casas = new();
+    private bool _roteiro, _medir;
 
     public async Task RoteiroAsync(IPAddress ip, int porta, string[] passos)
     {
@@ -58,6 +61,20 @@ sealed partial class Bot
                 case "retirar": await c.SendItemMoveRequestExtendedAsync(ItemStorageKind.Vault, N(1), ItemStorageKind.Inventory, N(2)); break;
                 case "sim": await c.SendLeoHelperItemRequestAsync(); break;
                 case "sim3": await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => c.SendLeoHelperItemRequestAsync().AsTask())); break;
+                case "medir":
+                    _medir = true;
+                    bool Longe(ushort id) => _casas.TryGetValue(id, out var l) && Math.Max(Math.Abs(l.X - N(3)), Math.Abs(l.Y - N(4))) >= 4;
+                    for (var ate = Environment.TickCount64 + (1000 * N(2)); NoJogo && Environment.TickCount64 < ate;)
+                    {
+                        foreach (var id in _monstros.Keys.Where(id => _tipos.GetValueOrDefault(id, -1) == N(1) && Longe(id)))
+                        {
+                            await c.SendHitRequestAsync(id, 120, 0);
+                        }
+
+                        await Task.Delay(250);
+                    }
+
+                    break;
                 case "cacar":
                     for (var ate = Environment.TickCount64 + (1000 * N(2)); NoJogo && Environment.TickCount64 < ate;)
                     {
@@ -81,6 +98,14 @@ sealed partial class Bot
         }
     }
 
+    private void Medida(string que, int id, byte x, byte y)
+    {
+        if (_medir)
+        {
+            Console.WriteLine($"{que}: {Environment.TickCount64} {id} {x} {y}");
+        }
+    }
+
     private void Contar(byte[] p, byte codigo, byte sub, bool longo)
     {
         switch (codigo)
@@ -92,9 +117,19 @@ sealed partial class Bot
                     var tipo = ((p[pos + 2] & 0x7F) << 8) | p[pos + 3];
                     _npcs[tipo] = id;
                     _tipos[id] = tipo;
+                    _casas[id] = (p[pos + 4], p[pos + 5]);
+                    Medida("nasceu", id, p[pos + 4], p[pos + 5]);
                 }
 
                 break;
+            case 0xD4 when p.Length >= 9: // andou: a casa de chegada
+                _casas[(ushort)(((p[3] & 0x7F) << 8) | p[4])] = (p[7], p[8]);
+                break;
+            case 0x17 when _medir && _casas.TryGetValue((ushort)(((p[3] & 0x7F) << 8) | p[4]), out var aqui):
+                Medida("morto", ((p[3] & 0x7F) << 8) | p[4], aqui.X, aqui.Y);
+                break;
+            case 0x2F: Medida("caiu", 0, p[6], p[7]); break; // Zen
+            case 0x20 when longo && p[4] > 0: Medida("caiu", 1, p[7], p[8]); break; // item
             case 0x01: Console.WriteLine("fala: " + Encoding.UTF8.GetString(p, 5, p.Length - 5).Trim('\0')); break;
             case 0x17 when (((p[3] & 0x7F) << 8) | p[4]) == _id: Console.WriteLine("morreu"); break;
             case 0x30: Console.WriteLine($"abriu: {p[3]}"); break;
