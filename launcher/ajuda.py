@@ -273,6 +273,15 @@ class Tela:
         lista = [(i, s) for i, s in enumerate(spots_do(n), 1) if de <= i <= ate]
         self.tabela(["", "Monstro", ">Nível", ">Vida", ">Posição"], [[str(i), monstros[s[1]]["nome"], str(monstros[s[1]]["nivel"]), milhar(monstros[s[1]]["vida"]), f"{s[2]}, {s[3]}"] for i, s in lista], 2.4, True)
 
+    def spots_por_lugar(self, n, coluna):
+        """Uma linha por chegada do menu de mover, ou por andar: os monstros, o nível e a posição do spot mais fraco. No mapa, um ponto por spot."""
+        lugares = {}
+        for s in spots_do(n):
+            lugares.setdefault(s[5], []).append((s, monstros[s[1]]))
+        self.tabela([coluna, "Monstros", ">Nível", ">Comece em"], [
+            [f"*{k}*", ", ".join(dict.fromkeys(m["nome"] for _, m in x)), " a ".join(dict.fromkeys((str(x[0][1]["nivel"]), str(x[-1][1]["nivel"])))), f"{x[0][0][2]}, {x[0][0][3]}"]
+            for k, x in sorted(lugares.items())], 1.6)
+
     def spots_em_duas(self, n, de, ate):
         """Muitos spots: duas colunas, sem a vida."""
         lista = [(i, s) for i, s in enumerate(spots_do(n), 1) if de <= i <= ate]
@@ -304,8 +313,8 @@ class Tela:
 
 
 def spots_do(n: int) -> list:
-    """Na ordem do nível; na Arena, primeiro os de dentro dos cercados."""
-    return sorted((s for s in dados["spots"] if s[0] == n), key=lambda s: (-s[4] if n == 6 else 0, monstros[s[1]]["nivel"], s[2]))
+    """Na ordem do nível; na Arena, primeiro os de dentro dos cercados; em mapa com várias chegadas, uma de cada vez."""
+    return sorted((s for s in dados["spots"] if s[0] == n), key=lambda s: (-s[4] if n == 6 else s[5], monstros[s[1]]["nivel"], s[2]))
 
 
 # ---------------------------------------------------------------- páginas

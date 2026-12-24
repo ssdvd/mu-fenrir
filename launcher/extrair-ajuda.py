@@ -22,7 +22,12 @@ for mapa, nome, n, _, _, _, _, tipo, gatilho in linhas("monstros.txt"):
         monstros[int(n)]["mapas"].append(int(mapa))
 sql = (raiz / "publico/backup/spots.sql").read_text(encoding="utf-8")
 todos = re.findall(r"^\s+\((\d+), (\d+), (\d+), (\d+), (\d+)\)(.*)$", sql, re.M)
-spots = [list(map(int, x[:5])) for x in todos if "fora do guia" not in x[5]]
+spots, lugar = [], 0  # o sexto número é a chegada do menu de mover ("Devias 3, perto da chegada"), ou 0 se o mapa só tem uma
+for linha in sql.splitlines():
+    if m := re.match(r"  -- (.+)", linha):
+        lugar = int((re.search(r" (\d), perto da chegada$", m[1]) or [0, 0])[1])
+    elif (m := re.match(r"\s+\((\d+), (\d+), (\d+), (\d+), (\d+)\)", linha)) and "fora do guia" not in linha:
+        spots.append([*map(int, m.groups()), lugar])
 for mapa, n in ((int(x[0]), int(x[1])) for x in todos):
     if mapa not in monstros[n]["mapas"]:
         monstros[n]["mapas"].append(mapa)
