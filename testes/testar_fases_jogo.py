@@ -148,13 +148,14 @@ em_lorencia = []
 # Os monstros de Lorencia vão até o nível 20 e pouco: item de nível 60 para cima só pode ser do Nightmare.
 altos = set(sql("""select "Group" || '-' || "Number" from config."ItemDefinition" where "Group" <= 11 and "DropLevel" >= 60""").splitlines())
 rodadas = 0
-while rodadas < 4 and not any(i["item"] in altos for i in em_lorencia):  # é sorteio: 15 mortes às vezes não bastam
+joias = set()
+while rodadas < 4 and not (any(i["item"] in altos for i in em_lorencia) and "12-15" in joias and len(joias) >= 3):  # é sorteio: 15 mortes às vezes não bastam
     em_lorencia += itens(bot("itens", GM, *matar))
+    joias = {i["item"] for i in em_lorencia} & {"12-15", "14-13", "14-14", "14-16", "14-22"}
     rodadas += 1
 confere_itens(em_lorencia, 1, "monstro")
 assert any(i["item"] in altos for i in em_lorencia), f"o Nightmare (nível 145) não deu equipamento: {em_lorencia}"
 assert not any(i["item"] in (PEDRA, PENDENTE) for i in em_lorencia), "item de Kanturu caiu em Lorencia"
-joias = {i["item"] for i in em_lorencia} & {"12-15", "14-13", "14-14", "14-16", "14-22"}
 assert "12-15" in joias and len(joias) >= 3, f"poucas joias, e a chance estava alta: {joias}"
 x, y = sql("""select s."X1", s."Y1" from config."MonsterSpawnArea" s join config."GameMapDefinition" g on g."Id" = s."GameMapId" join config."MonsterDefinition" m
   on m."Id" = s."MonsterDefinitionId" where g."Number" = 37 and m."Number" = 354 and s."X1" = s."X2" order by s."X1", s."Y1" limit 1""").split("|")

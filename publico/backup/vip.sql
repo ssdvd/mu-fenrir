@@ -49,7 +49,7 @@ do $$ begin
 end $$;
 update config."MonsterDefinition" set "Designation" = 'Confessor' where "Number" = 372;
 insert into config."MonsterSpawnArea" ("Id", "MonsterDefinitionId", "GameMapId", "X1", "Y1", "X2", "Y2", "Direction", "Quantity", "SpawnTrigger", "WaveNumber")
-select ('f3e41701-0003-4000-8000-' || lpad((p.npc * 1000 + p.mapa)::text, 12, '0'))::uuid, n."Id", m."Id", p.x, p.y, p.x, p.y, 3, 1, 0, 0
+select ('f3e41701-0004-4000-8000-' || lpad((p.npc * 1000 + p.mapa)::text, 12, '0'))::uuid, n."Id", m."Id", p.x, p.y, p.x, p.y, 3, 1, 0, 0
 from (values
   (372, 0, 133, 126),                      -- Lorencia, ao lado do Leo que já existe
   (371, 2, 214, 58), (372, 2, 218, 58),    -- Devias
