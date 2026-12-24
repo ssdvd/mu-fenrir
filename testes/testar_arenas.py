@@ -1,4 +1,4 @@
-"""Testa as arenas de x1 de Lorencia com duelos de verdade. Uso: testar_arenas.py <container do banco>
+"""Testa a arena de x1 (azul) de Lorencia com duelos de verdade. Uso: testar_arenas.py <container do banco>
 
 As contas são criadas direto no banco. Só rodar em cópia de teste. Precisa da imagem do bot (testes/carga).
 Ao mesmo tempo: um duelo até o fim, um que acaba porque alguém sai por teleporte, um pedido sem resposta e alguém que entra no jogo dentro da arena.
@@ -92,7 +92,7 @@ if os.environ.get("MOSTRAR"):
         print(f"--- {n}\n{s}")
 
 (a, fim_a), (b, fim_b) = lugares(FORTE), lugares(FRACO)
-assert qual(a) == qual(b) is not None and a != b, f"os dois não foram para a mesma arena: {a} e {b}"
+assert qual(a) == qual(b) == "azul" and a != b, f"os dois não foram para a arena azul: {a} e {b}"
 assert qual(fim_a) is None and qual(fim_b) is None, f"depois do duelo, alguém ficou na arena: {fim_a} e {fim_b}"
 mortes = saidas[FRACO].count("morreu")
 assert mortes == 10 and "morreu" not in saidas[FORTE], f"o fraco morreu {mortes} vezes"
@@ -100,9 +100,10 @@ assert len(duelo(FORTE, 12)) == len(duelo(FRACO, 12)) == 1, "faltou o aviso de f
 print(f"duelo até o fim na arena {qual(a)}: 10 a 0, e os dois de volta à cidade em {fim_a} e {fim_b}")
 
 (c, fim_c), (d, fim_d) = lugares(FOGE), lugares(FICA)
-assert qual(c) == qual(d) is not None and qual(c) != qual(a), f"o segundo duelo devia estar na outra arena: {c} e {d}"
+# A segunda sala do duelo, no mapa Arena de Duelo: portas em 101, 113 e 101, 124.
+assert {c, d} == {(101, 113), (101, 124)}, f"o segundo duelo devia estar na Arena de Duelo: {c} e {d}"
 assert duelo(FOGE, 3) and duelo(FICA, 3) and qual(fim_c) is None and qual(fim_d) is None, f"sair por teleporte não encerrou o duelo: {fim_c} e {fim_d}"
-print(f"segundo duelo ao mesmo tempo na arena {qual(c)}, encerrado por teleporte")
+print("segundo duelo ao mesmo tempo na Arena de Duelo, encerrado por teleporte")
 
 assert any(r[0] == 15 for r in duelo(PEDE, 1)), "o pedido sem resposta não venceu"
 # Ele entra no jogo em 163, 117 e sai de lá em um segundo, antes do primeiro passo do roteiro: duas entradas no mapa,
@@ -116,4 +117,4 @@ for n in (FORTE, FRACO, FOGE, FICA, PEDE):
     assert mortes == 0 and estado <= 3, f"{n} ficou com PK: {mortes} mortes, estado {estado}"
     gasto = ZEN - zen - (0 if n != FOGE else 2000)  # o teleporte para Lorencia custa 2.000
     assert gasto == (0 if n == PEDE else 30000), f"{n} gastou {gasto} de Zen"
-print("ok arenas de x1: dois duelos ao mesmo tempo, sem PK, 30.000 de Zen de cada um, pedido vencido e arena vazia no fim")
+print("ok arena de x1: dois duelos ao mesmo tempo, sem PK, 30.000 de Zen de cada um, pedido vencido e arena vazia no fim")

@@ -276,17 +276,17 @@
    ["h", "Gens"],
    ["p", "No nível 50, escolha um lado: *Duprian*, em Lorencia, ou *Vanert*, em Noria. Em Vulcanus, os dois lados se enfrentam sem virar PK, e cada vitória rende contribuição. A tecla *B* mostra a sua posição."]]},
   {"nome": "Duelo x1", "blocos": [
-   ["titulo", "Duelo x1", "Um contra um nas arenas de Lorencia, ao lado da ponte sul."],
-   ["passos", ["Fique a até *2 casas* do adversário, aperte *D* e escolha *Duelo*.", "Clique no adversário com o *botão direito* do mouse. Ele recebe o convite na tela.", "Quando ele aceitar, os dois vão direto para a arena que estiver livre.", "Depois de 5 segundos, a luta começa. Quem cai renasce na arena, e os dois voltam com a vida cheia.", "Vence quem fizer *10 mortes* primeiro. No fim, os dois voltam para a cidade."]],
+   ["titulo", "Duelo x1", "Um contra um na arena azul de Lorencia, ao lado da ponte sul."],
+   ["passos", ["Fique a até *2 casas* do adversário, aperte *D* e escolha *Duelo*.", "Clique no adversário com o *botão direito* do mouse. Ele recebe o convite na tela.", "Quando ele aceitar, os dois vão direto para a arena.", "Depois de 5 segundos, a luta começa. Quem cai renasce na arena, e os dois voltam com a vida cheia.", "Vence quem fizer *10 mortes* primeiro. No fim, os dois voltam para a cidade."]],
    ["p", "Sem ninguém para chamar? Clique duas vezes no *Mestre das Arenas*, na ponte sul, e espere em Lorencia. Quando outra pessoa entrar na fila, a luta começa."],
    ["h", "Regras"],
    ["p", "Os dois precisam do *nível 30* e de *30 mil de Zen*, cobrados quando o convite é aceito. Não dá PK, e ninguém perde item."],
-   ["p", "Só os dois podem se acertar. Quem usar o teleporte encerra o duelo. Com as duas arenas ocupadas, a luta vai para a *Arena de Duelo*."],
+   ["p", "Só os dois podem se acertar. Quem usar o teleporte encerra o duelo. Com a arena azul ocupada, a luta vai para a *Arena de Duelo*, em outro mapa."],
    ["h", "Para assistir"],
-   ["p", "Fique na *ponte sul* de Lorencia, em zona segura, entre as duas arenas."]]},
-  {"nome": "Arena aberta", "blocos": [
-   ["titulo", "Arena aberta", "PvP livre em Lorencia: todos contra todos, sem convite."],
-   ["passos", ["Saia de Lorencia pela *ponte sul*.", "Vire para o lado da arena dourada e siga pela margem do fosso até a *grade*, em 168, 150.", "Entre andando. O chat avisa que ali o PvP é livre.", "Segure *Ctrl* e clique para atacar."]],
+   ["p", "Fique na *ponte sul* de Lorencia, em zona segura, ao lado da arena."]]},
+  {"nome": "Arena livre", "blocos": [
+   ["titulo", "Arena livre", "A arena dourada de Lorencia: todos contra todos, sem convite."],
+   ["passos", ["Saia de Lorencia pela *ponte sul*.", "Vire para o lado da arena das bandeiras douradas e entre pela *grade*, em 172, 138.", "Lá dentro, o chat avisa que o PvP é livre.", "Segure *Ctrl* e clique para atacar."]],
    ["h", "Regras"],
    ["p", "Lá dentro, matar não dá *PK*, e ninguém perde item nem experiência. Quem morre volta para a cidade."],
    ["p", "Quem está fora não acerta quem está dentro, e o contrário também não. Na margem, do lado de fora, valem as regras normais de PK."]]}]}

@@ -1,7 +1,7 @@
-// Arenas de Lorencia, no fosso. A aberta fica encostada na margem de fora: entra-se andando, e lá dentro o PvP é livre e sem PK.
-// As duas de x1 são ilhas, uma de cada lado da ponte sul. São as duas primeiras salas do duelo do OpenMU
-// (publico/backup/arenas.sql); as outras duas continuam na Arena de Duelo. O desenho das ilhas é do cliente (launcher/arenas.py), com as
-// mesmas casas daqui: testes/testar_arenas.py confere. O fosso em volta é bloqueado, então só entra quem o duelo leva.
+// Arenas de Lorencia: duas ilhas no fosso, uma de cada lado da ponte sul. A azul é a primeira sala do duelo do OpenMU (publico/backup/arenas.sql);
+// as outras três continuam na Arena de Duelo. O fosso em volta dela é bloqueado, então só entra quem o duelo leva. Na dourada se entra andando,
+// pela passagem que sai da margem, e lá dentro o PvP é livre e sem PK. O desenho é do cliente (launcher/arenas.py), com as mesmas casas daqui:
+// testes/testar_arenas.py confere.
 namespace Fenrir.Trava;
 
 using System.ComponentModel;
@@ -24,7 +24,7 @@ using MUnique.OpenMU.Pathfinding;
 using MUnique.OpenMU.PlugIns;
 
 [PlugIn]
-[Display(Name = "Arenas de x1 em Lorencia", Description = "Abre o chão das duas arenas, encerra o duelo de quem sai delas e tira quem ficou lá sem duelo.")]
+[Display(Name = "Arenas de Lorencia", Description = "Abre o chão das duas arenas, encerra o duelo de quem sai da azul e tira quem ficou nela sem duelo.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-583141524531")]
 public class ArenasDeX1 : IObjectAddedToMapPlugIn
 {
@@ -35,14 +35,15 @@ public class ArenasDeX1 : IObjectAddedToMapPlugIn
     [
         (158, 113, 167, 120), (159, 121, 166, 121), (159, 112, 161, 112), (164, 112, 166, 112), // azul
         (158, 134, 167, 141), (159, 133, 166, 133), (159, 142, 161, 142), (164, 142, 166, 142), // dourada
-        (158, 147, 167, 158), (159, 146, 166, 146), (159, 159, 166, 159), // aberta: a passagem de três casas até a margem já é livre no mapa
+        (168, 137, 171, 139), // passagem da dourada até a margem
     ];
 
-    internal static bool Dentro(Point p) => p.X is >= 158 and <= 167 && p.Y is (>= 112 and <= 121) or (>= 133 and <= 142);
+    /// <summary>Na azul, a do duelo.</summary>
+    internal static bool Dentro(Point p) => p.X is >= 158 and <= 167 && p.Y is >= 112 and <= 121;
 
-    internal static bool NaAberta(Point p) => p.X is >= 158 and <= 167 && p.Y is >= 146 and <= 159;
+    internal static bool NaLivre(Point p) => p.X is >= 158 and <= 167 && p.Y is >= 133 and <= 142;
 
-    internal static bool NaAberta(Player p) => p.CurrentMap?.Definition.Number == Mapa && NaAberta(p.Position);
+    internal static bool NaLivre(Player p) => p.CurrentMap?.Definition.Number == Mapa && NaLivre(p.Position);
 
     public async ValueTask ObjectAddedToMapAsync(GameMap map, ILocateable addedObject)
     {
@@ -99,7 +100,7 @@ public class ArenasDeX1 : IObjectAddedToMapPlugIn
 }
 
 [PlugIn]
-[Display(Name = "Quem acerta quem nas arenas de Lorencia", Description = "No x1, só os dois do duelo, depois da contagem. Na aberta, só quem está dentro dela.")]
+[Display(Name = "Quem acerta quem nas arenas de Lorencia", Description = "No x1, só os dois do duelo, depois da contagem. Na livre, só quem está dentro dela.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-583141524532")]
 public class LutaDoX1 : IPlayerAttackRestrictionPlugIn
 {
@@ -110,7 +111,7 @@ public class LutaDoX1 : IPlayerAttackRestrictionPlugIn
             return;
         }
 
-        if (ArenasDeX1.NaAberta(attacker) != ArenasDeX1.NaAberta(defender))
+        if (ArenasDeX1.NaLivre(attacker) != ArenasDeX1.NaLivre(defender))
         {
             // Ninguém acerta de fora para dentro, nem de dentro para fora.
             eventArgs.Cancel = true;
@@ -124,13 +125,13 @@ public class LutaDoX1 : IPlayerAttackRestrictionPlugIn
 }
 
 [PlugIn]
-[Display(Name = "Teleporte nas arenas de x1", Description = "Magia de teleporte não entra nem sai das arenas de Lorencia.")]
+[Display(Name = "Teleporte nas arenas de x1", Description = "Magia de teleporte não entra nem sai das duas arenas de Lorencia.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-583141524533")]
 public class TeleporteDoX1 : IPlayerTeleportRestrictionPlugIn
 {
     public void CheckTeleport(Player player, Point target, CancelEventArgs eventArgs)
     {
-        if (player.CurrentMap?.Definition.Number == ArenasDeX1.Mapa && (ArenasDeX1.Dentro(player.Position) != ArenasDeX1.Dentro(target) || ArenasDeX1.NaAberta(player.Position) != ArenasDeX1.NaAberta(target)))
+        if (player.CurrentMap?.Definition.Number == ArenasDeX1.Mapa && (ArenasDeX1.Dentro(player.Position) != ArenasDeX1.Dentro(target) || ArenasDeX1.NaLivre(player.Position) != ArenasDeX1.NaLivre(target)))
         {
             eventArgs.Cancel = true;
         }
@@ -138,14 +139,14 @@ public class TeleporteDoX1 : IPlayerTeleportRestrictionPlugIn
 }
 
 [PlugIn]
-[Display(Name = "Arena aberta sem PK", Description = "Golpes e mortes entre jogadores dentro da arena aberta de Lorencia não contam para PK nem abrem legítima defesa.")]
+[Display(Name = "Arena livre sem PK", Description = "Golpes e mortes entre jogadores dentro da arena dourada de Lorencia não contam para PK nem abrem legítima defesa.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-583141524536")]
-public class ArenaAbertaSemPk : IPlayerKillPenaltyExemptionPlugIn
+public class ArenaLivreSemPk : IPlayerKillPenaltyExemptionPlugIn
 {
     public void CheckExemption(Player attacker, Player defender, PlayerKillPenaltyExemptionArgs eventArgs)
     {
         // Quem morreu continua no lugar até renascer, três segundos depois.
-        if (ArenasDeX1.NaAberta(attacker) && ArenasDeX1.NaAberta(defender))
+        if (ArenasDeX1.NaLivre(attacker) && ArenasDeX1.NaLivre(defender))
         {
             eventArgs.IsExempted = true;
         }
@@ -153,9 +154,9 @@ public class ArenaAbertaSemPk : IPlayerKillPenaltyExemptionPlugIn
 }
 
 [PlugIn]
-[Display(Name = "Aviso da arena aberta", Description = "Avisa no chat quem entra andando na arena aberta de Lorencia.")]
+[Display(Name = "Aviso da arena livre", Description = "Avisa no chat quem entra andando na arena dourada de Lorencia.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-583141524537")]
-public class AvisoDaArenaAberta : IAttackableMovedPlugIn
+public class AvisoDaArenaLivre : IAttackableMovedPlugIn
 {
     private static readonly ConditionalWeakTable<Player, object> LaDentro = new();
 
@@ -166,7 +167,7 @@ public class AvisoDaArenaAberta : IAttackableMovedPlugIn
             return;
         }
 
-        if (!ArenasDeX1.NaAberta(player))
+        if (!ArenasDeX1.NaLivre(player))
         {
             LaDentro.Remove(player);
         }
@@ -176,11 +177,11 @@ public class AvisoDaArenaAberta : IAttackableMovedPlugIn
             {
                 try
                 {
-                    await player.ShowBlueMessageAsync("Arena aberta: PvP livre, sem PK. Segure Ctrl e clique para atacar.").ConfigureAwait(false);
+                    await player.ShowBlueMessageAsync("Arena Dourada: PvP livre, sem PK. Segure Ctrl e clique para atacar.").ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
-                    player.Logger.LogDebug(ex, "Aviso da arena aberta não chegou a {player}.", player);
+                    player.Logger.LogDebug(ex, "Aviso da arena livre não chegou a {player}.", player);
                 }
             });
         }
