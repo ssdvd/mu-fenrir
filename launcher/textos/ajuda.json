@@ -27,11 +27,12 @@
    ["h", "Na caçada"],
    ["tabela", ["", ""], [["*Q W E R*", "Usar poções"], ["*1* a *0*", "Escolher a habilidade"], ["*Ctrl* + número", "Guardar a habilidade no número"], ["*Home*", "Ligar e desligar o MU Helper"], ["*Z*", "Configurar o MU Helper"], ["*Alt*", "Mostrar os itens no chão"], ["*Ctrl* + clique", "Atacar outro jogador"], ["*L*", "Consertar pelo inventário"], ["*F8*", "Vida dos monstros"]], 1.2],
    ["h", "Conversa e câmera"],
-   ["tabela", ["", ""], [["*Enter*", "Abrir o chat"], ["*~* antes do texto", "Falar com o grupo"], ["*@* antes do texto", "Falar com a guilda"], ["*F9*", "Trocar a câmera"], ["*F11*", "Voltar a câmera ao normal"]], 1.2]]]]},
+   ["tabela", ["", ""], [["*Enter*", "Abrir o chat"], ["*~* antes do texto", "Falar com o grupo"], ["*@* antes do texto", "Falar com a guilda"], ["*F9*", "Trocar a câmera"], ["*F11*", "Voltar a câmera ao normal"]], 1.2]]],
+  ["aviso", "14-23", "Com o baú, uma loja de NPC, uma troca ou a máquina de combinação aberta, as teclas de janela não respondem."]]},
  {"nome": "Comandos", "item": "14-101", "blocos": [
   ["titulo", "Comandos", "Escreva no chat (Enter) ou escolha na lista da tecla J."],
   ["h", "Personagem"],
-  ["tabela", ["", ""], [["*/add str 100*", "Coloca 100 pontos em Força. Os outros são agi, vit, ene e cmd."], ["*/reset*", "Faz o reset, sem perguntar. Com o Leo, em Lorencia, há confirmação."], ["*/resetinfo*", "Mostra o custo e os pontos do próximo reset."], ["*/resetstats*", "Devolve os pontos para distribuir de novo. Custa 1 milhão de Zen."], ["*/pkclear*", "Limpa o PK. Custa 10 milhões de Zen por morte."], ["*/offlevel*", "Segue caçando com o jogo fechado. Ligue antes o MU Helper."]], 2],
+  ["tabela", ["", ""], [["*/add str 100*", "Coloca 100 pontos em Força. Os outros são agi, vit, ene e cmd."], ["*/reset*", "Faz o reset, sem perguntar. Com o Leo, em Lorencia, há confirmação."], ["*/resetinfo*", "Mostra o custo e os pontos do próximo reset."], ["*/resetstats*", "Devolve os pontos para distribuir de novo. Custa 1 milhão de Zen."], ["*/pkclear*", "Limpa o PK. Custa 10 milhões de Zen por morte."], ["*/offlevel*", "Segue caçando com o jogo fechado. Ligue antes o MU Helper."], ["*/bau 2*", "Troca de baú. O número vai de 1 a 10."], ["*/saldo*", "Soma as joias e as caixas do inventário e de todos os baús."]], 2],
   ["h", "Viagem"],
   ["tabela", ["", ""], [["*/move Lorencia*", "Leva você ao mapa, com o mesmo nível e custo da tecla M."]], 2],
   ["h", "Conversa"],
@@ -206,7 +207,7 @@
    ["aviso", "14-19", "Horários na *tecla H*. Quem está com PK não entra."]]},
   {"nome": "Torre de Kanturu", "blocos": [
    ["titulo", "Torre de Kanturu", "Batalha em grupo contra Maya e o Pesadelo. Até 15 jogadores."],
-   ["passos", ["Tenha nível *350* e o *Pingente da Pedra da Lua* equipado. Ele cai em Kanturu Ruins e Kanturu Relics.", "Entre pela Máquina do Portal, em Kanturu Relics (141, 191), enquanto o evento estiver aberto.", "Derrote os monstros, as duas mãos de Maya e, por fim, o Pesadelo.", "Com a vitória, a torre abre. Lá dentro fica a *Elphis*, que transforma a Pedra Preciosa em Joia da Harmonia."]],
+   ["passos", ["Para lutar, tenha nível *350* e o *Pingente da Pedra da Lua* equipado. Ele cai em Kanturu Ruins e Kanturu Relics.", "Entre pela Máquina do Portal, em Kanturu Relics (141, 191), enquanto o evento estiver aberto.", "Derrote os monstros, as duas mãos de Maya e, por fim, o Pesadelo.", "Com a vitória, a torre fica aberta por *23 horas* para todos do nível 350 para cima, mesmo quem não lutou. Lá dentro, a *Elphis* transforma a Pedra Preciosa em Joia da Harmonia."]],
    ["h", "O que você precisa"], ["tabela", ["", "Item", "Onde conseguir"], [["<i 13-38>", "Pingente da Pedra da Lua", "Monstros de Kanturu, 1 em cada 1.000 mortes"], ["<i 14-41>", "Pedra Preciosa", "Monstros de Kanturu, 1 em cada 500 mortes"]]],
    ["aviso", "14-19", "Os horários de hoje estão na *tecla H*."]]},
   {"nome": "Kalima", "blocos": [
@@ -261,7 +262,7 @@
  {"nome": "Grupo e PvP", "item": "6-0", "blocos": [
   ["titulo", "Grupo, guilda e PvP", "Jogar com outras pessoas, a favor ou contra."],
   ["h", "Grupo"],
-  ["p", "Até *5 jogadores*. Clique em alguém com a tecla *D* e escolha Grupo. Cada pessoa por perto aumenta a experiência do grupo em 5%, dividida conforme o nível. O Zen que cai no chão é dividido em *partes iguais*."],
+  ["p", "Até *5 jogadores*. Clique em alguém com a tecla *D* e escolha Grupo. Cada pessoa por perto aumenta a experiência do grupo em 5%, dividida conforme o nível. O Zen que cai no chão é dividido em *partes iguais*; nos eventos, ele segue a experiência de cada um."],
   ["h", "Guilda"],
   ["p", "Crie a sua com o Mestre da Guilda, em Devias (215, 45). Para entrar em uma, use a tecla *D* no mestre dela. A guilda conversa com *@* antes do texto e pode declarar guerra com */war*."],
   ["h", "PvP e PK"],
@@ -295,9 +296,10 @@
    ["<i 14-22>", "Joia da Criação", "Faz frutas, Cavalo Negro e Corvo Negro.", "Monstros do nível 72 para cima"],
    ["<i 14-42>", "Joia da Harmonia", "Põe a opção amarela. Chance de 60%.", "Refino da Pedra Preciosa com a Elphis"],
    ["<i 14-41>", "Pedra Preciosa", "Vira Joia da Harmonia no refino, com 80% de chance.", "Kanturu Ruins e Kanturu Relics"],
-   ["<i 14-31>", "Joia do Guardião", "Põe a opção roxa, junto com a Joia da Harmonia.", "Land of Trials, monstros do nível 75 para cima"]], 3],
-  ["p", "O Lahap, em Devias e Elvenland, junta joias iguais em pacotes de 10, 20 ou 30, para ocupar menos espaço."],
-  ["aviso", "14-53", "Do nível 72 para cima, uma em cada 200 mortes deixa uma joia, em média."]]},
+   ["<i 14-31>", "Joia do Guardião", "Põe a opção roxa, junto com a Joia da Harmonia.", "Land of Trials, monstros do nível 75 para cima"]], 1.8],
+  ["h", "Quantas mortes até uma joia, em média"],
+  ["tabela", [">Nível do monstro", ">12 a 24", ">25 a 29", ">30 a 71", ">72 para cima"], [["Mortes", "1.000", "500", "333", "*200*"]], 1.5],
+  ["aviso", "14-13", "O Lahap, em Devias e Elvenland, junta joias iguais em pacotes de 10, 20 ou 30."]]},
  {"nome": "Combinações", "item": "12-15", "abas": [
   {"nome": "Itens +10 a +15", "blocos": [
    ["titulo", "Itens +10 a +15", "Com o Goblin do Caos, em Noria (180, 103)."],
@@ -365,7 +367,7 @@
    ["aviso", "14-17", "O espírito cai em 1 de cada 1.000 mortes. Se falhar, você perde tudo."]]},
   {"nome": "Harmonia", "blocos": [
    ["titulo", "Harmonia", "A opção amarela, em armas e armaduras."],
-   ["passos", ["Consiga a *Pedra Preciosa* em Kanturu Ruins ou Kanturu Relics.", "Vença a Torre de Kanturu e leve a pedra à *Elphis*. O refino tem 80% de chance e é de graça.", "Use a *Joia da Harmonia* no item. São 60% de chance, e o item não se perde.", "Para aumentar a opção, use as *pedras de refino*. O Osbourne, em Aida (78, 13), faz com itens que você não quer mais."]],
+   ["passos", ["Consiga a *Pedra Preciosa* em Kanturu Ruins ou Kanturu Relics.", "Leve a pedra à *Elphis*, na Torre de Kanturu, que abre por 23 horas depois de cada vitória no evento. O refino tem 80% de chance e é de graça.", "Use a *Joia da Harmonia* no item. São 60% de chance, e o item não se perde.", "Para aumentar a opção, use as *pedras de refino*. O Osbourne, em Aida (78, 13), faz com itens que você não quer mais."]],
    ["itens", ["14-41", "14-42", "14-43", "14-44"], "Pedra Preciosa, Joia da Harmonia e as pedras de refino Inferior e Superior"],
    ["p", "Não gostou da opção? O Jerridon, em Aida (86, 14), tira, e você tenta de novo."],
    ["aviso", "14-42", "A pedra de refino Superior vem de itens excelentes."]]},
@@ -443,13 +445,23 @@
    ["<i 14-21>", "Rena", "Blood Castle", "1 em 100"]], 2.2],
   ["p", "O que você não achar caçando, procure no *mercado* do site: outros jogadores vendem lá."],
   ["aviso", "14-53", "Procurando um monstro? A categoria Monstros mostra em que mapas ele aparece."]]},
- {"nome": "Mercado e loja", "item": "12-30", "blocos": [
-  ["titulo", "Mercado e loja", "Compre de outros jogadores no site, ou direto na loja do jogo."],
-  ["h", "Mercado, no site"],
-  ["passos", ["Entre em *mu-fenrir.ssdvdlab.tech* com a sua conta e abra o Mercado.", "Guarde no baú, com o Baz, o que quer vender. Saia do jogo e passe o item do baú para o Mercado.", "Anuncie. O preço pode ser em Joia da Bênção, Joia da Alma ou Fenrir Coins.", "Comprar e anunciar valem com você dentro do jogo. Para levar ao baú o que comprou, saia do jogo antes."]],
-  ["h", "Loja do jogo, na tecla X"],
-  ["p", "Tem selos de experiência, pergaminhos, mascotes, poções e mais espaço no inventário e no baú. Cada item explica o que faz."],
-  ["tabela", ["Moeda", "Como conseguir"], [["Pontos Goblin", "Jogando: 100 a cada hora online"], ["W Coin", "Trocando Fenrir Coins na própria loja, ou de outro jogador"], ["Fenrir Coins", "Doação, na página Doar do site, ou vendendo no mercado"]]],
-  ["aviso", "14-53", "Troca combinada fora do mercado é por sua conta. No mercado, o site guarda o item e o pagamento."]]}
+ {"nome": "Mercado e loja", "item": "12-30", "abas": [
+  {"nome": "Mercado do site", "blocos": [
+   ["titulo", "Mercado do site", "Compre e venda com outros jogadores, com segurança."],
+   ["passos", ["Entre em *mu-fenrir.ssdvdlab.tech* com a sua conta e abra o Mercado.", "Para vender, guarde o item no *baú 1*, com o Baz. O site não enxerga os outros baús.", "Saia do jogo e passe o item do baú para o Mercado.", "Anuncie. O preço pode ser em Joia da Bênção, Joia da Alma ou Fenrir Coins.", "Comprar e anunciar valem com você dentro do jogo. Para levar ao baú o que comprou, saia do jogo antes."]],
+   ["aviso", "14-53", "Troca combinada fora do mercado é por sua conta. No mercado, o site guarda o item e o pagamento."]]},
+  {"nome": "Loja do jogo", "blocos": [
+   ["titulo", "Loja do jogo", "Abre com a tecla X. Cada item explica o que faz."],
+   ["p", "Tem selos de experiência, pergaminhos, mascotes, poções e mais espaço no inventário e nos baús."],
+   ["h", "As moedas"],
+   ["tabela", ["Moeda", "Como conseguir"], [["Pontos Goblin", "Jogando: 100 a cada hora online"], ["W Coin (C)", "Trocando Fenrir Coins na loja, ou de outro jogador. Compra, presenteia e pode ser enviada"], ["W Coin (P)", "Trocando Fenrir Coins na loja. Só compra para a sua conta"], ["Fenrir Coins", "Doação, na página Doar do site, ou vendendo no mercado"]]],
+   ["aviso", "14-53", "O que você compra vai para o Baú da loja. Clique no item e em Usar."]]},
+  {"nome": "Baús", "blocos": [
+   ["titulo", "Baús", "Toda conta tem 2 e pode chegar a 10. Fale com o Baz."],
+   ["passos", ["Troque de baú pelas *abas* na janela, sem fechar, ou com o comando */bau 2*.", "O *botão da joia* mostra o saldo: soma as joias e as caixas do inventário e de todos os baús. O comando */saldo* faz o mesmo.", "Cada baú guarda o seu próprio Zen. A senha é uma só e vale para todos."]],
+   ["h", "Mais espaço, na loja (tecla X)"],
+   ["tabela", ["Item", "O que faz"], [["Baú Extra", "Libera o próximo baú, até o décimo"], ["Expansão do Baú", "Dobra o próximo baú que ainda não foi expandido. Cada compra vale para um"]]],
+   ["aviso", "14-18", "O mercado do site só enxerga o baú 1. Deixe nele o que quer vender."]]}
+ ]}
 ]}
 ]

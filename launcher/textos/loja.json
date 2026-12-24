@@ -1,10 +1,10 @@
 {
-  "versao": [512, 2026, 1],
+  "versao": [512, 2026, 2],
   "itens": {
     "mochila": {"item": [14, 162], "nome": "Mochila Mágica", "antigo": [281, 349], "opcoes": [[690]],
       "texto": "Abre mais 32 espaços no inventário deste personagem (8 x 4).#Cada personagem pode usar até 4.#Os espaços aparecem quando você seleciona o personagem de novo."},
-    "bau": {"item": [14, 163], "nome": "Expansão do Baú", "antigo": [282, 350], "opcoes": [[2490]],
-      "texto": "Dobra o espaço do baú da conta (mais 8 x 15).#Vale para sempre e só pode ser usada uma vez por conta."},
+    "bau": {"item": [14, 163], "nome": "Expansão do Baú", "antigo": [282, 350], "opcoes": [[1490]],
+      "texto": "Dobra o espaço de um baú (mais 8 x 15), para sempre.#Vale para o próximo baú liberado que ainda não tem, de I a X. Cada compra expande um."},
     "lutador": {"item": [14, 169], "nome": "Lutador da Fúria", "antigo": [284, 353], "opcoes": [[500]],
       "texto": "Libera a criação de personagens Lutador da Fúria na sua conta, sem precisar do nível 150.#Vale para sempre. Se a classe já está liberada, a carta não é gasta."},
     "fruta-forca": {"item": [13, 54], "nome": "Reset de Força", "opcoes": [[250]],
@@ -126,7 +126,9 @@
     "troca-g-50": {"item": [14, 120], "nivel": 2, "nome": "250 Pontos Goblin", "opcoes": [[50, 0, 250]], "texto": "@converter-g"},
     "troca-g-100": {"item": [14, 120], "nivel": 2, "nome": "500 Pontos Goblin", "opcoes": [[100, 0, 500]], "texto": "@converter-g"},
     "troca-g-500": {"item": [14, 120], "nivel": 2, "nome": "2.500 Pontos Goblin", "opcoes": [[500, 0, 2500]], "texto": "@converter-g"},
-    "troca-g-1000": {"item": [14, 120], "nivel": 2, "nome": "5.000 Pontos Goblin", "opcoes": [[1000, 0, 5000]], "texto": "@converter-g"}
+    "troca-g-1000": {"item": [14, 120], "nivel": 2, "nome": "5.000 Pontos Goblin", "opcoes": [[1000, 0, 5000]], "texto": "@converter-g"},
+    "bau-extra": {"item": [14, 144], "nome": "Baú Extra", "opcoes": [[1990]],
+      "texto": "Libera o próximo baú da conta, na hora e para sempre.#Toda conta tem 2 e pode chegar a 10. Troque de baú pelas abas, sem fechar a janela."}
   },
   "textos": {
     "@enviar": "Clique em Presente e digite o nome do personagem.#O valor sai do seu saldo de W Coin (C) na hora.#Quem recebe abre a loja, vai em Presentes e clica em Usar para o saldo entrar.#O envio não pode ser desfeito.",
@@ -148,7 +150,7 @@
   ],
   "categorias": {
     "normal": {
-      "Especial": ["mochila", "bau", "lutador", "fruta-forca", "fruta-agilidade", "fruta-vitalidade", "fruta-energia", "fruta-comando"],
+      "Especial": ["mochila", "bau", "bau-extra", "lutador", "fruta-forca", "fruta-agilidade", "fruta-vitalidade", "fruta-energia", "fruta-comando"],
       "Selos": ["selo-ascensao", "selo-riqueza", "selo-cura", "selo-divindade", "mestre-ascensao", "mestre-riqueza", "aura-ag", "aura-sd"],
       "Pergaminhos": ["perg-rapidez", "perg-defesa", "perg-ira", "perg-magia", "perg-vida", "perg-mana", "perg-batalha", "perg-forca"],
       "Mascotes": ["demonio", "guardiao", "panda", "unicornio", "esqueleto"],
@@ -168,5 +170,5 @@
       "Goblin": ["troca-g-10", "troca-g-50", "troca-g-100", "troca-g-500", "troca-g-1000"]
     }
   },
-  "sem-presente": ["mochila", "bau", "lutador"]
+  "sem-presente": ["mochila", "bau", "lutador", "bau-extra"]
 }

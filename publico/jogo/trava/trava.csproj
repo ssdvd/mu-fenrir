@@ -10,7 +10,8 @@
     <!-- Compila contra as bibliotecas da própria imagem do OpenMU: se a versão mudar e algo quebrar, o build acusa. -->
     <Reference Include="/openmu/MUnique.OpenMU.*.dll" Private="false" />
     <Reference Include="/openmu/Nito.AsyncEx*.dll" Private="false" />
-    <Reference Include="/openmu/Npgsql.dll" Private="false" />
+    <Reference Include="/openmu/Npgsql*.dll" Private="false" />
+    <Reference Include="/openmu/Microsoft.EntityFrameworkCore*.dll" Private="false" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 </Project>

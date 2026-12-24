@@ -23,6 +23,7 @@ case "${1:-}" in
           python3 testes/testar_mercado.py "$banco"
           docker run --rm --network "${P}_default" -e DB_HOST=mu-online-db -e DB_ADMIN_PW "$P-fases"
           com_robo testar_mercado_jogo "$banco" "$SITE_ORIGEM"
+          com_robo testar_baus "$banco"
           com_robo testar_loja_jogo "$banco" "$SITE_ORIGEM"
           com_robo testar_efeitos "$banco"
           com_robo testar_pocoes_reset "$banco"

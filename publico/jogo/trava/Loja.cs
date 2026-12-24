@@ -254,12 +254,14 @@ public class ItemAMais : IAttackableGotKilledPlugIn
     }
 }
 
-/// <summary>Entrega dos itens de um grupo. As entregas próprias do OpenMU (mochila, baú e cartas) têm preferência sobre estas.</summary>
+/// <summary>Entrega dos itens de um grupo. As entregas próprias do OpenMU (mochila e cartas) têm preferência sobre estas; a do baú fica desligada (baus.sql).</summary>
 public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
 {
     private const int PontosPorFruta = 200;
 
     private static readonly (byte Grupo, short Item) Moeda = (14, 120);
+
+    private static readonly (byte Grupo, short Item) Expansao = (14, 163);
 
     private static readonly Dictionary<(byte, short), AttributeDefinition> Frutas = new()
     {
@@ -277,11 +279,19 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
     public bool CanDeliver(CashShopProduct product)
         => Chave(product) is { } chave && (EfeitosDaLoja.Todos.ContainsKey(chave) ? product.Duration > TimeSpan.Zero : product.Duration == TimeSpan.Zero);
 
+    public ValueTask DeliveredAsync(Player player, CashShopProduct product)
+        => Chave(product) == Expansao ? UsoDaExpansao.AvisarAsync(player) : ValueTask.CompletedTask;
+
     public async ValueTask<CashShopUseResult> DeliverAsync(Player player, CashShopProduct product)
     {
         if (Chave(product) is not { } chave || player.Account is not { } conta)
         {
             return CashShopUseResult.CannotUse;
+        }
+
+        if (chave == Expansao)
+        {
+            return await UsoDaExpansao.UsarAsync(player).ConfigureAwait(false);
         }
 
         if (EfeitosDaLoja.Todos.TryGetValue(chave, out var efeito))

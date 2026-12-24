@@ -33,14 +33,17 @@ extern void SendPublicChatMessage(void *, const u16 *, const u16 *);
 extern u8 *SocketClient, *Hero;
 
 #define LISTA 0x6e /* INTERFACE_COMMAND_LIST */
+#define BAU 8       /* INTERFACE_STORAGE */
+#define BAU_2 9     /* INTERFACE_STORAGE_EXT */
 #define CURTO(nome, texto, n) volatile Texto nome; nome.partes[0] = texto; nome.partes[1] = 0; nome.tamanho = n; nome.cabe = 15
 #define PAINEL 0x6c656e6170ull       /* "panel" */
 #define EVENTOS 0x736f746e657665ull  /* "eventos" */
 
 /* No lugar de IsPress('M') em CHotKey::UpdateKeyEvent: olha o H antes. */
 u8 tecla(int outra) {
-    if (IsPress('H')) {
-        void *sistema = GetInstance();
+    void *sistema = GetInstance();
+    /* Com o baú aberto, o H é da segunda grade dele, mesmo que a conta não tenha a expansão. */
+    if (!IsVisible(sistema, BAU) && !IsVisible(sistema, BAU_2) && IsPress('H')) {
         u8 fechar = 0;
         if (IsVisible(sistema, LISTA)) {
             void *documento = GetPlacedDocument(GetWindow(sistema));
@@ -87,10 +90,12 @@ u8 lista(Catalogo *catalogo, const u8 *dados, int tamanho) {
     if (marca[0] != 0x0065007600650040ull || marca[1] != 0x0073006f0074006eull)
         return certo;
 
+    void *sistema = GetInstance(), *janela = GetWindow(sistema);
+    if (IsVisible(sistema, BAU) || IsVisible(sistema, BAU_2)) /* abriu o baú antes de a resposta chegar */
+        return certo;
     u64 letras = 0;
     for (Comando *x = c; x != fim; x++)
         letras += x->descricao.tamanho;
-    void *sistema = GetInstance(), *janela = GetWindow(sistema);
     Show(sistema, LISTA);
     void *documento = GetPlacedDocument(janela);
     if (!documento || !IsVisible(sistema, LISTA))

@@ -38,7 +38,7 @@ for nome, chamada in (("tecla", 0x14042CA1F), ("abrir", 0x140548DF3), ("lista", 
 print("ok os três desvios caem na .fcodigo, e o Windows acha cada função na tabela da pilha")
 
 SISTEMA, JANELA, DOCUMENTO, PAINEL, LUGAR, HEROI = 0x11000, 0x22000, 0x33000, 0x44000, 0x55000, 0x66000
-diario, teclas, estado, guardadas, memoria = [], set(), {"visivel": False, "classe": False, "documento": DOCUMENTO, "abre": True}, [], []
+diario, teclas, estado, guardadas, memoria = [], set(), {"visivel": False, "classe": False, "documento": DOCUMENTO, "abre": True, "baus": ()}, [], []
 ler = lambda t: (lambda n, cabe: c.string_at(t if cabe < 16 else c.c_uint64.from_address(t).value, n))(c.c_uint64.from_address(t + 16).value, c.c_uint64.from_address(t + 24).value)  # noqa: E731
 
 
@@ -57,7 +57,7 @@ falsa("IsPress", U8, c.c_int)(lambda t: t in teclas)
 falsa("GetInstance", P)(lambda: SISTEMA)
 falsa("GetWindow", P, P)(lambda s: JANELA if s == SISTEMA else 0)
 falsa("GetPlacedDocument", P, P)(lambda j: estado["documento"] if j == JANELA else 0)
-falsa("IsVisible", U8, P, c.c_uint)(lambda s, n: estado["visivel"] and n == 0x6E)
+falsa("IsVisible", U8, P, c.c_uint)(lambda s, n: n in estado["baus"] or estado["visivel"] and n == 0x6E)
 falsa("GetElementById", P, P, P)(lambda d, t: {b"panel": PAINEL, b"eventos": LUGAR}[ler(t)] if d == DOCUMENTO else 0)
 falsa("IsClassSet", U8, P, P)(lambda e, t: estado["classe"] and e == PAINEL and ler(t) == b"eventos")
 falsa("OpenningProcess", None, P)(lambda j: diario.append(("montou", j)))
@@ -119,6 +119,16 @@ assert tecla(0x4D) == 0 and diario == [("fechou", 0x6E), ("som", 25)], diario
 diario.clear()
 c.c_uint64.from_address(real(programa.DO_JOGO["SocketClient"][0])).value = 0
 assert tecla(0x4D) == 0 and diario == [("som", 25)], diario
+for baus in ((8,), (8, 9), (9,)):  # o baú, com e sem a segunda grade: o H não é nosso, com ou sem a janela dos eventos na tela
+    for aberta in (False, True):
+        diario.clear()
+        estado.update(baus=baus, visivel=aberta, classe=aberta)
+        assert tecla(0x4D) == 0 and not diario, diario
+        teclas.add(0x4D)
+        assert tecla(0x4D) == 1 and not diario
+        teclas.discard(0x4D)
+estado.update(baus=(), visivel=False, classe=False)
+print("ok com o baú aberto, com ou sem expansão, a tecla H não abre nem fecha os eventos")
 print("ok tecla H: pede os eventos, fecha a janela deles, troca a da tecla J, e a tecla M segue igual")
 
 
@@ -156,7 +166,11 @@ for troca in ({"documento": 0}, {"documento": DOCUMENTO, "abre": False}):
     diario.clear()
     estado.update(visivel=False, classe=False, **troca)
     assert chegar([("@eventos", "a")]) == 1 and not memoria and not estado["classe"] and all(d[0] != "tela" for d in diario)
-estado.update(abre=True, classe=True)
+for baus in ((8,), (8, 9)):  # a resposta chegou depois de abrir o baú
+    diario.clear()
+    estado.update(visivel=False, classe=False, abre=True, baus=baus)
+    assert chegar([("@eventos", "a")]) == 1 and not diario and not memoria and not estado["classe"]
+estado.update(abre=True, classe=True, baus=())
 mostrar(SISTEMA, 0x6E)
 assert not estado["classe"]
 print("ok lista: só a marcada abre a janela, com acentos certos até 255 partes; a tecla J abre sempre a janela dela")
