@@ -19,6 +19,7 @@ PASTA = Path(sys.argv[1]).resolve()
 SITE = Path(tempfile.mkdtemp())
 shutil.copytree(RAIZ / "publico/site/app/estatico", SITE, dirs_exist_ok=True)
 MANIFESTO = SITE / "atualizacao/versao.json"
+NOVIDADES = SITE / "novidades.json"
 LAUNCHER = SITE.parent / (SITE.name + "-MU-Fenrir.exe")
 shutil.copy(SITE / "atualizacao/MU-Fenrir.exe", LAUNCHER)
 
@@ -99,7 +100,9 @@ novo_env = {**os.environ, "FENRIR_PUBLICO": str(SITE)}
 
 def publicar():
     maior = ".".join([*dados()["versao"].split(".")[:2], str(int(dados()["versao"].split(".")[2]) + 1)])
-    subprocess.run([sys.executable, str(RAIZ / "launcher/publicar.py"), maior, "teste"], env=novo_env, check=True, stdout=subprocess.DEVNULL)
+    novidades = [v for v in json.loads(NOVIDADES.read_text(encoding="utf-8")) if "data" in v]
+    NOVIDADES.write_text(json.dumps([{"resumo": "teste", "novo": ["teste"]}, *novidades]), encoding="utf-8")
+    subprocess.run([sys.executable, str(RAIZ / "launcher/publicar.py"), maior], env=novo_env, check=True, stdout=subprocess.DEVNULL)
     return maior
 
 
