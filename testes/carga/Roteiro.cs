@@ -8,6 +8,7 @@
 //         medir:<número do monstro>:<segundos>:<x>:<y> (só bate nos que estão a 4 casas ou mais desse ponto, e mostra onde cada um
 //         morreu, onde caiu o que ele deixou e onde e quando renasceu)
 //         desafiar:<personagem>  aceitar:<personagem>  recusar:<personagem>  bater:<personagem>:<segundos>  teleporte:<número na lista>  onde (mostra o lugar)
+//         combo:<personagem>:<habilidade>:<habilidade>:<habilidade>:<vezes>
 //         aguardar:<número> (até chegar esse aviso de duelo: 1 resposta, 3 encerrado, 7 começou, 12 acabou)
 //         sim  sim3 (três de uma vez)  andar:<direção>  esperar:<segundos>  entrar (botão da janela do Jerint)
 using System.Collections.Concurrent;
@@ -38,7 +39,7 @@ sealed partial class Bot
     public async Task RoteiroAsync(IPAddress ip, int porta, string[] passos)
     {
         _roteiro = true;
-        _party = passos.Any(p => p.Split(':')[0] is "convidar" or "desafiar" or "aceitar" or "bater"); // só assim guarda quem está na tela
+        _party = passos.Any(p => p.Split(':')[0] is "convidar" or "desafiar" or "aceitar" or "bater" or "combo"); // só assim guarda quem está na tela
         using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         await EntrarAsync(ip, porta, prazo.Token);
         if (!NoJogo)
@@ -134,6 +135,22 @@ sealed partial class Bot
                     }
 
                     break;
+                case "combo": // três habilidades seguidas no outro personagem, tantas vezes; as de área vão no pedido delas
+                    await AteAsync(() => _vistos.ContainsKey(p[1]), 30, passo);
+                    for (var vez = 0; NoJogo && vez < N(5); vez++)
+                    {
+                        foreach (var habilidade in p[2..5].Select(ushort.Parse))
+                        {
+                            await (habilidade is 41 or 42 or 232 or (>= 330 and <= 333) or 337
+                                ? c.SendAreaSkillAsync(habilidade, _x, _y, 0, _vistos[p[1]], (byte)vez)
+                                : c.SendTargetedSkillAsync(habilidade, _vistos[p[1]]));
+                            await Task.Delay(700); // as três cabem nos 3 segundos do combo
+                        }
+
+                        await Pausa(1500);
+                    }
+
+                    break;
                 case "teleporte": await c.SendWarpCommandRequestAsync(0, N(1)); break; // da lista do M
                 case "onde": Console.WriteLine($"lugar: {_x} {_y}"); break;
                 case "esperar": await Pausa(1000 * N(1)); break;
@@ -183,6 +200,7 @@ sealed partial class Bot
                 var autor = (ushort)(((p[7] & 0x7F) << 8) | p[8]);
                 Console.WriteLine(_tipos.TryGetValue(autor, out var monstro) ? $"por monstro {monstro}" : $"por jogador {_vistos.FirstOrDefault(v => v.Value == autor).Key}");
                 break;
+            case 0x19 when p.Length >= 9 && (((p[5] & 0x7F) << 8) | p[6]) == _id: Console.WriteLine($"usei: {(p[3] << 8) | p[4]}"); break; // 59 é o combo
             case 0x30: Console.WriteLine($"abriu: {p[3]}"); break;
             case 0xF7: Console.WriteLine($"guardião: {sub}"); break;
             case 0xF3 when sub == 0x40: Console.WriteLine($"janela: {p[4]} {p[5]}"); break;
