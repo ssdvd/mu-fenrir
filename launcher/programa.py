@@ -323,6 +323,24 @@ def guia(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int,
     return bytes(codigo), [(casa + 0x38, 2, b"\x90\x90"), (casa + 0x63, 10, chamada)], bytes.fromhex(GUIA["pilha"])
 
 
+# Buffs do MU Helper lançados sem parar: launcher/codigo/helper.c atende as duas chamadas de CMuHelper::BuffTarget, dentro de Buff.
+HELPER = json.loads((Path(__file__).parent / "codigo/helper.json").read_text(encoding="utf-8"))["buff"]
+DO_HELPER = {"BuffTarget": (0x14086FFB0, "40535556574883ec28418be8488bfa48"), "isBuff": (0x14099A520, "4883791000743a4c8b4108498bc8498b"), "Hero": DO_JOGO["Hero"]}
+
+
+def helper(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+    codigo, saida = bytearray.fromhex(HELPER["codigo"]), []
+    for onde, nome in HELPER["trocas"]:
+        alvo, comeco = DO_HELPER[nome]
+        assert comeco is None or dados[p.posicao(alvo):].startswith(bytes.fromhex(comeco)), nome
+        struct.pack_into("<i", codigo, onde, alvo - (aqui + onde + 4))
+    for chamada in (0x14086FEC8, 0x14086FF32):  # companheiro do grupo e o próprio personagem
+        casa = p.posicao(chamada)
+        assert dados[casa:casa + 5] == b"\xe8" + struct.pack("<i", DO_HELPER["BuffTarget"][0] - (chamada + 5)), hex(chamada)
+        saida.append((casa + 1, 4, struct.pack("<i", aqui - (chamada + 5))))
+    return bytes(codigo), saida, bytes.fromhex(HELPER["pilha"])
+
+
 def ligar(p: "Programa", dados: bytes, codigo: bytes, aqui: int, alvos: list[tuple[str, int, str]]) -> bytes:
     """Preenche os endereços que o código deixou zerados, na ordem. Cada alvo é (instrução, endereço, começo da função ou "")."""
     codigo, onde = bytearray(codigo), 0
@@ -386,6 +404,7 @@ CODIGO_NOVO = [
     evento("abrir", 0x140548DF3, "OpenningProcess"),  # em CSystem::Show
     evento("lista", 0x14081C023, "AddFromPacket"),  # na chegada da lista de comandos
     guia,
+    helper,
 ]
 
 
