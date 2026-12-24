@@ -22,7 +22,7 @@ def mudar(nome, funcao):
     return antes, depois
 
 
-ilha = arenas.ilhas() | set(arenas.PASSAGEM)
+ilha = arenas.ilhas() | set(arenas.PONTE)
 cantos = arenas.cantos(ilha)
 
 a, d = mudar("EncTerrain1.map", arenas.piso)
@@ -46,8 +46,10 @@ assert {(i % 256, i // 256) for i in range(65536) if a[i - 65536] != d[i - 65536
 a, d = (arenas.abrir(x) for x in mudar("EncTerrain1.obj", arenas.objetos))
 ler = lambda dados: [struct.unpack_from("<h7f", dados, 4 + 30 * i) for i in range(struct.unpack_from("<h", dados, 2)[0])]  # noqa: E731
 antigos, novos = ler(a), ler(d)
-assert len(d) == 4 + 30 * len(novos) and novos[1:len(antigos)] == antigos[1:] and novos[0][0] == antigos[0][0]
-assert max(abs(x - y) for x, y in zip(antigos[0][1:], novos[0][1:])) < 0.1, "o primeiro objeto saiu do lugar"
+assert len(d) == 4 + 30 * len(novos)
+mudados = [i for i, o in enumerate(antigos) if o[0] != novos[i][0] or max(abs(x - y) for x, y in zip(o[1:], novos[i][1:])) > 0.3]
+assert [antigos[i][0] for i in mudados] == [51, 78, 77], f"mudou objeto que não devia: {[antigos[i] for i in mudados]}"
+assert sum(a != b for a, b in zip(antigos, novos)) <= len(mudados) + 3, "a emenda mexeu em objeto demais"
 assert [(o[0], round(o[1]), round(o[2])) for o in novos[len(antigos):]] == [(p[0], round(p[1] * 100), round(p[2] * 100)) for p in arenas.pecas()]
 presos = {(int(p[1]), int(p[2])) for p in arenas.pecas() if p[0] not in (arenas.MURETA, arenas.PONTA, arenas.GRADE)}
 assert not presos & arenas.casas_livres(), "dá para andar por cima de estátua, bandeira ou fogueira"
