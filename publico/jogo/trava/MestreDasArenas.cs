@@ -1,4 +1,4 @@
-// O Mestre das Arenas fica na ponte sul de Lorencia, entre as duas arenas de x1. O primeiro clique explica as três arenas; o segundo, em até um
+// O Mestre das Arenas fica na ponte sul de Lorencia, entre as duas arenas. O primeiro clique explica as duas; o segundo, em até um
 // minuto, põe o jogador na fila ou, se já houver alguém nela, começa o duelo dos dois. Sem janela: o cliente só mostra a fala em cima dele.
 // O NPC entra pelo arenas.sql, e a aparência vem do NPCS_NOVOS, no launcher/gerar-pacote.py.
 namespace Fenrir.Trava;
@@ -50,9 +50,9 @@ public class MestreDasArenas : IPlayerTalkToNpcPlugIn
         if (explicado is null || DateTime.UtcNow - explicado.Quando > Validade)
         {
             Explicados.Add(player, new(DateTime.UtcNow));
-            await player.ShowBlueMessageAsync($"Arenas azul e dourada: x1. Vence quem fizer {regras?.MaximumScore} mortes. Nível {regras?.MinimumCharacterLevel} e {zen} de Zen de cada um.").ConfigureAwait(false);
+            await player.ShowBlueMessageAsync($"Arena Azul: x1. Vence quem fizer {regras?.MaximumScore} mortes. Nível {regras?.MinimumCharacterLevel} e {zen} de Zen de cada um.").ConfigureAwait(false);
             await player.ShowBlueMessageAsync("Para chamar alguém: tecla D, Duelo e botão direito na pessoa.").ConfigureAwait(false);
-            await player.ShowBlueMessageAsync("Arena aberta: siga pela margem até a grade. PvP livre, sem PK.").ConfigureAwait(false);
+            await player.ShowBlueMessageAsync("Arena Dourada: livre para entrar. Passe a ponte e entre pela grade. PvP sem PK.").ConfigureAwait(false);
             await PerguntasDeReset.FalarAsync(player, npc, fila.Quantos(this.Vale) > 0
                 ? "Tem gente esperando um x1. Clique de novo para lutar."
                 : "Quer um x1? Clique de novo para entrar na fila.").ConfigureAwait(false);

@@ -267,6 +267,14 @@ do $$ declare t record; begin
   end loop;
 end $$;
 
+-- 2f. O VIP. Quem guarda é o OpenMU, na conta (atributo "Is VIP" com validade). Fica aqui porque o mercado.sql e o baus.sql perguntam.
+create schema if not exists vip;
+revoke all on schema vip from public;
+create or replace function vip.ativo(c uuid) returns boolean language sql stable set search_path = pg_catalog as $$
+  select exists (select from data."AccountAttributeGrant" g where g."AccountId" = c and g."AttributeId" = '195474d6-59a2-4033-9c30-8628ecc0097e'
+    and g."Value" >= 1 and (g."ValidUntil" is null or g."ValidUntil" > now())) $$;
+revoke all on function vip.ativo(uuid) from public;
+
 -- 3. Chave da API usada pelo site para criar conta e trocar senha. Só o hash fica no banco.
 insert into admin."ApiKey" ("Id", "Name", "KeyHash", "KeyPrefix", "Roles", "IsDisabled", "CreatedAt")
 values ('5b0f2c1e-6a51-4f0e-9d53-0c5a5e0a5171', 'mu-online-site', encode(sha256(convert_to(:'chave_api', 'UTF8')), 'base64'),

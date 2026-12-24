@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!-- Logo, ícone e faixa do site em dark fantasy, desenhados por código e fotografados por gerar-telas.py.
-     Uso: telas.html?logo&512x256 (ou brilho, creditos, icone, cadastro). -->
+     Uso: telas.html?logo&512x256 (ou brilho, creditos, icone). -->
 <style>
 @font-face { font-family: Corpo; src: url(../../publico/site/app/estatico/fontes/alegreya-sans-400.woff2); }
 html, body { margin: 0; background: transparent; overflow: hidden; }
@@ -131,7 +131,6 @@ const letra = (t, x, y, px, cor = "#c9ccd4", fonte = "Corpo", al = "left") => { 
 
 await document.fonts.load("20px Corpo");
 const artes = {
-  async cadastro() { await cena({ castelo: .62, lua: -.05 }); }, // faixa das páginas internas do site
   async logo() { g.drawImage(await marca(W), 0, 0); },
   async brilho() { const m = await marca(W); g.fillStyle = "#000"; g.fillRect(0, 0, W, H); const [q, p] = nova(); p.drawImage(m, 0, 0); p.globalCompositeOperation = "source-in"; p.fillStyle = "#7c8fb8"; p.fillRect(0, 0, W, H); g.filter = `blur(${8 * D}px)`; g.drawImage(q, 0, 0); },
   async creditos() { const m = await marca(H * 2.3); g.drawImage(m, W / 2 - m.width / 2, H / 2 - m.height / 2); letra("Servidor", 47, 26, 16, "#c9ccd4", "Palatino Linotype", "center"); letra("Season 6", 243, 26, 16, "#c9ccd4", "Palatino Linotype", "center"); },

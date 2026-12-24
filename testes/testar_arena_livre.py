@@ -1,7 +1,7 @@
-"""Testa a arena aberta de Lorencia e a fila do Mestre das Arenas. Uso: testar_arena_aberta.py <container do banco>
+"""Testa a arena livre (dourada) de Lorencia e a fila do Mestre das Arenas. Uso: testar_arena_livre.py <container do banco>
 
 As contas são criadas direto no banco. Só rodar em cópia de teste. Precisa da imagem do bot (testes/carga).
-Ao mesmo tempo: dois lutam na arena aberta, um ataca de fora quem está dentro, um entra andando, e dois se encontram pela fila do NPC.
+Ao mesmo tempo: dois lutam na arena livre, um ataca de fora quem está dentro, um entra andando, e dois se encontram pela fila do NPC.
 """
 import base64
 import json
@@ -33,7 +33,7 @@ def sql(texto):
 
 
 def jogar(nome, *passos):
-    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, *BOT, IP, "45902", "roteiro", nome, SENHA, nome, *passos],
+    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, *BOT, IP, "45904", "roteiro", nome, SENHA, nome, *passos],
                        capture_output=True, text=True, encoding="utf-8", timeout=170)
     assert r.returncode == 0, (r.stdout + r.stderr)[-900:]
     return r.stdout
@@ -43,12 +43,12 @@ def lugares(nome):
     return [tuple(map(int, l.split()[1:])) for l in saidas[nome].splitlines() if l.startswith("lugar: ")]
 
 
-def na_aberta(lugar):
-    return arenas.X <= lugar[0] < arenas.X + arenas.LADO and arenas.ABERTA <= lugar[1] < arenas.ABERTA + arenas.FUNDO
+def na_livre(lugar):
+    return arenas.X <= lugar[0] < arenas.X + arenas.LADO and arenas.ARENAS["dourada"] <= lugar[1] < arenas.ARENAS["dourada"] + arenas.LADO
 
 
 def no_x1(lugar):
-    return any(arenas.X <= lugar[0] < arenas.X + arenas.LADO and y <= lugar[1] < y + arenas.LADO for y in arenas.ARENAS.values())
+    return arenas.X <= lugar[0] < arenas.X + arenas.LADO and arenas.ARENAS["azul"] <= lugar[1] < arenas.ARENAS["azul"] + arenas.LADO
 
 
 sql("".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
@@ -57,7 +57,7 @@ with ThreadPoolExecutor(7) as p:  # a primeira entrada cria o personagem, com o 
     list(p.map(lambda n: jogar(n, "esperar:2"), todos))
 time.sleep(3)  # a saída grava o personagem
 
-LUGAR = {FORTE: (160, 156), FRACO: (161, 156), FORA: (169, 150), DENTRO: (166, 150), ANDA: (169, 149), FILA: (157, 126), CHEGA: (158, 126)}
+LUGAR = {FORTE: (160, 136), FRACO: (161, 136), FORA: (169, 138), DENTRO: (166, 138), ANDA: (170, 139), FILA: (157, 126), CHEGA: (158, 126)}
 for n, (x, y) in LUGAR.items():
     sql(f"""update data."StatAttribute" s set "Value" = case when split_part(d."Designation", '||', 1) = 'Level' then 300 else {30000 if n in (FORTE, FORA) else 100} end
         from config."AttributeDefinition" d, data."Character" c where d."Id" = s."DefinitionId" and c."Id" = s."CharacterId" and c."Name" = '{n}'
@@ -82,11 +82,11 @@ if os.environ.get("MOSTRAR"):
     for n, s in saidas.items():
         print(f"--- {n}\n{s}")
 
-assert saidas[FRACO].count("morreu") == 1 and not na_aberta(lugares(FRACO)[-1]), "quem morre na arena aberta devia voltar para a cidade, uma vez só"
-assert na_aberta(lugares(FORTE)[-1]) and "morreu" not in saidas[FORTE]
-assert "morreu" not in saidas[DENTRO] and na_aberta(lugares(DENTRO)[-1]), "alguém de fora acertou quem estava na arena"
-assert na_aberta(lugares(ANDA)[-1]) and "Arena aberta: PvP livre" in saidas[ANDA], f"não deu para entrar andando, ou faltou o aviso: {lugares(ANDA)}"
-print("arena aberta: entra andando com aviso, luta dentro, e de fora ninguém acerta")
+assert saidas[FRACO].count("morreu") == 1 and not na_livre(lugares(FRACO)[-1]), "quem morre na arena livre devia voltar para a cidade, uma vez só"
+assert na_livre(lugares(FORTE)[-1]) and "morreu" not in saidas[FORTE]
+assert "morreu" not in saidas[DENTRO] and na_livre(lugares(DENTRO)[-1]), "alguém de fora acertou quem estava na arena"
+assert na_livre(lugares(ANDA)[-1]) and "Arena Dourada: PvP livre" in saidas[ANDA], f"não deu para entrar andando, ou faltou o aviso: {lugares(ANDA)}"
+print("arena livre: entra andando com aviso, luta dentro, e de fora ninguém acerta")
 
 assert "Você está na fila" in saidas[FILA] and "Tem gente esperando" in saidas[CHEGA], "a fila do Mestre das Arenas não andou"
 (a, fim_a), (b, fim_b) = lugares(FILA), lugares(CHEGA)
@@ -99,4 +99,4 @@ for n in todos:
     assert mortes == 0 and estado <= 3, f"{n} ficou com PK: {mortes} mortes, estado {estado}"
     gasto = ZEN - zen - (2000 if n == FILA else 0)  # o teleporte para Lorencia custa 2.000
     assert gasto == (30000 if n in (FILA, CHEGA) else 0), f"{n} gastou {gasto} de Zen"
-print("ok arena aberta e Mestre das Arenas: PvP sem PK, e x1 pela fila")
+print("ok arena livre e Mestre das Arenas: PvP sem PK, e x1 pela fila")

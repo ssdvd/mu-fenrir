@@ -4,7 +4,7 @@
 // Passos: falar:<tipo do NPC>  fechar  comprar:<casa da loja>  vender:<casa>  mover:<de>:<para>  guardar:<de>:<para>  retirar:<de>:<para>
 //         cacar:<número do monstro>:<segundos> (bate em todos os desse tipo na tela)
 //         largar:<casa> (joga no chão, sem sair do lugar; caixa abre)
-//         diz:<texto ou comando>  helper:ligar|desligar  maquina:<casa da mochila>:<casa da máquina do caos>
+//         usar:<casa da joia>:<casa do item>  diz:<texto ou comando>  helper:ligar|desligar  maquina:<casa da mochila>:<casa da máquina do caos>  devolver:<casa da máquina>:<casa da mochila>  combinar:<número>
 //         medir:<número do monstro>:<segundos>:<x>:<y> (só bate nos que estão a 4 casas ou mais desse ponto, e mostra onde cada um
 //         morreu, onde caiu o que ele deixou e onde e quando renasceu)
 //         desafiar:<personagem>  aceitar:<personagem>  recusar:<personagem>  bater:<personagem>:<segundos>  teleporte:<número na lista>  onde (mostra o lugar)
@@ -77,6 +77,9 @@ sealed partial class Bot
                 case "retirar": await c.SendItemMoveRequestExtendedAsync(ItemStorageKind.Vault, N(1), ItemStorageKind.Inventory, N(2)); break;
                 case "largar": await c.SendDropItemRequestAsync(_x, _y, N(1)); break;
                 case "diz": await c.SendPublicChatMessageAsync(personagem!, passo[4..]); await Pausa(700); break;
+                case "usar": await c.SendConsumeItemRequestAsync(N(1), N(2), ConsumeItemRequest.FruitUsage.AddPoints); break; // joia na casa 1, item na casa 2
+                case "combinar": await c.SendChaosMachineMixRequestAsync((ChaosMachineMixRequest.ChaosMachineMixType)N(1), 0); await Pausa(700); break;
+                case "devolver": await c.SendItemMoveRequestExtendedAsync(ItemStorageKind.ChaosMachine, N(1), ItemStorageKind.Inventory, N(2)); break;
                 case "helper": await c.SendMuHelperStatusChangeRequestAsync(p[1] != "ligar"); break;
                 case "maquina": await c.SendItemMoveRequestExtendedAsync(ItemStorageKind.Inventory, N(1), ItemStorageKind.ChaosMachine, N(2)); break;
                 case "sim": await c.SendLeoHelperItemRequestAsync(); break;
@@ -187,6 +190,7 @@ sealed partial class Bot
                 Console.WriteLine($"duelo: {sub} {Convert.ToHexString(p, 4, p.Length - 4)}");
                 break;
             case 0x46 when p[1] > 4 && !longo: Console.WriteLine("terreno: " + Convert.ToHexString(p)); break;
+            case 0xBD when sub == 0x09: Console.WriteLine($"soma: {p[4]}"); break; // o que a janela da máquina do caos soma à chance
             case 0x32: Console.WriteLine(p[3] == 0xFF ? "compra: recusada" : $"compra: casa {p[3]}"); break;
             case 0x33: Console.WriteLine($"venda: {p[3]}"); break;
             case 0x20: Console.WriteLine("chão: " + Convert.ToHexString(p)); break;

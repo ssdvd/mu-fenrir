@@ -22,10 +22,9 @@ create table if not exists baus.contas (
 create or replace function baus.comprados(c uuid) returns int language sql stable set search_path = pg_catalog as $$
   select coalesce((select liberados from baus.contas where conta = c), 2) $$;
 
--- Os que ela pode usar agora: com VIP, 3 a mais que os dela, até 10. O VIP é do OpenMU (atributo "Is VIP" com validade).
+-- Os que ela pode usar agora: com VIP, 3 a mais que os dela, até 10 (vip.ativo, no preparo.sql).
 create or replace function baus.liberados(c uuid) returns int language sql stable set search_path = pg_catalog as $$
-  select least(10, baus.comprados(c) + case when exists (select from data."AccountAttributeGrant" g where g."AccountId" = c
-    and g."AttributeId" = '195474d6-59a2-4033-9c30-8628ecc0097e' and g."Value" >= 1 and (g."ValidUntil" is null or g."ValidUntil" > now())) then 3 else 0 end) $$;
+  select least(10, baus.comprados(c) + case when vip.ativo(c) then 3 else 0 end) $$;
 
 -- Libera o próximo baú e devolve quantos ficaram. No limite, recusa.
 create or replace function baus.liberar(c uuid) returns int language plpgsql set search_path = pg_catalog as $$

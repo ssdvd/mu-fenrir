@@ -49,12 +49,11 @@ function navegar(foco) {
 }
 window.addEventListener("hashchange", () => navegar(true));
 
-/* ---------- capa: brasas subindo, névoa e, no escuro da base, um par de olhos para cada jogador online ---------- */
+/* ---------- capa: brasas do lado do fogo e faíscas azuis do lado do raio ---------- */
 const ceu = (() => {
-  const tela = $("#ceu"), cena = $("#cena"), botao = $("#parar"), g = tela.getContext("2d");
+  const tela = $("#ceu"), botao = $("#parar"), g = tela.getContext("2d");
   const calmo = matchMedia("(prefers-reduced-motion: reduce)");
-  let matilha = [], brasas = [], largura = 0, altura = 0, quadro = 0, tempo = 0, antes = 0, parado = false, visivel = true;
-  let escala = 1, livre = [0, 0]; // escala da cena e o trecho ocupado pela pedra do lobo, em pixels da tela
+  let brasas = [], largura = 0, altura = 0, quadro = 0, tempo = 0, antes = 0, parado = false, visivel = true;
   const entre = (a, b) => a + Math.random() * (b - a);
 
   // Mancha de luz pronta: desenhar a mesma imagem custa bem menos que um degradê por brasa.
@@ -67,38 +66,15 @@ const ceu = (() => {
     return c;
   }
   const luz = mancha([0, "rgba(255,190,120,1)"], [.14, "rgba(255,130,50,.85)"], [.4, "rgba(220,70,15,.25)"], [1, "rgba(200,60,10,0)"]);
-  const bruma = mancha([0, "rgba(140,160,190,.5)"], [.5, "rgba(120,140,170,.2)"], [1, "rgba(110,130,160,0)"]);
-  const nevoa = Array.from({ length: 6 }, (_, i) => ({ x: i / 6 + entre(0, .1), y: entre(690, 860), largo: entre(620, 980), alto: entre(110, 190), passo: entre(5, 11) }));
-
-  function desenharOlhos(o) {
-    const t = o.tamanho * Math.max(escala, .75), y = altura - (900 - o.y) * escala;
-    let x = o.x * (largura - (livre[1] - livre[0]));
-    if (x > livre[0]) x += livre[1] - livre[0]; // ninguém fica na frente da pedra
-    const aberto = calmo.matches ? 1 : Math.min(1, Math.abs(Math.sin(tempo * o.passo + o.fase)) * 9); // pisca de vez em quando
-    g.globalAlpha = .55 * aberto;
-    g.drawImage(luz, x - t * 6, y - t * 4, t * 12, t * 8);
-    g.globalAlpha = 1;
-    [-1, 1].forEach((lado) => {
-      g.beginPath();
-      g.ellipse(x + lado * t * 1.3, y, t, t * .5 * aberto, lado * -.35, 0, 7);
-      g.fill();
-    });
-  }
+  const raio = mancha([0, "rgba(215,232,255,1)"], [.14, "rgba(120,170,255,.85)"], [.4, "rgba(50,100,230,.25)"], [1, "rgba(40,80,220,0)"]);
 
   function pintar() {
     g.clearRect(0, 0, largura, altura);
-    g.globalAlpha = .3;
-    nevoa.forEach((n) => {
-      const w = n.largo * Math.max(escala, .6), volta = largura + w, x = (n.x * volta + tempo * n.passo) % volta - w;
-      g.drawImage(bruma, x, altura - (900 - n.y) * escala - n.alto * escala / 2, w, n.alto * escala);
-    });
-    g.fillStyle = "#ffa24a";
-    matilha.forEach(desenharOlhos);
     brasas.forEach((b) => {
       const andado = (b.y + tempo * b.subida / altura) % 1; // 0 na base, 1 no alto, onde a brasa já apagou
-      const x = (b.x * largura + Math.sin(tempo * .6 + b.fase) * 22 + andado * 60) % largura, y = altura * (1 - andado);
+      const x = b.x * largura + Math.sin(tempo * .6 + b.fase) * 22, y = altura * (1 - andado);
       g.globalAlpha = Math.min(1, andado * 8) * (1 - andado) * (.75 + .25 * Math.sin(tempo * 5 + b.fase * 9));
-      g.drawImage(luz, x - b.r, y - b.r, b.r * 2, b.r * 2);
+      g.drawImage(b.x < .5 ? luz : raio, x - b.r, y - b.r, b.r * 2, b.r * 2);
     });
     g.globalAlpha = 1;
   }
@@ -120,11 +96,8 @@ const ceu = (() => {
     if (!largura) return;
     tela.width = largura * densidade; tela.height = altura * densidade;
     g.setTransform(densidade, 0, 0, densidade, 0, 0);
-    // A cena cobre o próprio quadro e fica presa embaixo; o canvas acompanha a mesma conta do object-fit.
-    escala = Math.max(cena.clientWidth / 1800, cena.clientHeight / 900);
-    const inicio = (cena.clientWidth - 1800 * escala) * parseFloat(getComputedStyle(cena).objectPosition) / 100;
-    livre = [850, 1700].map((x) => Math.min(largura, Math.max(0, inicio + x * escala)));
-    brasas = Array.from({ length: Math.round(Math.min(largura, 1800) / 20) }, () => ({ x: Math.random(), y: Math.random(), r: entre(2.5, 8), subida: entre(16, 46), fase: entre(0, 6) }));
+    // As faíscas ficam nas laterais: o cavaleiro e o texto, no meio, continuam limpos.
+    brasas = Array.from({ length: Math.round(Math.min(largura, 1800) / 20) }, (_, i) => ({ x: i % 2 ? entre(.7, 1) : entre(0, .3), y: Math.random(), r: entre(2.5, 8), subida: entre(16, 46), fase: entre(0, 6) }));
     pintar();
     antes = performance.now();
     agendar();
@@ -141,27 +114,15 @@ const ceu = (() => {
     agendar();
   });
 
-  return {
-    ajustar,
-    // Acima de 90 os olhos viram mancha; o número exato fica no texto.
-    povoar(online) {
-      const n = Math.min(online, 90);
-      matilha.length = Math.min(matilha.length, n);
-      while (matilha.length < n) {
-        matilha.push({ x: entre(.02, .98), y: entre(705, 815), tamanho: entre(2.4, 3.8), passo: entre(.25, .6), fase: entre(0, 6.28) });
-      }
-      if (largura) pintar();
-    },
-  };
+  return { ajustar };
 })();
 
 /* ---------- início ---------- */
 async function lerEstado() {
   const e = await api("estado").catch(() => ({ no_ar: false, online: 0 }));
-  ceu.povoar(e.online);
   const estado = $("#estado"), texto = !e.no_ar ? "O servidor está iniciando ou em manutenção. Volte em alguns minutos."
     : e.online === 0 ? "Servidor no ar. Seja o primeiro a entrar."
-    : `${plural(e.online, "jogador", "jogadores")} online agora, um par de olhos em brasa para cada um.`;
+    : `${plural(e.online, "jogador", "jogadores")} online agora`;
   estado.dataset.situacao = e.no_ar ? "no-ar" : "fora";
   if (estado.textContent !== texto) estado.textContent = texto; // não repete o anúncio no leitor de tela
   $("#fatos").classList.toggle("sem-noticias", !e.no_ar);
@@ -525,7 +486,7 @@ async function abrirConta() {
   if (conta) {
     preencher($("#personagens"), "personagens", conta.personagens);
     if (conta.personagens.length) recado($("#personagens-recado"));
-    else recado($("#personagens-recado"), "Nenhum personagem ainda", "O primeiro se cria dentro do jogo, em Odin ou em Thor.", atalho("Baixar o jogo", "#baixar"));
+    else recado($("#personagens-recado"), "Nenhum personagem ainda", "O primeiro se cria dentro do jogo.", atalho("Baixar o jogo", "#baixar"));
   }
 }
 $("#sair").addEventListener("click", async () => { await api("sair", {}).catch(() => {}); abrirConta(); });

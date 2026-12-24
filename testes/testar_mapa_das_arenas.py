@@ -22,8 +22,8 @@ def mudar(nome, funcao):
     return antes, depois
 
 
-ilha = {(x, y) for y0, fundo in arenas.ilhas() for y in range(y0, y0 + fundo) for x in range(arenas.X, arenas.X + arenas.LADO)}
-cantos = {(x + i, y + j) for x, y in ilha for i in (0, 1) for j in (0, 1)}
+ilha = arenas.ilhas() | set(arenas.PASSAGEM)
+cantos = arenas.cantos(ilha)
 
 a, d = mudar("EncTerrain1.map", arenas.piso)
 assert arenas.cifrar(arenas.abrir(a)) == a and len(a) == len(d)

@@ -67,7 +67,7 @@ def titulo_e_carga(titulo: Image.Image, carga: Image.Image) -> None:
 
 
 def main() -> None:
-    pedidos = {"cadastro": (1800, 420, 1), "logo": (512, 256, 2), "brilho": (512, 256, 1), "creditos": (290, 41, 4), "icone": (512, 512, 1)}
+    pedidos = {"logo": (512, 256, 2), "brilho": (512, 256, 1), "creditos": (290, 41, 4), "icone": (512, 512, 1)}
     with concurrent.futures.ThreadPoolExecutor(4) as fila:
         fotos = dict(zip(pedidos, fila.map(lambda m: foto(m, *pedidos[m]), pedidos)))
 
@@ -76,8 +76,6 @@ def main() -> None:
     gravar("Logo/MU-logo_g.OZJ", fotos["brilho"], (512, 256), 2)
 
     estatico = RAIZ / "publico/site/app/estatico"
-    fotos["cadastro"].convert("RGB").save(estatico / "faixa.jpg", quality=82, progressive=True)
-    fotos["logo"].save(estatico / "marca.png", optimize=True)
     fotos["icone"].resize((192, 192), Image.LANCZOS).save(estatico / "favicon.png", optimize=True)
     fotos["icone"].save(RAIZ / "launcher/app/icone.ico", sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])
 

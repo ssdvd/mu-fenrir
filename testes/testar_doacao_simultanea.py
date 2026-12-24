@@ -38,7 +38,7 @@ def saldo():
 sql(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
   values (gen_random_uuid(), '{JOGADOR}', public.crypt('{SENHA}', public.gen_salt('bf', 6)), '', '', now(), 0, 0, '', false)""")
 r = subprocess.run(["docker", "run", "--rm", *os.environ.get("REDE_BOT", "").split(), "-e", "SERIAL=" + SERIAL, os.environ.get("IMAGEM_BOT", "mu-online-carga"),
-                    os.environ["IP_BOT"], "45902", "comandos", JOGADOR, SENHA, JOGADOR], capture_output=True, text=True, encoding="utf-8", timeout=90)
+                    os.environ["IP_BOT"], "45904", "comandos", JOGADOR, SENHA, JOGADOR], capture_output=True, text=True, encoding="utf-8", timeout=90)
 assert r.returncode == 0, (r.stdout + r.stderr)[-600:]
 numero, ganho = map(int, sql(f"select numero, ganho from site.doacao_abrir('{JOGADOR}', 40)").split("|"))
 pedido = "PROVA" + secrets.token_hex(6)

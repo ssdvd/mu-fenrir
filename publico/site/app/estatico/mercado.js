@@ -277,9 +277,29 @@
   filtros.addEventListener("input", mostrarVitrine);
   filtros.addEventListener("submit", (ev) => ev.preventDefault());
 
+  const lerNomes = () => Object.keys(nomes).length ? nomes : fetch("/itens/itens.json?v=6").then((r) => r.json()).catch(() => ({})); // sem ela, vale o nome do banco
+  // Na página inicial, os anúncios mais novos. Sem anúncio ou sem resposta, o bloco não aparece.
+  async function mostrarDestaques() {
+    const bloco = $("#destaques");
+    try {
+      const [praca, traduzidos] = await Promise.all([api("mercado"), lerNomes()]);
+      nomes = traduzidos;
+      const novos = [...praca.itens].sort(ORDENS.novos).slice(0, 5);
+      $("#destaques-lista").replaceChildren(...novos.map((v) => {
+        const li = peca(v.dados, preco(v)), a = el("a", null, li.className);
+        li.className = "";
+        li.querySelector("ul").remove();
+        a.href = "#mercado";
+        a.append(...li.childNodes);
+        li.append(a);
+        return li;
+      }));
+      bloco.hidden = !novos.length;
+    } catch { bloco.hidden = true; }
+  }
+
   async function atualizar() {
-    const lista = Object.keys(nomes).length ? nomes : fetch("/itens/itens.json?v=6").then((r) => r.json()).catch(() => ({})); // sem ela, vale o nome do banco
-    const [praca, minha, traduzidos] = await Promise.all([api("mercado"), api("mercado/conta").catch((e) => { if (e.status === 401) return null; throw e; }), lista]);
+    const [praca, minha, traduzidos] = await Promise.all([api("mercado"), api("mercado/conta").catch((e) => { if (e.status === 401) return null; throw e; }), lerNomes()]);
     nomes = traduzidos;
     vitrine = praca.itens;
     conta = minha;
@@ -294,5 +314,7 @@
     }
   }
   aoAbrir.mercado = abrirMercado;
+  aoAbrir.inicio = () => { abrirInicio(); mostrarDestaques(); };
   if (atual === "mercado") abrirMercado();
+  if (atual === "inicio") mostrarDestaques();
 })();
