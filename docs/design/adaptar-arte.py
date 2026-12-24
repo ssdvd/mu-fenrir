@@ -1,4 +1,4 @@
-"""Encaixa no jogo, no site e no launcher a abertura e a barra que o David fez no Gemini (docs/design/origem).
+"""Encaixa no jogo a barra que o David fez no Gemini (docs/design/origem). A abertura do jogo é de abertura.py.
 
 Uso: python docs/design/adaptar-arte.py <pasta do realesrgan-ncnn-vulkan>   (rode depois de gerar-telas.py e ampliar-telas.py)
 
@@ -43,21 +43,6 @@ def ampliar(imagens: dict[str, Image.Image]) -> dict[str, Image.Image]:
         subprocess.run([str(PROGRAMA / "realesrgan-ncnn-vulkan.exe"), "-i", str(ent), "-o", str(sai), "-n", "realesrgan-x4plus", "-f", "png"],
                        check=True, capture_output=True, cwd=PROGRAMA, timeout=100)
         return {nome: Image.open(sai / f"{n}.png").convert("RGB").crop((32, 32, 32 + i.width * 4, 32 + i.height * 4)) for n, (nome, i) in enumerate(imagens.items())}
-
-
-def abertura(grande: Image.Image) -> None:
-    telas.titulo_e_carga(grande, sem_barra(grande))
-
-
-def sem_barra(grande: Image.Image) -> Image.Image:
-    """Tela de carregamento de mapa: a mesma arte, com pedra no lugar da barra de progresso."""
-    l, a = grande.size
-    pedra = grande.crop((0, 0, l, round(a * .1))).transpose(Image.FLIP_TOP_BOTTOM).resize((l, round(a * .13)))
-    saida, y = grande.copy(), round(a * .855)
-    m = Image.new("L", pedra.size)
-    ImageDraw.Draw(m).rectangle((0, pedra.height * .12, l, pedra.height * .88), fill=255)
-    saida.paste(pedra, (0, y), m.filter(ImageFilter.GaussianBlur(24)))
-    return saida
 
 
 def barra(pecas: dict[str, Image.Image]) -> None:
@@ -155,8 +140,7 @@ BOTOES = [f"partCharge1/newui_menu_Bt0{n}.OZJ" for n in (5, 1, 2, 3, 4)]
 
 if __name__ == "__main__":
     nomes = ["newui_menu01.OZJ", "newui_menu02.OZJ", "partCharge1/newui_menu03.OZJ", "newui_menu02-03.OZJ", "newui_menu_red.OZJ", "newui_menu_green.OZJ", "newui_menu_blue.OZJ", *BOTOES]
-    prontas = ampliar({**{n: abrir(n) for n in nomes}, "abertura": Image.open(AQUI / "origem/abertura.png").convert("RGB")})
-    abertura(prontas["abertura"])
+    prontas = ampliar({n: abrir(n) for n in nomes})
     barra(prontas)
     janela_login()
     letreiros.tudo(telas)

@@ -3,6 +3,14 @@
     "resumo": "Os itens de consumir agora dizem o que fazem.",
     "novo": [
       "Passe o mouse em uma poção, comida, joia, caixa, selo ou pergaminho para ver o que faz, quanto e por quanto tempo. Os pergaminhos e orbes de habilidade contam o que a habilidade faz."
+    ],
+    "melhorou": [
+      "A tela de carregamento, na abertura e na troca de mapa, tem a mesma arte do site e do launcher."
+    ],
+    "corrigido": [
+      "O convite de duelo pela tecla D, aceito na tela do jogo, volta a começar a luta.",
+      "MU Helper: a lista de outros itens agora salva nomes compridos, como Jewel of Harmony. Ela guarda as 15 primeiras letras.",
+      "MU Helper: buffs em si mesmo, como o de vida do Cavaleiro, saem no lugar. Antes o personagem podia andar até o mouse para lançar."
     ]
   },
   {

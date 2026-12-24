@@ -1,6 +1,6 @@
 """Fotografa telas.html e grava o logo, o ícone e a faixa das páginas internas do site.
 
-A abertura, a capa do site e o fundo do launcher saem de adaptar-arte.py; as telas do jogo, de ampliar-telas.py.
+A abertura sai de abertura.py, a capa do site e o fundo do launcher, de montar-capa.py; as telas do jogo, de ampliar-telas.py.
 Uso: python docs/design/gerar-telas.py   (precisa do Chrome e do Pillow)
 
 O cliente troca as texturas dele pelas de Data/TexturePacks/<pacote>, em 2x ou 4x o tamanho original:
