@@ -1,5 +1,21 @@
 [
   {
+    "resumo": "Caixas que sempre dão item excelente, compra de Kundun em quantidade e o Lahap ao lado dos baús.",
+    "novo": [
+      "Compre Caixas de Kundun na quantidade que quiser, até 120 por vez. O que não couber no inventário vai para o Baú 1.",
+      "O Lahap, que junta e separa joias, agora fica ao lado de todos os baús."
+    ],
+    "melhorou": [
+      "Toda caixa, menos a da Sorte, dá sempre um item excelente. Com muita sorte, ele vem com sorte e duas opções excelentes.",
+      "As lojas de quem vende poções estão arrumadas: vida de um lado, mana do outro e flechas embaixo.",
+      "Novos preços na loja: os Pergaminhos de Batalha e de Força ficaram mais caros, a Joia da Vida ficou mais barata e a da Harmonia, mais cara."
+    ],
+    "corrigido": [
+      "Os guardas das cidades agora respondem quando você clica neles.",
+      "Na loja do Hanzo, uma espada ficava escondida embaixo da outra."
+    ]
+  },
+  {
     "versao": "1.2.0",
     "data": "2026-12-23",
     "resumo": "Loja do jogo renovada, poções em toda cidade, presets de gráficos e descrição de cada habilidade.",

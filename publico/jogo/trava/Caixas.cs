@@ -1,5 +1,5 @@
-// Caixas de item: a que dá equipamento passa a dar sempre um item excelente, nunca zen. A Caixa da Sorte e as que não têm equipamento
-// (joias, fogos, festa) seguem como no OpenMU. O item sai da lista de excelentes da própria caixa ou, se ela não tem uma, do que ela já
+// Caixas de item: a que dá equipamento passa a dar sempre um item excelente, nunca zen. A Caixa da Sorte, o Anel do Mago e as que não
+// têm equipamento (joias, fogos, festa) seguem como no OpenMU. O item sai da lista de excelentes da própria caixa ou, se ela não tem uma, do que ela já
 // dava; as fases de itens e o limite de opções (fases.json) continuam valendo. As chances mudam no painel.
 // A abertura original (ItemBoxDroppedPlugIn) fica desligada no preparo.sql.
 namespace Fenrir.Trava;
@@ -31,9 +31,9 @@ public static class SorteioDaCaixa
     /// <summary>O que a caixa pode dar, ou vazio se ela não é de equipamento e segue o caminho do OpenMU.</summary>
     public static List<ItemDefinition> Possiveis(ItemDefinition caixa, byte nivel)
     {
-        if (caixa is { Group: 14, Number: 11 } && nivel == 0)
+        if (caixa.Group == 13 || (caixa is { Group: 14, Number: 11 } && nivel == 0))
         {
-            return []; // Caixa da Sorte
+            return []; // o Anel do Mago, que não é caixa, e a Caixa da Sorte
         }
 
         var grupos = caixa.DropItems.Where(g => g.SourceItemLevel == nivel).ToList();

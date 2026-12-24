@@ -340,12 +340,14 @@ def conjuntos(dados: bytes, ingles: bytes) -> bytes:
     return somado([campo(nomes[n.decode()], 64) + r[64:] if (n := e[:64].split(b"\0")[0]) else r for r, e in pares], 0xA2F1)
 
 
-def minimapa(dados: bytes) -> bytes:
-    """Legendas do mapa da região: 100 registros de 116 bytes com o nome nos 100 últimos. Mapas ficam em inglês."""
+def minimapa(dados: bytes, a_mais: list = ()) -> bytes:
+    """Legendas do mapa da região: 100 registros de 116 bytes com o nome nos 100 últimos. Mapas ficam em inglês. a_mais: os NPCs que pusemos."""
     nomes, corpo, saida = textos("arquivos")["minimapa"], conferir(dados, 0x2BC1), []
     for r in por_registro(corpo[:11600], 116):
         nome = r[16:].split(b"\0")[0].decode("cp1252")
         saida.append(r[:16] + campo(nomes[nome], 100) if r[0] and nome in nomes else r)
+    for *numeros, nome in a_mais:
+        saida[next(i for i, r in enumerate(saida) if not r[0])] = struct.pack("<4i", *numeros) + campo(nome, 100)
     return somado(saida, 0x2BC1, corpo[11600:])
 
 
@@ -510,7 +512,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
     juntar(dicas, dicas, antes, [(0, len(antes), dicas_master(antes))])
     for f in sorted((ORIGINAIS / "Data/Local/Por/Minimap").glob("*_por.bmd")):
         nome, antes = f.relative_to(ORIGINAIS).as_posix(), f.read_bytes()
-        novo = minimapa(antes)
+        novo = minimapa(antes, textos("pontos-a-mais").get(re.search(r"World(\d+)", nome)[1], ()))
         if novo != antes:
             juntar(nome, nome, antes, [(0, len(antes), novo)])
 
