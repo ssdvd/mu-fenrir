@@ -57,7 +57,7 @@ with ThreadPoolExecutor(7) as p:  # a primeira entrada cria o personagem, com o 
     list(p.map(lambda n: jogar(n, "esperar:2"), todos))
 time.sleep(3)  # a saída grava o personagem
 
-LUGAR = {FORTE: (160, 136), FRACO: (161, 136), FORA: (169, 138), DENTRO: (166, 138), ANDA: (170, 139), FILA: (157, 126), CHEGA: (158, 126)}
+LUGAR = {FORTE: (160, 136), FRACO: (161, 136), FORA: (172, 138), DENTRO: (166, 138), ANDA: (170, 139), FILA: (157, 126), CHEGA: (158, 126)}
 for n, (x, y) in LUGAR.items():
     sql(f"""update data."StatAttribute" s set "Value" = case when split_part(d."Designation", '||', 1) = 'Level' then 300 else {30000 if n in (FORTE, FORA) else 100} end
         from config."AttributeDefinition" d, data."Character" c where d."Id" = s."DefinitionId" and c."Id" = s."CharacterId" and c."Name" = '{n}'
@@ -70,7 +70,7 @@ roteiros = {
     FORTE: [f"bater:{FRACO}:20", "onde"],
     FRACO: ["esperar:24", "onde"],
     FORA: [f"bater:{DENTRO}:15", "onde"],
-    DENTRO: ["esperar:20", "onde"],
+    DENTRO: ["esperar:60", "onde"],  # parado e fraco, a poucas casas de um spot: monstro não pode chegar nele
     ANDA: ["andar:7", "esperar:3", "onde"],  # 7 é para o X menor: atravessa a grade
     FILA: ["falar:378", "falar:378", "aguardar:7", "onde", "teleporte:2", "aguardar:3", "esperar:5", "onde"],
     CHEGA: ["esperar:7", "falar:378", "falar:378", "aguardar:7", "onde", "aguardar:3", "esperar:5", "onde"],
@@ -84,8 +84,10 @@ if os.environ.get("MOSTRAR"):
 
 assert saidas[FRACO].count("morreu") == 1 and not na_livre(lugares(FRACO)[-1]), "quem morre na arena livre devia voltar para a cidade, uma vez só"
 assert na_livre(lugares(FORTE)[-1]) and "morreu" not in saidas[FORTE]
-assert "morreu" not in saidas[DENTRO] and na_livre(lugares(DENTRO)[-1]), "alguém de fora acertou quem estava na arena"
+assert "morreu" not in saidas[DENTRO] and na_livre(lugares(DENTRO)[-1]), "quem estava parado na arena morreu: " + saidas[DENTRO][-300:]
 assert na_livre(lugares(ANDA)[-1]) and "Arena Dourada: PvP livre" in saidas[ANDA], f"não deu para entrar andando, ou faltou o aviso: {lugares(ANDA)}"
+monstros = {n: saidas[n].count("por monstro") for n in (FORTE, DENTRO, ANDA)}
+assert not any(monstros.values()), f"monstro matou dentro da arena: {monstros}"
 print("arena livre: entra andando com aviso, luta dentro, e de fora ninguém acerta")
 
 assert "Você está na fila" in saidas[FILA] and "Tem gente esperando" in saidas[CHEGA], "a fila do Mestre das Arenas não andou"

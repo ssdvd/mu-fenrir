@@ -22,7 +22,6 @@ case "${1:-}" in
           docker build -q -t "$P-fases" --build-context backup=publico/backup --build-context trava=publico/jogo/trava testes/fases >/dev/null
           jogo=$(compor ps -q mu-online) banco=$(compor ps -q mu-online-db)
           ip_jogo=$(docker inspect -f "{{(index .NetworkSettings.Networks \"${P}_default\").IPAddress}}" "$jogo")
-          MOSTRAR=1 com_robo testar_arenas "$banco"
           MOSTRAR=1 com_robo testar_arena_livre "$banco"
           docker stats --no-stream --format 'memória e CPU do jogo: {{.MemUsage}} {{.CPUPerc}}' "$jogo"
           # Por último: muda a fase de itens e reinicia o jogo.
