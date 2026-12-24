@@ -211,7 +211,7 @@ public abstract partial class ComandoDeCoins : IChatCommandPlugIn
     }
 
     protected static ValueTask AvisarAsync(Player jogador, int quantidade)
-        => quantidade > 0 ? jogador.ShowBlueMessageAsync($"Você ganhou {quantidade} Fenrir Coins! Use no mercado do site.") : ValueTask.CompletedTask;
+        => quantidade > 0 ? jogador.ShowBlueMessageAsync($"Você ganhou {quantidade} Fenrir Coins! Use na loja do jogo (tecla X) ou no mercado do site.") : ValueTask.CompletedTask;
 
     [GeneratedRegex(@" (pers|qtd|motivo|num|aceita)=")]
     private static partial Regex Nomes();

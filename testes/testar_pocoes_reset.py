@@ -67,7 +67,7 @@ def cidade(caso):
     criar(nome)
     por(nome, mapa, x, y)
     # Vida grande em pacote de 255 e no de 3, o da combinação: 1.500 por unidade nos dois.
-    saida = jogar(nome, f"falar:{npc}", f"comprar:{casa + 3}", f"comprar:{casa + 11}", "fechar")
+    saida = jogar(nome, f"falar:{npc}", f"comprar:{casa + 3}", f"comprar:{casa + 4}", "fechar")
     assert mochila(nome) == {CASA: 255, CASA + 1: 3} and zen(nome) == 10_000_000 - 258 * 1500, (lugar, saida, mochila(nome), zen(nome))
     return "compra em " + lugar
 
@@ -77,7 +77,7 @@ def pilha():
     criar(nome)
     por(nome, 7, 25, 17, itens=[(CASA, 3, 249)])
     # 249 + 3 + 3 fecha 255; os 3 seguintes abrem outra pilha, e o pacote de 255 sempre vem inteiro.
-    s = jogar(nome, "falar:253", "comprar:11", "comprar:11", "comprar:11", "comprar:3", "fechar")
+    s = jogar(nome, "falar:253", "comprar:4", "comprar:4", "comprar:4", "comprar:3", "fechar")
     assert mochila(nome) == {CASA: 255, CASA + 1: 3, CASA + 2: 255} and zen(nome) == 10_000_000 - 264 * 1500, (s, mochila(nome), zen(nome))
 
     por(nome, 7, 25, 17, itens=[(CASA, 3, 200), (CASA + 1, 3, 100), (CASA + 2, 6, 20), (CASA + 3, 6, 30)])
@@ -93,7 +93,7 @@ def pilha():
     assert mochila(nome) == {CASA: 45, CASA + 3: 50} and zen(nome) - antes == 255 * 1500 // 3, (s, mochila(nome), zen(nome) - antes)
     # Pacote de 255 com pilha parcial: abre outra pilha e a parcial fica como estava. O preço de cada pacote vem por unidade.
     por(nome, 7, 25, 17, itens=[(CASA, 3, 100)])
-    jogar(nome, "falar:253", *(f"comprar:{c}" for c in range(8)), "fechar")
+    jogar(nome, "falar:253", *(f"comprar:{c}" for c in (0, 1, 2, 3, 5, 6, 7, 13)), "fechar")
     assert mochila(nome) == {CASA: 100, **{CASA + 1 + i: 255 for i in range(8)}}, mochila(nome)
     pago = 10_000_000 - zen(nome)
     # O mesmo total que o cliente mostra (PrecoDaPilha.cs): sem ele, a média sairia por 84.100.
@@ -105,7 +105,7 @@ def pilha():
     # Mochila cheia: o pacote de 255 é recusado sem cobrar, e o de 3 ainda entra na pilha parcial.
     cheia = {CASA + i: 255 for i in range(64)} | {CASA: 100}
     por(nome, 7, 25, 17, itens=[(c, 3, q) for c, q in cheia.items()])
-    s = jogar(nome, "falar:253", "comprar:3", "comprar:11", "fechar")
+    s = jogar(nome, "falar:253", "comprar:3", "comprar:4", "fechar")
     assert "compra: recusada" in s and mochila(nome) == cheia | {CASA: 103} and zen(nome) == 10_000_000 - 4500, (s, mochila(nome), zen(nome))
     return "pilha: compra, junta, guarda, tira e vende sem passar de 255; pilha parcial, falta de Zen e mochila cheia"
 
@@ -127,11 +127,13 @@ def reset():
           update data."Character" set "LevelUpPoints" = 7 where "Name" = '{nome}'""")
         assert ficha() == (nivel, resets, 7), ficha()
 
+    # O bônus inicial entrou na primeira vez que ele jogou, em criar(): 5 resets, os 1.000 pontos deles e 1.500 a mais.
+    assert ficha() == (1, 5, 2500), ficha()
     intacto = (400, 100, 7)
     preparar(400, 100, 500_000_000)
     # Um sim sem pergunta não vale. A pergunta sem resposta é o que o servidor vê no não, no fechar e na queda.
     s = jogar(nome, "sim", "falar:371", "esperar:2")
-    assert "janela: 15 1" in s and "Reset 101 de 500: custa 101.000.000 de Zen e rende 250 pontos." in s and "20.250 pontos" in s, s
+    assert "janela: 15 1" in s and "Reset 101 de 500: custa 101.000.000 de Zen e rende 250 pontos." in s and "21.750 pontos" in s, s
     assert "saída" not in s and ficha() == intacto and zen(nome) == 500_000_000, (s, ficha())
     s = jogar(nome, "sim")
     assert "saída" not in s and ficha() == intacto, ("a pergunta de antes de sair ainda valia", s)
@@ -142,7 +144,7 @@ def reset():
     assert "Feche as outras janelas" in s and "saída" not in s and ficha() == intacto, (s, ficha())
     por(nome, 0, 131, 127, 500_000_000)
     s = jogar(nome, "falar:371", "falar:371", "sim3", "sim")
-    assert s.count("saída") == 1 and ficha() == (10, 101, 20_250) and zen(nome) == 399_000_000, (s, ficha(), zen(nome))
+    assert s.count("saída") == 1 and ficha() == (10, 101, 21_750) and zen(nome) == 399_000_000, (s, ficha(), zen(nome))
     for nivel, resets, dinheiro, motivo in ((399, 0, 10_000_000, "nível 400"), (400, 1, 1_999_999, "Falta Zen"), (400, 500, 2_000_000_000, "todos os 500")):
         preparar(nivel, resets, dinheiro)
         s = jogar(nome, "falar:371", "sim")

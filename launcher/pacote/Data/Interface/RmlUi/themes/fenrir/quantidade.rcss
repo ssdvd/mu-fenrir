@@ -1,0 +1,25 @@
+/* Loja (tecla X): quantas unidades comprar, no lugar da lista de opções. A tela sai de quantidade() em launcher/loja.py. Medidas em
+   unidades da janela; o texto é desenhado no tamanho final, por isso a letra leva --root-scale. */
+@spritesheet qt-botao-sheet {
+	src: "../../../newui_btn_empty_small.tga";
+	qt-botao: 0px 0px 64px 29px;
+	qt-botao-sobre: 0px 29px 64px 29px;
+	qt-botao-aperta: 0px 58px 64px 29px;
+}
+
+#igs_option_list.qt-some { display: none; }
+.qt-quadro { display: block; position: absolute; left: 17px; top: 180px; width: 180px; height: 90px; pointer-events: auto; }
+.qt-quadro .sharp-text { display: block; position: absolute; white-space: nowrap; }
+.qt-titulo { left: 4px; top: 2px; font-size: calc(10.5px * var(--root-scale)); font-weight: bold; color: #e6e600; }
+.qt-caixa { position: absolute; left: 4px; top: 20px; width: 172px; height: 20px; box-sizing: border-box; border: 1px #b8b4a8; border-radius: 2px; background-color: #000000; }
+.qt-quadro .qt-campo { left: 8px; top: 22px; width: calc(164px * var(--root-scale)); height: calc(16px * var(--root-scale)); line-height: calc(16px * var(--root-scale));
+	font-size: calc(10.5px * var(--root-scale)); padding: 0; border-width: 0; background-color: transparent; color: #ffffff; cursor: text; pointer-events: auto; }
+.qt-botao { position: absolute; top: 46px; width: 40px; height: 20px; decorator: image(qt-botao); cursor: pointer; pointer-events: auto; }
+.qt-0 { left: 4px; }
+.qt-1 { left: 48px; }
+.qt-2 { left: 92px; }
+.qt-3 { left: 136px; }
+.qt-botao:hover { decorator: image(qt-botao-sobre); }
+.qt-botao:active { decorator: image(qt-botao-aperta); }
+.qt-botao span { font-size: calc(9.5px * var(--root-scale)); color: #ffffff; }
+.qt-limite { left: 4px; top: 72px; font-size: calc(9.5px * var(--root-scale)); color: #4cc5fe; }

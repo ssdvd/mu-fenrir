@@ -4,7 +4,6 @@
 namespace Fenrir.Trava;
 
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.DataModel.Entities;
@@ -12,7 +11,6 @@ using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlugIns;
-using MUnique.OpenMU.GameLogic.Resets;
 using MUnique.OpenMU.GameLogic.Views.Character;
 using MUnique.OpenMU.GameLogic.Views.NPC;
 using MUnique.OpenMU.GameServer.MessageHandler;
@@ -25,7 +23,6 @@ internal static class PerguntasDeReset
     public const short Leo = 371;
     public const int DistanciaMaxima = 6;
     public static readonly TimeSpan Validade = TimeSpan.FromMinutes(1);
-    public static readonly CultureInfo Brasil = CultureInfo.GetCultureInfo("pt-BR");
     public static readonly ConditionalWeakTable<Player, Pergunta> Abertas = new();
 
     public sealed record Pergunta(NonPlayerCharacter Npc, Character Personagem, int Reset, DateTime Quando);
@@ -48,36 +45,31 @@ public class ResetComPergunta : IPlayerTalkToNpcPlugIn
 
         eventArgs.HasBeenHandled = true;
         PerguntasDeReset.Abertas.Remove(player);
-        if (player.Attributes is not { } atributos || player.SelectedCharacter is not { } personagem)
+        if (player.Attributes is null || player.SelectedCharacter is not { } personagem)
         {
             return;
         }
 
-        if (player.GameContext.FeaturePlugIns.GetPlugIn<ResetFeaturePlugIn>()?.Configuration is not { } regras)
+        if (Reset.Calcular(player) is not { } reset)
         {
             await PerguntasDeReset.FalarAsync(player, npc, "O reset não está ligado neste servidor.").ConfigureAwait(false);
             return;
         }
 
-        // Só para não perguntar à toa: quem decide é o reset original, que confere tudo de novo depois do sim.
-        var reset = ResetProgressionCalculator.Calculate((int)atributos[Stats.Resets], (int)atributos[Stats.PointsPerReset], regras);
-        var zen = reset.RequiredZen.ToString("N0", PerguntasDeReset.Brasil);
-        var impedimento = player.Level < regras.RequiredLevel ? $"Volte no nível {regras.RequiredLevel} para fazer o reset."
-            : regras.ResetLimit > 0 && reset.NextResetCount > regras.ResetLimit ? $"Você já fez todos os {regras.ResetLimit} resets."
-            : player.Money < reset.RequiredZen ? $"O reset {reset.NextResetCount} custa {zen} de Zen. Falta Zen."
-            : null;
-        if (impedimento is not null)
+        // Só para não perguntar à toa: depois do sim, confere tudo de novo.
+        if (Reset.Impedimento(player, reset) is { } impedimento)
         {
             await PerguntasDeReset.FalarAsync(player, npc, impedimento).ConfigureAwait(false);
             return;
         }
 
-        var limite = regras.ResetLimit > 0 ? $" de {regras.ResetLimit}" : string.Empty;
-        await player.ShowBlueMessageAsync($"Reset {reset.NextResetCount}{limite}: custa {zen} de Zen e rende {reset.PointsForReset} pontos.").ConfigureAwait(false);
-        await player.ShowBlueMessageAsync($"Você volta ao nível {regras.LevelAfterReset} com {reset.TotalPointsAfterReset.ToString("N0", PerguntasDeReset.Brasil)} pontos para distribuir.").ConfigureAwait(false);
-        await PerguntasDeReset.FalarAsync(player, npc, $"Quer fazer o reset {reset.NextResetCount} por {zen} de Zen?").ConfigureAwait(false);
+        var zen = reset.Zen.ToString("N0", Reset.Brasil);
+        var limite = reset.Limite > 0 ? $" de {reset.Limite}" : string.Empty;
+        await player.ShowBlueMessageAsync($"Reset {reset.Numero}{limite}: custa {zen} de Zen e rende {reset.Pontos} pontos.").ConfigureAwait(false);
+        await player.ShowBlueMessageAsync($"Você volta ao nível {reset.NivelDepois} com {reset.Total.ToString("N0", Reset.Brasil)} pontos para distribuir.").ConfigureAwait(false);
+        await PerguntasDeReset.FalarAsync(player, npc, $"Quer fazer o reset {reset.Numero} por {zen} de Zen?").ConfigureAwait(false);
 
-        PerguntasDeReset.Abertas.AddOrUpdate(player, new(npc, personagem, reset.NextResetCount, DateTime.UtcNow));
+        PerguntasDeReset.Abertas.AddOrUpdate(player, new(npc, personagem, reset.Numero, DateTime.UtcNow));
         await player.InvokeViewPlugInAsync<IShowDialogPlugIn>(p => p.ShowDialogAsync(15, 1)).ConfigureAwait(false);
     }
 }
@@ -113,6 +105,9 @@ public class RespostaDoReset : ISubPacketHandlerPlugIn
             return;
         }
 
-        await new ResetCharacterAction(player, pergunta.Npc).ResetCharacterAsync().ConfigureAwait(false);
+        if (await Reset.FazerAsync(player).ConfigureAwait(false) is { } impedimento)
+        {
+            await PerguntasDeReset.FalarAsync(player, pergunta.Npc, impedimento).ConfigureAwait(false);
+        }
     }
 }

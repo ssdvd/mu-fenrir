@@ -71,6 +71,13 @@ insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId",
 select '7c0c1e52-54d3-4c0b-9e9e-4d5552424e31', "Id", '7c0c1e52-54d3-4c0b-9e9e-4d5552424e31', true, 'Fenrir.Trava.dll', '{"Multiplicador": 2, "Horas": 24}'
   from config."GameConfiguration" where not exists (select from config."PlugInConfiguration" where "TypeId" = '7c0c1e52-54d3-4c0b-9e9e-4d5552424e31') limit 1;
 
+-- 2d3. Caixas de item excelente (publico/jogo/trava/Caixas.cs): a abertura original fica sempre desligada, e a linha põe as chances
+--      no painel. Só entra se faltar. Vale na próxima subida do jogo.
+update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = '3d15d55d-eefe-4b5f-89b1-6934ab3f0bee' and "IsActive";
+insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId", "IsActive", "ExternalAssemblyName", "CustomConfiguration")
+select '7c0c1e52-54d3-4c0b-9e9e-4d5552435831', "Id", '7c0c1e52-54d3-4c0b-9e9e-4d5552435831', true, 'Fenrir.Trava.dll', '{"Full": 2, "DuasOpcoes": 5}'
+  from config."GameConfiguration" where not exists (select from config."PlugInConfiguration" where "TypeId" = '7c0c1e52-54d3-4c0b-9e9e-4d5552435831') limit 1;
+
 -- 2e. Português. O OpenMU guarda as traduções no próprio texto ("Texto||pt=Tradução||...") e lê a primeira parte como
 --     chave, por isso só acrescenta no fim e só onde ainda não há português: o que for mudado no painel fica.
 --     Os atributos ficam de fora: o /charinfo mostra esse texto cru. Nomes de mapas e itens
