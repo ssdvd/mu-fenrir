@@ -9,7 +9,10 @@ export IP_ESCUTA=$IP IP_PUBLICO=$IP IMAGEM_BOT=$P-carga SITE_ORIGEM=http://127.0
 export DB_ADMIN_PW=ensaio OPENMU_ADMIN_PASSWORD=ensaio SITE_DB_PW=ensaio SITE_CHAVE_API=omu_ensaio SITE_SEGREDO_SESSAO=ensaio SITE_PIX_CHAVE=ensaio@exemplo.com
 compor() { docker compose -p "$P" -f docker-compose.vps.yml -f docker-compose.vps-local.yml "$@"; }
 # Teste com robô: ele entra no jogo pela rede do ensaio.
-com_robo() { echo "== $1"; IP_BOT=$ip_jogo REDE_BOT="--network ${P}_default" python3 "testes/$1.py" "${@:2}"; }
+# Uma falha não para os outros testes; no fim, a lista do que falhou.
+falhas=""
+fazer() { echo "== $1 $(date +%T)"; "${@:2}" || falhas="$falhas $1"; }
+com_robo() { IP_BOT=$ip_jogo REDE_BOT="--network ${P}_default" fazer "$1" python3 "testes/$1.py" "${@:2}"; }
 case "${1:-}" in
   subir) docker network inspect coolify >/dev/null 2>&1 || docker network create coolify >/dev/null
          compor up -d --build --wait --wait-timeout 420
@@ -20,8 +23,8 @@ case "${1:-}" in
           jogo=$(compor ps -q mu-online) banco=$(compor ps -q mu-online-db)
           ip_jogo=$(docker inspect -f "{{(index .NetworkSettings.Networks \"${P}_default\").IPAddress}}" "$jogo")
           com_robo testar_publico "$IP" "$SITE_ORIGEM"
-          python3 testes/testar_mercado.py "$banco"
-          docker run --rm --network "${P}_default" -e DB_HOST=mu-online-db -e DB_ADMIN_PW "$P-fases"
+          fazer testar_mercado python3 testes/testar_mercado.py "$banco"
+          fazer fases docker run --rm --network "${P}_default" -e DB_HOST=mu-online-db -e DB_ADMIN_PW "$P-fases"
           com_robo testar_mercado_jogo "$banco" "$SITE_ORIGEM"
           com_robo testar_baus "$banco"
           com_robo testar_loja_jogo "$banco" "$SITE_ORIGEM"
@@ -32,7 +35,9 @@ case "${1:-}" in
           com_robo testar_zen_party "$banco"
           com_robo testar_bonus_novato "$banco"
           # Por último: muda a fase de itens e reinicia o jogo.
-          com_robo testar_fases_jogo "$banco" "$jogo" "$(compor ps -q mu-online-backup)" ;;
+          com_robo testar_fases_jogo "$banco" "$jogo" "$(compor ps -q mu-online-backup)"
+          [ -z "$falhas" ] || { echo "FALHARAM:$falhas"; exit 1; }
+          echo "ENSAIO TODO OK" ;;
   descer) compor down -v ;;
   *) compor "$@" ;;
 esac
