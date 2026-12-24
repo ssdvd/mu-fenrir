@@ -20,7 +20,7 @@ struct Sis : SystemInterface {
 	double GetElapsedTime() override { return 0; }
 	bool LogMessage(Log::Type t, const String& m) override {
 		// Estes dois são do teste: o jogo define a escala antes de mostrar a tela, e o token trocado por cor aqui estraga uma borda do base.rcss.
-		if (m.find("--ui-scale") != String::npos || m.find("base.rcss") != String::npos) return true;
+		if (m.find("--ui-scale") != String::npos || m.find("--root-scale") != String::npos || m.find("base.rcss") != String::npos) return true;
 		if (t <= Log::LT_WARNING && erros++ < 15) printf("AVISO %s\n", m.c_str());
 		return true;
 	}

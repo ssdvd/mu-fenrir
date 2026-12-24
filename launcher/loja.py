@@ -185,7 +185,8 @@ def quantidade(produtos: dict[str, dict]) -> list[tuple[str, str]]:
               f"""<input type="text" class="text-field sharp-text qt-campo" maxlength="3" data-attr-value="((price * 1) / ({um})) | format(0)" """
               f"""data-event-change="igs_select_option({e(escolher)})"/>{atalhos}"""
               """<span class="sharp-text qt-limite">De 1 a {{options.size}} por compra.</span></div>""")
-    return [('href="igs_buy_select.rcss"/>', 'href="igs_buy_select.rcss"/><link type="text/rcss" href="quantidade.rcss"/>'),
+    return [("text_px * 0.85 + 'px'", f"text_px * ({e(muitas)} ? 0.72 : 0.85) + 'px'"),  # seis algarismos sem encostar no desenho da moeda
+            ('href="igs_buy_select.rcss"/>', 'href="igs_buy_select.rcss"/><link type="text/rcss" href="quantidade.rcss"/>'),
             ('<div id="igs_option_list" class="scroll-pane igs-pane counter-scaled"', f'{quadro}<div id="igs_option_list" class="scroll-pane igs-pane counter-scaled" data-class-qt-some="{e(muitas)}"')]
 
 

@@ -40,9 +40,12 @@ internal static class Vip
     public static bool PodeUsar(Player player)
         => player.SelectedCharacter?.CharacterStatus >= CharacterStatus.GameMaster || Ativo(player);
 
-    /// <summary>Quando acaba, ou nulo se não é VIP ou se não tem prazo.</summary>
+    /// <summary>
+    /// Quando acaba, ou nulo se não é VIP ou se não tem prazo. O OpenMU lê a data do banco como hora local, e gravar uma assim dá erro no
+    /// Postgres e impede salvar a conta inteira: daqui ela sai sempre em UTC.
+    /// </summary>
     public static DateTime? Ate(Player player)
-        => player.Account?.AttributeGrants.Where(g => g.Attribute == Stats.IsVip && g.IsValidAt(DateTime.UtcNow)).Max(g => g.ValidUntil);
+        => player.Account?.AttributeGrants.Where(g => g.Attribute == Stats.IsVip && g.IsValidAt(DateTime.UtcNow)).Max(g => g.ValidUntil?.ToUniversalTime());
 
     public static string Data(DateTime utc) => $"{utc + Brasilia:dd/MM/yyyy 'às' HH:mm}";
 

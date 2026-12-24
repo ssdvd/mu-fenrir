@@ -1,19 +1,28 @@
 [
   {
-    "resumo": "VIP de 30 dias, uma moeda só na loja, e todo personagem com 5 resets e 1.500 pontos a mais.",
+    "resumo": "VIP de 30 dias, uma moeda só na loja, 5 resets e 1.500 pontos para todos, e caixas que sempre dão item excelente.",
     "novo": [
       "Todo personagem, novo ou antigo, ganha 1.500 pontos de atributo, e quem tem menos de 5 resets vai para 5. Entra sozinho na primeira vez que você jogar.",
       "VIP de 30 dias por 500 Fenrir Coins: reset no nível 380 e por /reset, 10% a mais de pontos, 16 horas de MU Helper por dia, 3 baús a mais e 15 pontos a mais na máquina do caos.",
       "Confessor, em Lorencia, Devias, Noria e Elvenland: limpa o seu PK por Zen.",
       "O Leo, do reset, agora também fica em Devias, Noria e Elvenland.",
-      "O comando /vip mostra até quando vai o seu VIP e quanto resta de MU Helper hoje."
+      "O comando /vip mostra até quando vai o seu VIP e quanto resta de MU Helper hoje.",
+      "Compre Caixas de Kundun na quantidade que quiser, até 120 por vez. O que não couber no inventário vai para o Baú 1.",
+      "O Lahap, que junta e separa joias, agora fica ao lado de todos os baús."
     ],
     "melhorou": [
       "A loja do jogo tem só duas moedas: Fenrir Coins e Pontos Goblin. Seus W Coin viram Fenrir Coins quando você entrar: 10 W Coin (C) ou 12 W Coin (P) valem 1.",
       "O MU Helper e o /offlevel valem juntos por 8 horas por dia e por conta. Com VIP são 16.",
       "As chances da máquina do caos mudaram: 10 pontos a menos para o jogador normal e 5 a mais que antes com VIP.",
       "Os comandos /reset, /resetstats, /pkclear, /post e /world agora são do VIP.",
-      "A Expansão do Baú é para quem já tem os 10 baús. Quem já comprou não perde nada."
+      "A Expansão do Baú é para quem já tem os 10 baús. Quem já comprou não perde nada.",
+      "Toda caixa, menos a da Sorte, dá sempre um item excelente. Com muita sorte, ele vem com sorte e duas opções excelentes.",
+      "As lojas de quem vende poções estão arrumadas: vida de um lado, mana do outro e flechas embaixo.",
+      "Novos preços na loja: os Pergaminhos de Batalha e de Força ficaram mais caros, a Joia da Vida ficou mais barata e a da Harmonia, mais cara."
+    ],
+    "corrigido": [
+      "Os guardas das cidades agora respondem quando você clica neles.",
+      "Na loja do Hanzo, uma espada ficava escondida embaixo da outra."
     ]
   },
   {

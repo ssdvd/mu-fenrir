@@ -186,7 +186,7 @@ do $$ begin
   end if;
 end $$;
 
-select not exists (select from config."CashShopConfiguration" where ("ScriptSaleZone", "ScriptYear", "ScriptYearId") = (512, 2026, 3)) as troca_loja \gset
+select not exists (select from config."CashShopConfiguration" where ("ScriptSaleZone", "ScriptYear", "ScriptYearId") = (512, 2026, 4)) as troca_loja \gset
 \if :troca_loja
 
 -- Itens que o OpenMU não conhece. Nunca caem de monstro. A Mochila Mágica serve de molde para os campos que não importam aqui.
@@ -1015,5 +1015,5 @@ end $$;
 update config."PlugInConfiguration" set "IsActive" = true, "CustomConfiguration" = replace("CustomConfiguration", '"Points": 10,', '"Points": 100,')
   where "TypeId" = '29a6d015-a94b-4f96-a638-6134ddc9ed0c' and not "IsActive";
 
-update config."CashShopConfiguration" set "ScriptSaleZone" = 512, "ScriptYear" = 2026, "ScriptYearId" = 3, "BannerSaleZone" = 583, "BannerYear" = 2026, "BannerYearId" = 3;
+update config."CashShopConfiguration" set "ScriptSaleZone" = 512, "ScriptYear" = 2026, "ScriptYearId" = 4, "BannerSaleZone" = 583, "BannerYear" = 2026, "BannerYearId" = 4;
 \endif

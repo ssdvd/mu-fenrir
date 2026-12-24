@@ -1,5 +1,5 @@
 {
-  "versao": [512, 2026, 3],
+  "versao": [512, 2026, 4],
   "itens": {
     "mochila": {"item": [14, 162], "nome": "Mochila Mágica", "antigo": [281, 349], "opcoes": [[69]],
       "texto": "Abre mais 32 espaços no inventário deste personagem (8 x 4).#Cada personagem pode usar até 4.#Os espaços aparecem quando você seleciona o personagem de novo."},
