@@ -348,22 +348,35 @@ def guia(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int,
     return bytes(codigo), [(casa + 0x38, 2, b"\x90\x90"), (casa + 0x63, 10, chamada)], bytes.fromhex(GUIA["pilha"])
 
 
-# Buffs do MU Helper lançados sem parar: launcher/codigo/helper.c atende as duas chamadas de CMuHelper::BuffTarget, dentro de Buff.
-HELPER = json.loads((Path(__file__).parent / "codigo/helper.json").read_text(encoding="utf-8"))["buff"]
-DO_HELPER = {"BuffTarget": (0x14086FFB0, "40535556574883ec28418be8488bfa48"), "isBuff": (0x14099A520, "4883791000743a4c8b4108498bc8498b"), "Hero": DO_JOGO["Hero"]}
+# Buffs do MU Helper: launcher/codigo/helper.c. "buff" atende as duas chamadas de CMuHelper::BuffTarget, dentro de Buff, e não lança o que
+# já está ativo. "mirar" atende CheckTarget em ExecuteSkill, AttackRagefighter, AttackElf e AttackWizard: buff em si mesmo sai sem andar.
+HELPER = json.loads((Path(__file__).parent / "codigo/helper.json").read_text(encoding="utf-8"))
+DO_HELPER = {"BuffTarget": (0x14086FFB0, "40535556574883ec28418be8488bfa48"), "isBuff": (0x14099A520, "4883791000743a4c8b4108498bc8498b"), "Hero": DO_JOGO["Hero"],
+             "CheckTarget": (0x14098D5D0, "48895c2408574883ec304863053b3b78"), "SetTargetTile": (0x14098DD00, "f30f1081fc010000f30f100d886d2201")}
 
 
-def helper(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
-    codigo, saida = bytearray.fromhex(HELPER["codigo"]), []
-    for onde, nome in HELPER["trocas"]:
-        alvo, comeco = DO_HELPER[nome]
-        assert comeco is None or dados[p.posicao(alvo):].startswith(bytes.fromhex(comeco)), nome
-        struct.pack_into("<i", codigo, onde, alvo - (aqui + onde + 4))
-    for chamada in (0x14086FEC8, 0x14086FF32):  # companheiro do grupo e o próprio personagem
-        casa = p.posicao(chamada)
-        assert dados[casa:casa + 5] == b"\xe8" + struct.pack("<i", DO_HELPER["BuffTarget"][0] - (chamada + 5)), hex(chamada)
-        saida.append((casa + 1, 4, struct.pack("<i", aqui - (chamada + 5))))
-    return bytes(codigo), saida, bytes.fromhex(HELPER["pilha"])
+def do_helper(funcao: str, no_lugar_de: str, chamadas: tuple[int, ...]):
+    def bloco(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+        parte, saida = HELPER[funcao], []
+        codigo = bytearray.fromhex(parte["codigo"])
+        for onde, nome in parte["trocas"]:
+            alvo, comeco = DO_HELPER[nome]
+            assert comeco is None or dados[p.posicao(alvo):].startswith(bytes.fromhex(comeco)), nome
+            struct.pack_into("<i", codigo, onde, alvo - (aqui + onde + 4))
+        for chamada in chamadas:
+            casa = p.posicao(chamada)
+            assert dados[casa:casa + 5] == b"\xe8" + struct.pack("<i", DO_HELPER[no_lugar_de][0] - (chamada + 5)), hex(chamada)
+            saida.append((casa + 1, 4, struct.pack("<i", aqui - (chamada + 5))))
+        return bytes(codigo), saida, bytes.fromhex(parte["pilha"])
+    return bloco
+
+
+def lista_de_itens(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
+    """Outros itens do MU Helper: ao salvar, o jogo apagava todo nome com 15 letras ou mais. Agora guarda as 15 primeiras, que é o que cabe,
+    e elas bastam para achar o item: o helper procura o texto dentro do nome."""
+    casa = p.posicao(0x14086C051)  # inc rax; test rax, ~16: apaga se wcstombs devolveu -1 (erro) ou 15. Fica só o erro.
+    assert dados[casa:casa + 11].hex() == "48ffc048a9efffffff750f"
+    return [(casa + 5, 1, b"\xff")]
 
 
 def ligar(p: "Programa", dados: bytes, codigo: bytes, aqui: int, alvos: list[tuple[str, int, str]]) -> bytes:
@@ -461,7 +474,8 @@ CODIGO_NOVO = [
     evento("abrir", 0x140548DF3, "OpenningProcess"),  # em CSystem::Show
     evento("lista", 0x14081C023, "AddFromPacket"),  # na chegada da lista de comandos
     guia,
-    helper,
+    do_helper("buff", "BuffTarget", (0x14086FEC8, 0x14086FF32)),  # companheiro do grupo e o próprio personagem
+    do_helper("mirar", "CheckTarget", (0x140988720, 0x140988C52, 0x14098E323, 0x14099137C)),
     da_pocao("estado"), da_pocao("clique"),
 ]
 
@@ -513,6 +527,7 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
     saida += do_texto
     saida += mapa(p, dados)
     saida += pilhas(p, dados)
+    saida += lista_de_itens(p, dados)
     saida += frases(dados)
     saida += soma_na_janela(p, dados)
     saida += somar(p, dados, do_texto[0][0] + (len(NITIDO) + 15 & ~15), p.base + rva + len(blocos))
