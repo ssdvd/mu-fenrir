@@ -38,6 +38,9 @@ public class ArenasDeX1 : IObjectAddedToMapPlugIn
         (168, 137, 171, 139), // passagem da dourada até a margem
     ];
 
+    // Zona segura: monstro não pisa nela, então os do spot ali perto não entram na dourada, e ninguém é atacado na porta.
+    private static readonly (byte StartX, byte StartY, byte EndX, byte EndY)[] Passagem = [(168, 137, 171, 139)];
+
     /// <summary>Na azul, a do duelo.</summary>
     internal static bool Dentro(Point p) => p.X is >= 158 and <= 167 && p.Y is >= 112 and <= 121;
 
@@ -52,6 +55,7 @@ public class ArenasDeX1 : IObjectAddedToMapPlugIn
             return;
         }
 
+        // Quem chega primeiro abre para todos; repetir não muda nada.
         foreach (var (x1, y1, x2, y2) in Livres)
         {
             for (var x = x1; x <= x2; x++)
@@ -63,9 +67,22 @@ public class ArenasDeX1 : IObjectAddedToMapPlugIn
             }
         }
 
+        foreach (var (x1, y1, x2, y2) in Passagem)
+        {
+            for (var x = x1; x <= x2; x++)
+            {
+                for (var y = y1; y <= y2; y++)
+                {
+                    map.Terrain.ApplyTerrainAttribute(x, y, TerrainAttributeType.Safezone, true);
+                }
+            }
+        }
+
         // O cliente relê o terreno do arquivo a cada entrada no mapa.
         await player.InvokeViewPlugInAsync<IChangeTerrainAttributesViewPlugin>(p =>
             p.ChangeAttributesAsync(TerrainAttributeType.Blocked, false, Livres)).ConfigureAwait(false);
+        await player.InvokeViewPlugInAsync<IChangeTerrainAttributesViewPlugin>(p =>
+            p.ChangeAttributesAsync(TerrainAttributeType.Safezone, true, Passagem)).ConfigureAwait(false);
 
         var dentro = Dentro(player.Position);
         if (player.DuelRoom is { State: DuelState.DuelAccepted or DuelState.DuelStarted } sala && sala.IsDuelist(player)

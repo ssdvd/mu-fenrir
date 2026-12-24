@@ -178,7 +178,11 @@ sealed partial class Bot
             case 0x2F: Medida("caiu", 0, p[6], p[7]); break; // Zen
             case 0x20 when _medir && longo && p[4] > 0: Medida("caiu", 1, p[7], p[8]); break; // item
             case 0x01: Console.WriteLine("fala: " + Encoding.UTF8.GetString(p, 5, p.Length - 5).Trim('\0')); break;
-            case 0x17 when (((p[3] & 0x7F) << 8) | p[4]) == _id: Console.WriteLine("morreu"); break;
+            case 0x17 when (((p[3] & 0x7F) << 8) | p[4]) == _id:
+                Console.WriteLine("morreu");
+                var autor = (ushort)(((p[7] & 0x7F) << 8) | p[8]);
+                Console.WriteLine(_tipos.TryGetValue(autor, out var monstro) ? $"por monstro {monstro}" : $"por jogador {_vistos.FirstOrDefault(v => v.Value == autor).Key}");
+                break;
             case 0x30: Console.WriteLine($"abriu: {p[3]}"); break;
             case 0xF7: Console.WriteLine($"guardião: {sub}"); break;
             case 0xF3 when sub == 0x40: Console.WriteLine($"janela: {p[4]} {p[5]}"); break;
