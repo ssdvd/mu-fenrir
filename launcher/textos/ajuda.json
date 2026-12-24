@@ -254,24 +254,42 @@
    ["aviso", "14-19", "Os horários de hoje estão na *tecla H*."]]}
  ]},
  {"nome": "NPCs e lojas", "item": "14-3", "abas": [
-  {"nome": "Lorencia", "blocos": [["titulo", "NPCs de Lorencia", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Leo", "130, 126", "Reset"], ["Confessor", "133, 126", "Limpa o PK por Zen"], ["Amy", "127, 86", "Poções, flechas e Armadura do Guarda"], ["Hanzo", "116, 141", "Armas, escudos e conserto"], ["Alex", "62, 130", "Armas pesadas e lanças"], ["Pasi", "118, 113", "Pergaminhos, cajados e sets de Mago"], ["Harold e Martin", "variam", "Sets de Cavaleiro. Os dois andam pelo mapa"], ["Lumen", "123, 135", "Itens para fazer ingressos de evento"], ["Baz", "146, 110", "Baú"], ["Lahap", "146, 113", "Junta e separa pacotes de joias"], ["Treinador de Mascotes", "122, 110", "Conserta, revive e faz os pets do Lorde"], ["Arqueiro Dourado", "175, 120", "Troca de Renas"], ["Marlon", "136, 88", "Missões do nível 220. Muda de cidade"], ["Gens Duprian", "141, 143", "Entrada no Gens Duprian"]]]]},
+  {"nome": "Lorencia", "blocos": [["titulo", "NPCs de Lorencia", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Leo", "130, 126", "Reset"], ["Confessor", "133, 126", "Limpa o PK por Zen"], ["Mestre das Arenas", "158, 128", "Fila do x1"], ["Amy", "127, 86", "Poções, flechas e Armadura do Guarda"], ["Hanzo", "116, 141", "Armas, escudos e conserto"], ["Alex", "62, 130", "Armas pesadas e lanças"], ["Pasi", "118, 113", "Pergaminhos, cajados e sets de Mago"], ["Harold e Martin", "variam", "Sets de Cavaleiro. Os dois andam pelo mapa"], ["Lumen", "123, 135", "Itens para fazer ingressos de evento"], ["Baz", "146, 110", "Baú"], ["Lahap", "146, 113", "Junta e separa pacotes de joias"], ["Treinador de Mascotes", "122, 110", "Conserta, revive e faz os pets do Lorde"], ["Arqueiro Dourado", "175, 120", "Troca de Renas"], ["Marlon", "136, 88", "Missões do nível 220. Muda de cidade"], ["Gens Duprian", "141, 143", "Entrada no Gens Duprian"]]]]},
   {"nome": "Devias", "blocos": [["titulo", "NPCs de Devias", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Leo", "214, 58", "Reset"], ["Confessor", "218, 58", "Limpa o PK por Zen"], ["Sevina", "183, 32", "Segunda classe"], ["Devin", "181, 35", "Terceira classe"], ["Mensageiro do Arcanjo", "217, 20", "Entrada do Blood Castle"], ["Lugard", "233, 66", "Entrada do Doppelganger"], ["Jerinteu", "229, 221", "Entrada do Imperial Guardian"], ["Izabel", "225, 41", "Poções e equipamento de Mago"], ["Zienna", "186, 47", "Armas fortes e set do Dragão"], ["Caren", "226, 25", "Itens para fazer ingressos de evento"], ["Lahap", "220, 66", "Junta e separa pacotes de joias"], ["Mestre da Guilda", "215, 45", "Criação de guilda"], ["Baz", "218, 63", "Baú"], ["Marlon", "197, 48", "Missões do nível 220. Muda de cidade"]]]]},
   {"nome": "Noria", "blocos": [["titulo", "NPCs de Noria", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Leo", "176, 103", "Reset"], ["Confessor", "170, 104", "Limpa o PK por Zen"], ["Goblin do Caos", "180, 103", "Combinações"], ["Charon", "171, 105", "Entrada da Devil Square"], ["Amy", "169, 109", "Poções, flechas e Armadura do Guarda"], ["Lala", "173, 125", "Poções e orbes de Elfa"], ["Eo", "195, 124", "Arcos, bestas e sets de Elfa"], ["Baz", "172, 96", "Baú"], ["Lahap", "172, 93", "Junta e separa pacotes de joias"], ["Gens Vanert", "187, 125", "Entrada no Gens Vanert"], ["Marlon", "169, 88", "Missões do nível 220. Muda de cidade"]]]]},
   {"nome": "Elvenland", "blocos": [["titulo", "NPCs de Elvenland", "A posição aparece no alto da tela e no mapa (Tab)."], ["tabela", ["NPC", ">Onde", "Para quê"], [["Leo", "48, 222", "Reset"], ["Confessor", "52, 222", "Limpa o PK por Zen"], ["Silvia", "44, 229", "Poções e flechas"], ["Rhea", "29, 237", "Bastões e sets de Invocadora"], ["Marce", "37, 218", "Pergaminhos de Invocadora"], ["Lugard", "49, 216", "Entrada do Doppelganger"], ["Lahap", "48, 229", "Junta e separa pacotes de joias"], ["Baz", "51, 229", "Baú"], ["Mestre das Sementes", "45, 243", "Sementes dos itens com encaixe"], ["Pesquisador de Sementes", "49, 243", "Coloca e tira esferas de encaixe"]]]]},
   {"nome": "Outros mapas", "blocos": [["titulo", "NPCs dos outros mapas"], ["tabela", ["NPC", "Onde", "Para quê"], [["Amy", "Arena, Lost Tower, Atlans, Aida, Kanturu Relics e Vulcanus", "Poções"], ["Baz e Lahap", "Arena, Lost Tower, Atlans, Crywolf e Karutan 1", "Baú e pacotes de joias"], ["Osbourne", "Aida (78, 13)", "Pedras de refino"], ["Jerridon", "Aida (86, 14)", "Tira a opção de Harmonia"], ["Elphis", "Torre de Kanturu", "Refina a Pedra Preciosa"], ["Hanzo", "Crywolf (145, 14)", "Armas, escudos, poções e conserto"], ["Devin", "Crywolf (228, 48)", "Terceira classe"], ["Lobisomem Besteiro", "Crywolf (62, 239)", "Entrada de Barracks of Balgass"], ["Treinador de Mascotes", "Crywolf (135, 47)", "Pets do Lorde das Trevas"], ["Bolo", "Karutan 1 (117, 126)", "Cetros, bestas e armas fortes"], ["Leina", "Karutan 1 (121, 102)", "Poções"]]]]}
  ]},
- {"nome": "Grupo e PvP", "item": "6-0", "blocos": [
-  ["titulo", "Grupo, guilda e PvP", "Jogar com outras pessoas, a favor ou contra."],
-  ["h", "Grupo"],
-  ["p", "Até *5 jogadores*. Clique em alguém com a tecla *D* e escolha Grupo. Cada pessoa por perto aumenta a experiência do grupo em 5%, dividida conforme o nível. O Zen que cai no chão é dividido em *partes iguais*; nos eventos, ele segue a experiência de cada um."],
-  ["h", "Guilda"],
-  ["p", "Crie a sua com o Mestre da Guilda, em Devias (215, 45). Para entrar em uma, use a tecla *D* no mestre dela. A guilda conversa com *@* antes do texto e pode declarar guerra com */war*."],
-  ["h", "PvP e PK"],
-  ["p", "O Thor é de todos, e o *Odin é só para VIP*. Os dois permitem PvP. Segure *Ctrl* e clique para atacar outro jogador. Quem mata sem ser atacado vira *PK* e não entra na Devil Square, no Blood Castle e no Chaos Castle."],
-  ["p", "O PK passa com o tempo. O *Confessor*, nas quatro cidades, limpa na hora por 10 milhões de Zen por morte. O VIP limpa de graça com */pkclear*. Defender-se, guerra de guildas e matar um PK não contam."],
-  ["h", "Gens"],
-  ["p", "No nível 50, escolha um lado: *Duprian*, em Lorencia, ou *Vanert*, em Noria. Em Vulcanus, os dois lados se enfrentam sem virar PK, e cada vitória rende contribuição. A tecla *B* mostra a sua posição."],
-  ["aviso", "6-0", "Nunca passe a sua senha. A equipe não pede."]]}
+ {"nome": "Grupo e PvP", "item": "6-0", "abas": [
+  {"nome": "Grupo e guilda", "blocos": [
+   ["titulo", "Grupo e guilda", "Jogar com outras pessoas."],
+   ["h", "Grupo"],
+   ["p", "Até *5 jogadores*. Clique em alguém com a tecla *D* e escolha Grupo. Cada pessoa por perto aumenta a experiência do grupo em 5%, dividida conforme o nível. O Zen que cai no chão é dividido em *partes iguais*; nos eventos, ele segue a experiência de cada um."],
+   ["h", "Guilda"],
+   ["p", "Crie a sua com o Mestre da Guilda, em Devias (215, 45). Para entrar em uma, use a tecla *D* no mestre dela. A guilda conversa com *@* antes do texto e pode declarar guerra com */war*."],
+   ["aviso", "6-0", "Nunca passe a sua senha. A equipe não pede."]]},
+  {"nome": "PvP e Gens", "blocos": [
+   ["titulo", "PvP, PK e Gens", "Lutar contra outros jogadores."],
+   ["h", "PvP e PK"],
+   ["p", "O Thor é de todos, e o *Odin é só para VIP*. Os dois permitem PvP. Segure *Ctrl* e clique para atacar outro jogador. Quem mata sem ser atacado vira *PK* e não entra na Devil Square, no Blood Castle e no Chaos Castle."],
+   ["p", "O PK passa com o tempo. O *Confessor*, nas quatro cidades, limpa na hora por 10 milhões de Zen por morte. O VIP limpa de graça com */pkclear*. Defender-se, guerra de guildas e matar um PK não contam."],
+   ["h", "Gens"],
+   ["p", "No nível 50, escolha um lado: *Duprian*, em Lorencia, ou *Vanert*, em Noria. Em Vulcanus, os dois lados se enfrentam sem virar PK, e cada vitória rende contribuição. A tecla *B* mostra a sua posição."]]},
+  {"nome": "Duelo x1", "blocos": [
+   ["titulo", "Duelo x1", "Um contra um na arena azul de Lorencia, ao lado da ponte sul."],
+   ["passos", ["Fique a até *2 casas* do adversário, aperte *D* e escolha *Duelo*.", "Clique no adversário com o *botão direito* do mouse. Ele recebe o convite na tela.", "Quando ele aceitar, os dois vão direto para a arena.", "Depois de 5 segundos, a luta começa. Quem cai renasce na arena, e os dois voltam com a vida cheia.", "Vence quem fizer *10 mortes* primeiro. No fim, os dois voltam para a cidade."]],
+   ["p", "Sem ninguém para chamar? Clique duas vezes no *Mestre das Arenas*, na ponte sul, e espere em Lorencia. Quando outra pessoa entrar na fila, a luta começa."],
+   ["h", "Regras"],
+   ["p", "Os dois precisam do *nível 30* e de *30 mil de Zen*, cobrados quando o convite é aceito. Não dá PK, e ninguém perde item."],
+   ["p", "Só os dois podem se acertar. Quem usar o teleporte encerra o duelo. Com a arena azul ocupada, a luta vai para a *Arena de Duelo*, em outro mapa."],
+   ["h", "Para assistir"],
+   ["p", "Fique na *ponte sul* de Lorencia, em zona segura, ao lado da arena."]]},
+  {"nome": "Arena livre", "blocos": [
+   ["titulo", "Arena livre", "A arena dourada de Lorencia: todos contra todos, sem convite."],
+   ["passos", ["Saia de Lorencia pela *ponte sul*.", "Vire para o lado da arena das bandeiras douradas e entre pela *grade*, em 172, 138.", "Lá dentro, o chat avisa que o PvP é livre.", "Segure *Ctrl* e clique para atacar."]],
+   ["h", "Regras"],
+   ["p", "Lá dentro, matar não dá *PK*, e ninguém perde item nem experiência. Quem morre volta para a cidade."],
+   ["p", "Quem está fora não acerta quem está dentro, e o contrário também não. Na margem, do lado de fora, valem as regras normais de PK."]]}]}
 ]},
 {"grupo": "Itens", "categorias": [
  {"nome": "Tipos de itens", "item": "0-19", "blocos": [

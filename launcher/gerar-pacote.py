@@ -16,6 +16,7 @@ import tarfile
 from pathlib import Path
 
 import ajuda
+import arenas
 import derivar
 import descricoes
 import loja
@@ -476,6 +477,17 @@ NPCS_NOVOS = [
 
 
 """),
+    ("""      "name": {"en": "GameMaster", "es": "Amo del Juego", "pt": "Mestre do jogo"},
+      "kind": "monster",
+      "model": "player",
+      "scale": 1,
+      "subType": 194,
+""", """      "name": {"en": "Arena Master", "es": "Maestro de las Arenas", "pt": "Mestre das Arenas"},
+      "kind": "npc",
+      "model": "MODEL_DUEL_NPC_TITUS",
+      "scale": 1.1,
+
+"""),
 ]
 
 
@@ -554,6 +566,11 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
     novas = chances_da_maquina(combinacoes)
     juntar("Data/Local/mix.bmd", "Data/Local/mix.bmd", combinacoes, [(i, 1, novas[i:i + 1]) for i in range(len(novas)) if novas[i] != combinacoes[i]])
 
+    # Arenas de x1 em Lorencia: chão, relevo e objetos.
+    for nome, mudar in {"EncTerrain1.map": arenas.piso, "TerrainHeight.OZB": arenas.relevo, "EncTerrain1.obj": arenas.objetos}.items():
+        antes = (ORIGINAIS / "Data/World1" / nome).read_bytes()
+        juntar(f"Data/World1/{nome}", f"Data/World1/{nome}", antes, mudar(antes))
+
     # Textos que ficam em arquivo.
     por = lambda n: (ORIGINAIS / f"Data/Local/Por/{n}_por.bmd").read_bytes()  # noqa: E731
     harmonia = acentos(cifrar(por("JewelOfHarmonyOption")))
@@ -595,9 +612,9 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
 
 
 def main() -> None:
-    if not all((ORIGINAIS / f).exists() for f in ("Data/Monsters/Monsters.json", "Data/Audio/SoundFiles.json", "Data/Local/mix.bmd")):
+    if not all((ORIGINAIS / f).exists() for f in ("Data/Monsters/Monsters.json", "Data/Audio/SoundFiles.json", "Data/Local/mix.bmd", "Data/World1/EncTerrain1.obj")):
         with tarfile.open(DADOS) as t:
-            t.extractall(ORIGINAIS, [m for m in t if re.search(r"Data/(Interface/RmlUi|Local/(Por|Eng|MasterSkillTreeData|mix)|Maps/Warps|Audio/SoundFiles|(Items|Monsters|Buffs)/.*\.json$)", m.name)], filter="data")
+            t.extractall(ORIGINAIS, [m for m in t if re.search(r"Data/(Interface/RmlUi|Local/(Por|Eng|MasterSkillTreeData|mix)|Maps/Warps|Audio/SoundFiles|World1/(EncTerrain1\.(map|obj)|TerrainHeight\.OZB)$|(Items|Monsters|Buffs)/.*\.json$)", m.name)], filter="data")
     lista, prontos = receitas(Path(sys.argv[1]))
     arquivos = {str(f.relative_to(AQUI / "pacote")).replace("\\", "/"): f.read_bytes() for f in sorted((AQUI / "pacote").rglob("*")) if f.is_file()}
     for png in sorted((AQUI.parent / "docs/design/mapas").glob("World*.png")):

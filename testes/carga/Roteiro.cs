@@ -7,6 +7,8 @@
 //         usar:<casa da joia>:<casa do item>  diz:<texto ou comando>  helper:ligar|desligar  maquina:<casa da mochila>:<casa da máquina do caos>  devolver:<casa da máquina>:<casa da mochila>  combinar:<número>
 //         medir:<número do monstro>:<segundos>:<x>:<y> (só bate nos que estão a 4 casas ou mais desse ponto, e mostra onde cada um
 //         morreu, onde caiu o que ele deixou e onde e quando renasceu)
+//         desafiar:<personagem>  aceitar:<personagem>  recusar:<personagem>  bater:<personagem>:<segundos>  teleporte:<número na lista>  onde (mostra o lugar)
+//         aguardar:<número> (até chegar esse aviso de duelo: 1 resposta, 3 encerrado, 7 começou, 12 acabou)
 //         sim  sim3 (três de uma vez)  andar:<direção>  esperar:<segundos>  entrar (botão da janela do Jerint)
 using System.Collections.Concurrent;
 using System.Net;
@@ -19,12 +21,24 @@ sealed partial class Bot
     private readonly ConcurrentDictionary<int, ushort> _npcs = new();
     private readonly ConcurrentDictionary<ushort, int> _tipos = new();
     private readonly ConcurrentDictionary<ushort, (byte X, byte Y, long Chegada)> _casas = new();
+    private readonly ConcurrentDictionary<int, bool> _duelo = new(); // avisos de duelo que já chegaram
     private bool _roteiro, _medir;
+
+    private static async Task AteAsync(Func<bool> pronto, int segundos, string oque)
+    {
+        for (var ate = Environment.TickCount64 + (1000 * segundos); !pronto(); await Task.Delay(100))
+        {
+            if (Environment.TickCount64 > ate)
+            {
+                throw new TimeoutException(oque);
+            }
+        }
+    }
 
     public async Task RoteiroAsync(IPAddress ip, int porta, string[] passos)
     {
         _roteiro = true;
-        _party = passos.Any(p => p.StartsWith("convidar:")); // só assim guarda quem está na tela
+        _party = passos.Any(p => p.Split(':')[0] is "convidar" or "desafiar" or "aceitar" or "bater"); // só assim guarda quem está na tela
         using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         await EntrarAsync(ip, porta, prazo.Token);
         if (!NoJogo)
@@ -99,6 +113,29 @@ sealed partial class Bot
                 case "entrar": await c.SendEnterEmpireGuardianEventAsync(1); break;
                 case "andar": await AndarAsync(N(1)); await Pausa(1500); break;
                 case "convidar": await c.SendPartyInviteRequestAsync(_vistos[p[1]]); break;
+                case "aguardar": await AteAsync(() => _duelo.ContainsKey(N(1)), 100, passo); break;
+                case "desafiar":
+                    await AteAsync(() => _vistos.ContainsKey(p[1]), 30, passo);
+                    await c.SendDuelStartRequestAsync(_vistos[p[1]], p[1]);
+                    break;
+                case "aceitar" or "recusar": // espera o pedido chegar
+                    await AteAsync(() => _duelo.ContainsKey(2), 60, passo);
+                    await c.SendDuelStartResponseAsync(p[0] == "aceitar", _vistos[p[1]], p[1]);
+                    break;
+                case "bater": // no outro personagem, enquanto o tempo não acaba
+                    for (var ate = Environment.TickCount64 + (1000 * N(2)); NoJogo && Environment.TickCount64 < ate;)
+                    {
+                        if (_vistos.TryGetValue(p[1], out var alvo))
+                        {
+                            await c.SendHitRequestAsync(alvo, 120, 0);
+                        }
+
+                        await Task.Delay(250);
+                    }
+
+                    break;
+                case "teleporte": await c.SendWarpCommandRequestAsync(0, N(1)); break; // da lista do M
+                case "onde": Console.WriteLine($"lugar: {_x} {_y}"); break;
                 case "esperar": await Pausa(1000 * N(1)); break;
                 default: throw new ArgumentException(passo);
             }
@@ -141,13 +178,22 @@ sealed partial class Bot
             case 0x2F: Medida("caiu", 0, p[6], p[7]); break; // Zen
             case 0x20 when _medir && longo && p[4] > 0: Medida("caiu", 1, p[7], p[8]); break; // item
             case 0x01: Console.WriteLine("fala: " + Encoding.UTF8.GetString(p, 5, p.Length - 5).Trim('\0')); break;
-            case 0x17 when (((p[3] & 0x7F) << 8) | p[4]) == _id: Console.WriteLine("morreu"); break;
+            case 0x17 when (((p[3] & 0x7F) << 8) | p[4]) == _id:
+                Console.WriteLine("morreu");
+                var autor = (ushort)(((p[7] & 0x7F) << 8) | p[8]);
+                Console.WriteLine(_tipos.TryGetValue(autor, out var monstro) ? $"por monstro {monstro}" : $"por jogador {_vistos.FirstOrDefault(v => v.Value == autor).Key}");
+                break;
             case 0x30: Console.WriteLine($"abriu: {p[3]}"); break;
             case 0xF7: Console.WriteLine($"guardião: {sub}"); break;
             case 0xF3 when sub == 0x40: Console.WriteLine($"janela: {p[4]} {p[5]}"); break;
             case 0x16 when p.Length >= 14: // monstro morto: tipo dele e XP ganha
                 Console.WriteLine($"xp: {_tipos.GetValueOrDefault((ushort)(p[12] | ((p[13] & 0x7F) << 8)), -1)} {BitConverter.ToUInt32(p, 4)}");
                 break;
+            case 0xAA:
+                _duelo[sub] = true;
+                Console.WriteLine($"duelo: {sub} {Convert.ToHexString(p, 4, p.Length - 4)}");
+                break;
+            case 0x46 when p[1] > 4 && !longo: Console.WriteLine("terreno: " + Convert.ToHexString(p)); break;
             case 0xBD when sub == 0x09: Console.WriteLine($"soma: {p[4]}"); break; // o que a janela da máquina do caos soma à chance
             case 0x32: Console.WriteLine(p[3] == 0xFF ? "compra: recusada" : $"compra: casa {p[3]}"); break;
             case 0x33: Console.WriteLine($"venda: {p[3]}"); break;
