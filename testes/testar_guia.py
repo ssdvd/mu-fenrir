@@ -9,6 +9,7 @@ import re
 import struct
 import sys
 import xml.etree.ElementTree as ET
+from collections import Counter
 from ctypes import wintypes as w
 from pathlib import Path
 
@@ -38,8 +39,15 @@ for imagem in re.findall(r'src: "\.\./\.\./\.\./(guia_\w+)\.(tga|jpg)"', estilo)
 # Os spots do guia são os do servidor, menos os marcados "fora do guia".
 sql = (RAIZ / "publico/backup/spots.sql").read_text(encoding="utf-8")
 todos = re.findall(r"^\s+\((\d+), (\d+), (\d+), (\d+), (\d+)\)(.*)$", sql, re.M)
-assert ajuda.dados["spots"] == [list(map(int, x[:5])) for x in todos if "fora do guia" not in x[5]], "spots mudaram: rode launcher/extrair-ajuda.py"
+assert [s[:5] for s in ajuda.dados["spots"]] == [list(map(int, x[:5])) for x in todos if "fora do guia" not in x[5]], "spots mudaram: rode launcher/extrair-ajuda.py"
 assert {x[0] for x in todos if "fora do guia" in x[5]} >= {str(s[0]) for s in ajuda.dados["spots"]}, "todo mapa com spot tem algum para descobrir"
+por_chegada = Counter((s[0], s[5]) for s in ajuda.dados["spots"] if s[5])
+assert len(por_chegada) == 31 and min(por_chegada.values()) >= 4, f"chegada com menos de quatro spots no guia: {por_chegada}"
+# Spot forte não fica perto de spot fraco: a 14 casas ou menos, no máximo 15% de nível a mais (ou 6 níveis, nos mapas iniciais).
+nivel = {n: m["nivel"] for n, m in ajuda.monstros.items()}
+lista = [tuple(map(int, x[:4])) for x in todos]
+perigo = [(a, b) for a in lista for b in lista if a[0] == b[0] and max(abs(a[2] - b[2]), abs(a[3] - b[3])) <= 14 and nivel[b[1]] > nivel[a[1]] + max(6, nivel[a[1]] * .15)]
+assert not perigo, f"spot forte perto de spot fraco: {perigo[:5]}"
 espera = int(re.search(r"\"RespawnDelay\" = '(\d+) seconds'", sql)[1])
 assert espera > 1 and f"voltam em {espera} segundos" in escrito, "o tempo de renascimento do guia não é o do servidor"
 # E as chances e os limites que o texto cita, também.

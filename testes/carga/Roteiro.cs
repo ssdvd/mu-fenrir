@@ -8,6 +8,7 @@
 //         medir:<número do monstro>:<segundos>:<x>:<y> (só bate nos que estão a 4 casas ou mais desse ponto, e mostra onde cada um
 //         morreu, onde caiu o que ele deixou e onde e quando renasceu)
 //         desafiar:<personagem>  aceitar:<personagem>  recusar:<personagem>  bater:<personagem>:<segundos>  teleporte:<número na lista>  onde (mostra o lugar)
+//         aguardar:<número> (até chegar esse aviso de duelo: 1 resposta, 3 encerrado, 7 começou, 12 acabou)
 //         sim  sim3 (três de uma vez)  andar:<direção>  esperar:<segundos>  entrar (botão da janela do Jerint)
 using System.Collections.Concurrent;
 using System.Net;
@@ -20,7 +21,19 @@ sealed partial class Bot
     private readonly ConcurrentDictionary<int, ushort> _npcs = new();
     private readonly ConcurrentDictionary<ushort, int> _tipos = new();
     private readonly ConcurrentDictionary<ushort, (byte X, byte Y, long Chegada)> _casas = new();
+    private readonly ConcurrentDictionary<int, bool> _duelo = new(); // avisos de duelo que já chegaram
     private bool _roteiro, _medir;
+
+    private static async Task AteAsync(Func<bool> pronto, int segundos, string oque)
+    {
+        for (var ate = Environment.TickCount64 + (1000 * segundos); !pronto(); await Task.Delay(100))
+        {
+            if (Environment.TickCount64 > ate)
+            {
+                throw new TimeoutException(oque);
+            }
+        }
+    }
 
     public async Task RoteiroAsync(IPAddress ip, int porta, string[] passos)
     {
@@ -97,8 +110,15 @@ sealed partial class Bot
                 case "entrar": await c.SendEnterEmpireGuardianEventAsync(1); break;
                 case "andar": await AndarAsync(N(1)); await Pausa(1500); break;
                 case "convidar": await c.SendPartyInviteRequestAsync(_vistos[p[1]]); break;
-                case "desafiar": await c.SendDuelStartRequestAsync(_vistos[p[1]], p[1]); break;
-                case "aceitar" or "recusar": await c.SendDuelStartResponseAsync(p[0] == "aceitar", _vistos[p[1]], p[1]); break;
+                case "aguardar": await AteAsync(() => _duelo.ContainsKey(N(1)), 100, passo); break;
+                case "desafiar":
+                    await AteAsync(() => _vistos.ContainsKey(p[1]), 30, passo);
+                    await c.SendDuelStartRequestAsync(_vistos[p[1]], p[1]);
+                    break;
+                case "aceitar" or "recusar": // espera o pedido chegar
+                    await AteAsync(() => _duelo.ContainsKey(2), 60, passo);
+                    await c.SendDuelStartResponseAsync(p[0] == "aceitar", _vistos[p[1]], p[1]);
+                    break;
                 case "bater": // no outro personagem, enquanto o tempo não acaba
                     for (var ate = Environment.TickCount64 + (1000 * N(2)); NoJogo && Environment.TickCount64 < ate;)
                     {
@@ -162,7 +182,10 @@ sealed partial class Bot
             case 0x16 when p.Length >= 14: // monstro morto: tipo dele e XP ganha
                 Console.WriteLine($"xp: {_tipos.GetValueOrDefault((ushort)(p[12] | ((p[13] & 0x7F) << 8)), -1)} {BitConverter.ToUInt32(p, 4)}");
                 break;
-            case 0xAA: Console.WriteLine($"duelo: {sub} {Convert.ToHexString(p, 4, p.Length - 4)}"); break;
+            case 0xAA:
+                _duelo[sub] = true;
+                Console.WriteLine($"duelo: {sub} {Convert.ToHexString(p, 4, p.Length - 4)}");
+                break;
             case 0x46 when p[1] > 4 && !longo: Console.WriteLine("terreno: " + Convert.ToHexString(p)); break;
             case 0x32: Console.WriteLine(p[3] == 0xFF ? "compra: recusada" : $"compra: casa {p[3]}"); break;
             case 0x33: Console.WriteLine($"venda: {p[3]}"); break;

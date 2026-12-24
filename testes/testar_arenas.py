@@ -76,12 +76,12 @@ for i, n in enumerate(todos):
 
 roteiros = {
     # A contagem dura 5 s: o forte já bate nela, e não pode valer.
-    FORTE: ["esperar:4", f"desafiar:{FRACO}", "esperar:3", "onde", f"bater:{FRACO}:50", "esperar:14", "onde"],
-    FRACO: ["esperar:5", f"aceitar:{FORTE}", "esperar:2", "onde", "esperar:62", "onde"],
-    FOGE: ["esperar:9", f"desafiar:{FICA}", "esperar:11", "onde", "teleporte:2", "esperar:8", "onde"],
-    FICA: ["esperar:11", f"aceitar:{FOGE}", "esperar:7", "onde", "esperar:12", "onde"],
-    PEDE: ["esperar:14", f"desafiar:{MUDO}", "esperar:66"],
-    MUDO: ["esperar:82"],
+    FORTE: [f"desafiar:{FRACO}", f"bater:{FRACO}:3", "aguardar:7", "onde", f"bater:{FRACO}:55", "aguardar:12", "esperar:13", "onde"],
+    FRACO: [f"aceitar:{FORTE}", "aguardar:7", "onde", "aguardar:12", "esperar:13", "onde"],
+    FOGE: ["esperar:5", f"desafiar:{FICA}", "aguardar:7", "onde", "teleporte:2", "aguardar:3", "esperar:5", "onde"],
+    FICA: [f"aceitar:{FOGE}", "aguardar:7", "onde", "aguardar:3", "esperar:5", "onde"],
+    PEDE: ["esperar:12", f"desafiar:{MUDO}", "aguardar:1"],
+    MUDO: ["esperar:90"],
     CAIU: ["esperar:6", "onde"],
 }
 with ThreadPoolExecutor(7) as p:
@@ -110,8 +110,9 @@ fim_e = lugares(CAIU)[-1]
 assert saidas[CAIU].count("terreno: ") == 2 and qual(fim_e) is None, f"quem entrou no jogo dentro da arena devia ir para a cidade: {fim_e}"
 
 for n in (FORTE, FRACO, FOGE, FICA, PEDE):
+    # Estado até 3 é jogador comum; o PK começa no 4.
     zen, mortes, estado = map(int, sql(f"""select i."Money", c."PlayerKillCount", c."State" from data."Character" c join data."ItemStorage" i on i."Id" = c."InventoryId" where c."Name" = '{n}'""").split("|"))
-    assert mortes == 0 and estado == 3, f"{n} ficou com PK: {mortes} mortes, estado {estado}"
+    assert mortes == 0 and estado <= 3, f"{n} ficou com PK: {mortes} mortes, estado {estado}"
     gasto = ZEN - zen - (0 if n != FOGE else 2000)  # o teleporte para Lorencia custa 2.000
     assert gasto == (0 if n == PEDE else 30000), f"{n} gastou {gasto} de Zen"
 print("ok arenas de x1: dois duelos ao mesmo tempo, sem PK, 30.000 de Zen de cada um, pedido vencido e arena vazia no fim")
