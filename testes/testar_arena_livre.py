@@ -57,7 +57,7 @@ with ThreadPoolExecutor(7) as p:  # a primeira entrada cria o personagem, com o 
     list(p.map(lambda n: jogar(n, "esperar:2"), todos))
 time.sleep(3)  # a saída grava o personagem
 
-LUGAR = {FORTE: (160, 136), FRACO: (161, 136), FORA: (172, 138), DENTRO: (166, 138), ANDA: (170, 139), FILA: (157, 126), CHEGA: (158, 126)}
+LUGAR = {FORTE: (160, 136), FRACO: (161, 136), FORA: (172, 138), DENTRO: (166, 138), ANDA: (152, 134), FILA: (157, 126), CHEGA: (158, 126)}
 for n, (x, y) in LUGAR.items():
     sql(f"""update data."StatAttribute" s set "Value" = case when split_part(d."Designation", '||', 1) = 'Level' then 300 else {30000 if n in (FORTE, FORA) else 100} end
         from config."AttributeDefinition" d, data."Character" c where d."Id" = s."DefinitionId" and c."Id" = s."CharacterId" and c."Name" = '{n}'
@@ -71,7 +71,7 @@ roteiros = {
     FRACO: ["esperar:24", "onde"],
     FORA: [f"bater:{DENTRO}:15", "onde"],
     DENTRO: ["esperar:60", "onde"],  # parado e fraco, a poucas casas de um spot: monstro não pode chegar nele
-    ANDA: ["andar:7", "esperar:3", "onde"],  # 7 é para o X menor: atravessa a grade
+    ANDA: ["andar:3", "esperar:2", "andar:3", "esperar:3", "onde"],  # 3 é para o X maior: do pátio da cidade, pelo portão
     FILA: ["falar:378", "falar:378", "aguardar:7", "onde", "teleporte:2", "aguardar:3", "esperar:5", "onde"],
     CHEGA: ["esperar:7", "falar:378", "falar:378", "aguardar:7", "onde", "aguardar:3", "esperar:5", "onde"],
 }
