@@ -6,21 +6,27 @@
       "Envie W Coin (C) a outro jogador e troque Fenrir Coins por W Coin ou Pontos Goblin, tudo na loja.",
       "Pontos Goblin por tempo de jogo: 100 a cada hora online.",
       "Página Doar no site: escolha o valor, pague por Pix e receba Fenrir Coins.",
+      "Toda conta tem 2 baús e pode chegar a 10, trocados pelas abas na própria janela do baú. O Baú Extra da loja libera o próximo.",
+      "Saldo de joias e caixas: um botão no baú soma o que há no inventário e em todos os baús.",
       "Toda cidade com NPC tem quem venda poções, em pacotes de até 255.",
       "Cada habilidade e cada talento de mestre explica o que faz, na barra e na árvore.",
       "Presets de gráficos nas opções: Baixo, Médio, Alto e Máximo.",
       "Spots em todos os mapas de caça: os monstros nascem juntos em um ponto, em maior número, e voltam em 1 segundo.",
       "Na Arena, há spots dentro dos cercados, e quem morre renasce no mesmo lugar.",
       "Os itens do jogo passam a ser liberados por fases, começando pelos clássicos.",
-      "Em Kanturu você encontra a Gemstone e o Moonstone Pendant."
+      "Em Kanturu você encontra a Gemstone e o Moonstone Pendant.",
+      "Toda conta tem 2 baús e pode chegar a 10: troque pelas abas na janela do baú e libere o próximo com o Baú Extra da loja."
     ],
     "melhorou": [
       "O mapa do TAB pode ser arrastado com o mouse.",
       "O Leo pergunta antes de fazer o reset.",
+      "A Expansão do Baú agora vale para um baú por compra e custa 1.490 W Coin.",
+      "Os números do teclado da senha do baú ficam no centro dos botões.",
       "A dica de cada efeito mostra quanto tempo falta para ele acabar.",
       "A lista do grupo fica ao lado do minimapa, sem cobrir nada.",
       "Em party, o Zen que cai dos monstros agora é dividido em partes iguais entre os membros por perto, não importa o nível de cada um.",
-      "Os monstros mais fortes soltam muito mais joias, e a Joia do Caos também cai nos mapas avançados."
+      "Os monstros mais fortes soltam muito mais joias, e a Joia do Caos também cai nos mapas avançados.",
+      "A Expansão do Baú aumenta um baú por compra, e o botão da joia mostra o saldo de joias e caixas."
     ],
     "corrigido": [
       "Ninguém mais fica preso na entrada da Arena.",

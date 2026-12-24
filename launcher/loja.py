@@ -30,7 +30,7 @@ MODELOS = {
     "14-77": (.5, .95, 0, .08, .0025, 0, .1), "14-85": (.5, .95, 0, -.01, .0044, .1, 26.4), "14-86": (.5, .95, 0, .01, .0031, .6, 12.1),
     "14-87": (.5, .95, 0, .01, .0061, 0, 7.9), "14-97": (.5, .95, 0, .09, .003, 0, .1), "14-98": (.5, .95, 0, .09, .003, 0, .1),
     "14-120": (.5, .95, .01, .05, .0035, 0, 0), "14-133": (.5, .95, .01, 0, .003, 0, 26.3), "14-162": (.5, .5, 0, 0, .006, 0, 17.9),
-    "14-163": (.5, .5, 0, 0, .003, 0, 0), "14-169": (.5, .7, .002, -.04, .0028, 0, 24.5), "12-30": (.55, .8, 0, 0, .004, 0, 12.6),
+    "14-144": (.5, .95, 0, 0, .0035, 0, 16.3), "14-163": (.5, .5, 0, 0, .003, 0, 0), "14-169": (.5, .7, .002, -.04, .0028, 0, 24.5), "12-30": (.55, .8, 0, 0, .004, 0, 12.6),
     "12-31": (.55, .8, 0, 0, .004, .1, 11.1), "12-136": (.55, .82, 0, -.025, .0035, -.4, 15.1), "12-140": (.55, .82, 0, 0, .005, 0, 10.4),
     "12-141": (.55, .82, 0, .025, .002, 0, 1),
 }
@@ -43,7 +43,10 @@ def ler() -> dict:
 
 
 def montar() -> tuple[dict, list[dict], dict[str, dict]]:
-    """Devolve o loja.json, os pacotes na ordem da tela e os produtos. Um produto vale em várias abas; o número dele não pode mudar."""
+    """Devolve o loja.json, os pacotes na ordem da tela e os produtos. Um produto vale em várias abas; o número dele não pode mudar.
+
+    O número sai da posição em "itens": item novo entra sempre no fim, ou quem comprou e ainda não usou perde o que comprou.
+    """
     loja, pacotes, produtos = ler(), [], {}
     for n, (chave, item) in enumerate(loja["itens"].items()):
         antigo = item.get("antigo")

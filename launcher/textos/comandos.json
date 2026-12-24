@@ -67,5 +67,8 @@
 "/language": "Idioma das mensagens",
 "/discord": "Vincular ao Discord",
 "/help": "Ajuda de um comando",
-"/list": "Listar no chat"
+"/list": "Listar no chat",
+"/bau": "Trocar de baú",
+"/saldo": "Saldo de joias e caixas",
+"/#saldo": "Saldo"
 }
