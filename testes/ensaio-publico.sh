@@ -40,6 +40,7 @@ case "${1:-}" in
           com_robo testar_bonus_party "$banco"
           com_robo testar_arenas "$banco"
           com_robo testar_arena_livre "$banco"
+          com_robo testar_combo "$banco"
           com_robo testar_vip "$banco" "$jogo"
           com_robo testar_spots "$banco"
           docker stats --no-stream --format 'memória e CPU do jogo: {{.MemUsage}} {{.CPUPerc}}' "$jogo"

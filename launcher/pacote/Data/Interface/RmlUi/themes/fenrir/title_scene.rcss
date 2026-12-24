@@ -1,0 +1,11 @@
+/* Barra da abertura, nas cores do site. O lugar e o tamanho vêm do programa. */
+.gauge-fill {
+	position: absolute;
+	box-sizing: border-box;
+	background-color: #181e2b;
+	border: 1px #262e3e;
+}
+
+.gauge-fill fill {
+	decorator: linear-gradient(to right, #b43019, #e04a2c);
+}
