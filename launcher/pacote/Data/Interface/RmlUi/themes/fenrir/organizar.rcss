@@ -1,0 +1,16 @@
+/* Botão de organizar o inventário, ao lado do Zen. A barra fica mais curta: o começo dela e a ponta direita, que vai em .zen-ponta. O clique manda
+   /organizar (launcher/codigo/pocao.c). A textura sai de docs/design/organizar/icone.py. */
+
+@spritesheet fo-botao {
+	src: "../../../fenrir_organizar.tga";
+	fo-normal: 0px 0px 72px 58px;
+	fo-sobre: 72px 0px 72px 58px;
+	fo-aperta: 144px 0px 72px 58px;
+}
+@spritesheet fo-barra { src: "../../../newui_item_money.tga"; fo-barra-inicio: 0px 0px 128px 26px; fo-barra-ponta: 164px 0px 5px 26px; }
+
+#gold_bg { width: 128px; decorator: image(fo-barra-inicio); }
+.zen-ponta { position: absolute; left: 139px; top: 364px; width: 5px; height: 26px; decorator: image(fo-barra-ponta); pointer-events: none; }
+.fo-botao { left: 147.5px; top: 361.3px; width: 32px; height: 25.8px; decorator: image(fo-normal); }
+.fo-botao:hover { filter: none; decorator: image(fo-sobre); }
+.fo-botao:active { decorator: image(fo-aperta); }

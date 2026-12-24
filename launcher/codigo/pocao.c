@@ -106,7 +106,8 @@ void estado(const u8 *pacote) {
 }
 
 /* No lugar do clique de "abrir inventário expandido". Sem argumento é ele mesmo. De 0 a 90, escolhe a porcentagem, com o comando que o
-   jogador digitaria. 100 abre e fecha o quadro. */
+   jogador digitaria. 100 abre e fecha o quadro. 101 é o botão
+   de organizar (publico/jogo/trava/Organizar.cs). */
 void clique(void *a, void *b, void *c, u8 **lista) {
     u8 *primeiro = lista[0];
     int n = 0;
@@ -121,15 +122,21 @@ void clique(void *a, void *b, void *c, u8 **lista) {
     CURTO(sobre, SOBRE, 5);
     SetClass(tela, (Texto *)&sobre, n == 100 && !IsClassSet(tela, (Texto *)&sobre));
     PlayBuffer(25, 0, 0);
-    if ((unsigned)n <= 90 && SocketClient && Hero) {
+    if (((unsigned)n <= 90 || n == 101) && SocketClient && Hero) {
         volatile u64 linha[3];
         linha[0] = 0x0063006f0070002full; /* /poc */
         linha[1] = 0x00000020006f0061ull; /* "ao " */
         linha[2] = 0;
         u16 *p = (u16 *)linha + 7;
-        if (n >= 10)
-            *p++ = '0' + n / 10;
-        *p = '0' + n % 10;
+        if (n == 101) {
+            linha[0] = 0x00670072006f002full; /* /org */
+            linha[1] = 0x007a0069006e0061ull; /* aniz */
+            linha[2] = 0x00720061ull;         /* ar */
+        } else {
+            if (n >= 10)
+                *p++ = '0' + n / 10;
+            *p = '0' + n % 10;
+        }
         SendPublicChatMessage(*(void **)(SocketClient + 0x10), (u16 *)(Hero + 0x5e), (u16 *)linha);
     }
 }

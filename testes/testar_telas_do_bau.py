@@ -115,14 +115,15 @@ def clicar(*argumentos):
 for n in range(1, 11):
     assert clicar(n) == [(0x7770, "Heroi", f"/bau {n}")], feito
 assert clicar(11) == [(0x7770, "Heroi", "/saldo")], feito
-for n in (0, 12, -1, 2**31 - 1, -2**31):
+assert clicar(12) == [(0x7770, "Heroi", "/organizar bau")], feito
+for n in (0, 13, -1, 2**31 - 1, -2**31):
     assert clicar(n) == [], (n, feito)
 for expandido in (0, 1):  # sem argumento, o clique original: só abre a parte de baixo de quem tem o baú expandido
     atributos[0x19] = expandido
     assert clicar() == clicar(1, 2) == [("original", True, 9)] * expandido, feito
 u64(real(0x14ABF0130)).value = 0
 assert clicar(1) == []
-print("ok abas: 1 a 10 pedem o baú, 11 pede o saldo, o resto não faz nada, e o botão de baú expandido continua igual")
+print("ok abas: 1 a 10 pedem o baú, 11 pede o saldo, 12 organiza, o resto não faz nada, e o botão de baú expandido continua igual")
 
 # 2. Pacote 0x82, a partir do ponto em que ProcessPacket o trata. O fim do caso vira um "ret", só neste teste.
 pacote = c.create_string_buffer(16)
