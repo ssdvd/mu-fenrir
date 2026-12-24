@@ -611,6 +611,7 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
         var sub = p.Length > (longo ? 4 : 3) ? p[longo ? 4 : 3] : (byte)0;
         if (_roteiro)
         {
+            VerIcones(p, codigo, sub, longo);
             Contar(p, codigo, sub, longo);
         }
 

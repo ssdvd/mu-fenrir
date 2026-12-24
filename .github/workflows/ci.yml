@@ -7,6 +7,10 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      so_testes:
+        description: "Só estes testes do ensaio, separados por espaço (vazio = todos). Na main, deixe vazio."
+        default: ""
 
 permissions:
   contents: read
@@ -55,6 +59,9 @@ jobs:
         run: bash testes/ensaio-publico.sh subir
 
       - name: Testar jogo, isolamento de contas e site
+        env:
+          # Na main sempre roda tudo: é o que libera o deploy.
+          SO_TESTES: ${{ github.ref != 'refs/heads/main' && inputs.so_testes || '' }}
         run: bash testes/ensaio-publico.sh testar
 
       - name: Logs em caso de falha

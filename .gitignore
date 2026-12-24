@@ -26,3 +26,6 @@ backups/
 # cliente do jogo (nunca versionar)
 cliente/
 __pycache__/
+
+# plugin de teste compilado pelo ensaio
+testes/espia/saida/
