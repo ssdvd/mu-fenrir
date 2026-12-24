@@ -150,12 +150,14 @@ def telas() -> dict[str, list[tuple[str, str]]]:
             ('data-event-click="igs_gift"', f'data-event-click="igs_zone({aba_enviar})"'),
             ('data-event-click="igs_charge"', 'data-event-click="igs_banner"'),
             ('<img id="igs_banner" data-if="banner_src != \'\'"', f'<div id="loja_explica">{explica}</div><img id="igs_banner" data-if="false"'),
+            # O desenho do fundo traz três bolinhas de saldo; a de baixo fica coberta.
+            ('<div class="igs-wallet-row"', '<div id="loja_tampa"></div><div class="igs-wallet-row"'),
             # Eram três saldos; o do meio, a W Coin (P), saiu.
             ('<div class="igs-wallet-row" data-for="w : wallet">', '<div class="igs-wallet-row" data-for="w, i : wallet" data-if="i != 1">'),
             ('<div id="igs_versions" data-if="script_version != \'\'">', '<div id="igs_versions" data-if="false">'),
         ],
         "themes/legacy/in_game_shop.rcss": [
-            ("/* The storage and gift tabs:", "#loja_explica { position: absolute; left: 487px; top: 134px; width: 146px; height: 62px; pointer-events: none; } "
+            ("/* The storage and gift tabs:", "#loja_tampa { position: absolute; left: 487px; top: 28.5px; width: 8px; height: 9px; background-color: #161817; } #loja_explica { position: absolute; left: 487px; top: 134px; width: 146px; height: 62px; pointer-events: none; } "
              ".loja-linha { left: 0; color: #d9cfc0; } .loja-linha-0 { top: 0; color: #ffeea1; font-weight: bold; } "
              + " ".join(f".loja-linha-{n} {{ top: {2 + 11 * n}px; }}" for n in range(1, 5)) + " /* The storage and gift tabs:"),
             (".igs-cell-name   { left: 0; width: 74.809%; }", ".igs-cell-name { left: 0; width: 74.809%; overflow: hidden; }"),
@@ -173,16 +175,20 @@ def telas() -> dict[str, list[tuple[str, str]]]:
 
 def quantidade(produtos: dict[str, dict]) -> list[tuple[str, str]]:
     """Itens com "ate": no lugar da lista de opções, um campo para digitar quantos comprar. Cada quantidade é uma opção do catálogo, da maior
-    para a menor, então a de número q é a linha total - q. O campo mostra o que está escolhido: o preço dividido pelo de um. Estilo em quantidade.rcss.
+    para a menor, então a de número q é a linha total - q. O campo mostra a que está marcada, procurando linha por linha: o preço não serve,
+    porque o jogo o escreve com vírgula (10,000) e a tela leria 10. Estilo em quantidade.rcss.
     """
     e = lambda x: x.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")  # noqa: E731
     muitas, digitado = "options.size > 3", "(ev.value * 1)"
-    um = "".join(f"name == '{x['nome']}' ? {x['opcoes'][0]['preco']} : " for x in produtos.values() if "ate" in x) + "1"
+    totais = {x["ate"] for x in produtos.values() if "ate" in x}
+    assert len(totais) == 1, "a tela conta com o mesmo máximo em todos os itens"
+    total = totais.pop()
+    marcada = "options.size != %d ? '' : " % total + "".join(f"options[{i}].selected ? '{total - i}' : " for i in range(total)) + "''"
     escolher = f"{digitado} > options.size ? 0 : {digitado} < 1 ? -1 : options.size - {digitado}"
     atalhos = "".join(f"""<div class="qt-botao qt-{i}" data-event-click="igs_select_option({linha})"><span class="sharp-text sharp-centre sharp-middle">{nome}</span></div>"""
                       for i, (nome, linha) in enumerate((("1", "options.size - 1"), ("10", "options.size - 10"), ("64", "options.size - 64"), ("Máx.", "0"))))
     quadro = (f"""<div class="qt-quadro" data-if="{e(muitas)}"><span class="sharp-text qt-titulo">Quantas você quer?</span><div class="qt-caixa"></div>"""
-              f"""<input type="text" class="text-field sharp-text qt-campo" maxlength="3" data-attr-value="((price * 1) / ({um})) | format(0)" """
+              f"""<input type="text" class="text-field sharp-text qt-campo" maxlength="3" data-attr-value="{marcada}" """
               f"""data-event-change="igs_select_option({e(escolher)})"/>{atalhos}"""
               """<span class="sharp-text qt-limite">De 1 a {{options.size}} por compra.</span></div>""")
     return [("text_px * 0.85 + 'px'", f"text_px * ({e(muitas)} ? 0.72 : 0.85) + 'px'"),  # seis algarismos sem encostar no desenho da moeda

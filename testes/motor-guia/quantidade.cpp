@@ -36,7 +36,9 @@ int main(int, char** a) {
 			if (antes == linha) { x->Update(); x->Render(); return; }
 			antes = linha; lista.clear();
 			for (int i = 0; i < opcoes; i++) lista.push_back({"opcao", i == linha});
-			preco = std::to_string(3200 * (opcoes - linha)) + " Pontos Goblin";
+			preco = std::to_string(3200 * (opcoes - linha));
+			for (int i = int(preco.size()) - 3; i > 0; i -= 3) preco.insert(i, ",");  // como o jogo escreve
+			preco += " Pontos Goblin";
 			modelo.DirtyVariable("options"); modelo.DirtyVariable("price"); x->Update(); x->Render();
 		};
 		quadro();
