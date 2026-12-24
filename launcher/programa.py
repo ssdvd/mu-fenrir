@@ -233,6 +233,23 @@ def pilhas(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
 ANEL = "Effect\\Magic_Ground2.jpg"
 
 
+# Avisos escritos direto no código do jogo, fora das tabelas de idioma. A tradução entra por cima, então não pode ser mais comprida.
+FRASES = {
+    "You already reached maximum Level.": "Você já está no nível máximo.",
+    "You already reached maximum master Level.": "Você já está no nível de mestre máximo.",
+    "You need to kill stronger monsters to gain master experience.": "Cace monstros mais fortes para ganhar experiência de mestre.",
+}
+
+
+def frases(dados: bytes) -> list[tuple[int, int, bytes]]:
+    saida = []
+    for ingles, portugues in FRASES.items():
+        antes, depois = (f"{t}\0".encode("utf-16-le") for t in (ingles, portugues))
+        assert dados.count(antes) == 1 and len(depois) <= len(antes), ingles
+        saida.append((dados.index(antes), len(antes), depois.ljust(len(antes), b"\0")))
+    return saida
+
+
 def anel(p: "Programa", dados: bytes, novo: int) -> list[tuple[int, int, bytes]]:
     """Aponta a carga da textura para o nome novo, que fica no endereço dado."""
     antigo, chamada = (ANEL + "\0").encode("utf-16le"), 0x1409AEB8A
@@ -455,6 +472,7 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
     saida += do_texto
     saida += mapa(p, dados)
     saida += pilhas(p, dados)
+    saida += frases(dados)
     saida += somar(p, dados, do_texto[0][0] + (len(NITIDO) + 15 & ~15), p.base + rva + len(blocos))
     blocos += SOMAR_NOMES
     blocos += bytes(len(blocos) % 2)
