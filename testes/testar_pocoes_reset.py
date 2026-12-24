@@ -16,7 +16,7 @@ from pathlib import Path
 BANCO = sys.argv[1]
 IP, REDE = os.environ["IP_BOT"], os.environ.get("REDE_BOT", "").split()
 # COMANDO_BOT troca a imagem por outro jeito de chamar o bot.
-BOT = os.environ.get("COMANDO_BOT", "").split() or ["mu-online-carga"]
+BOT = os.environ.get("COMANDO_BOT", "").split() or [os.environ.get("IMAGEM_BOT", "mu-online-carga")]
 manifesto = Path(__file__).parent.parent / "publico/site/app/estatico/atualizacao/versao.json"
 SERIAL = json.loads(base64.b64decode(json.loads(manifesto.read_text())["dados"]))["serial"]
 sufixo, SENHA = secrets.token_hex(2), secrets.token_hex(8)
