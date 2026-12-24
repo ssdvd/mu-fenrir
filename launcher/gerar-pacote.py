@@ -660,7 +660,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
     for f in sorted(f for padrao in ("Items", "Monsters", "Buffs") for f in (ORIGINAIS / "Data" / padrao).rglob("*.json")):
         nome, antes = f.relative_to(ORIGINAIS).as_posix(), f.read_bytes()
         novo = npcs_novos(antes) if nome == "Data/Monsters/Monsters.json" else antes
-        if grupo := {v: k for k, v in consumiveis.ARQUIVOS.items()}.get(f.stem):
+        if grupo := {f"Data/Items/{v}.json": k for k, v in consumiveis.ARQUIVOS.items()}.get(nome):
             novo = consumiveis.descrever(grupo, novo)
         novo = nomes_em_portugues(novo)
         if novo != antes:
