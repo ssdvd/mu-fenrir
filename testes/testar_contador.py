@@ -126,7 +126,7 @@ chamar = c.CFUNCTYPE(c.c_void_p, c.c_void_p, c.c_uint32)(area + 1024)
 
 def tempo(segundos):
     h, m, s = segundos // 3600, segundos // 60 % 60, segundos % 60
-    return f"{h}:{m:02}:{s:02}" if h else f"{m}:{s:02}"
+    return f"{h}h<br/>{m:02}:{s:02}" if h else f"{m}:{s:02}"
 
 
 DIAS_24 = (2**31 - 1) // 1000  # o máximo que o OpenMU 0.10.1 aceita em um efeito
@@ -138,7 +138,7 @@ for falta in casos:
     fim = b'"></i>'
     if falta:
         t = tempo(-(-falta // 1000))
-        fim += b'<b class="n%s">%s</b>' % (bytes([48 + len(t)]), t.encode())
+        fim += b'<b class="n%s">%s</b>' % (b"h" if "h" in t else bytes([48 + len(t)]), t.encode())
     assert bytes(saida) == b"image(atlas1-55)" + fim, (falta, bytes(saida))
     assert pedidos == [("icone", RET, 56), ("falta", CONTROLE, 56), ("juntar", RET, 0)], pedidos
     assert all(c.c_uint64.from_address(area + 8 * i).value % 16 == 8 for i in range(4)), "pilha desalinhada"

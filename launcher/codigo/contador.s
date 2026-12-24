@@ -3,7 +3,8 @@
 #
 # Entra no lugar de BuildIconDecorator(retorno, efeito), dentro de CBuffStrip::SyncRmlModel. A original devolve
 # image(atlas1-55); esta acrescenta "></i><b class="n4">0:08</b>, e o buff_strip.rml do tema monta o ícone e o tempo com isso.
-# n4 é o número de letras, para o tema escolher o tamanho. Efeito sem tempo ganha só o fecho "></i>.
+# n4 e n5 são o número de letras, para o tema escolher o tamanho. Com hora são duas linhas: <b class="nh">1h<br/>05:30</b>.
+# Efeito sem tempo ganha só o fecho "></i>.
 .intel_syntax noprefix
 .text
 contador:
@@ -59,18 +60,25 @@ campo:
     jne pronto
     inc rdi
     jmp pronto
-hora:
+hora:                                   # com hora: "h", quebra de linha e o resto; o minuto fica com dois dígitos
+    sub rdi, 5
+    mov dword ptr [rdi], 0x72623c68     # h<br
+    mov word ptr [rdi + 4], 0x3e2f      # />
+digito:
     xor edx, edx
     div r11
     add dl, '0'
     dec rdi
     mov [rdi], dl
     test rax, rax
-    jne hora
+    jne digito
+    mov al, 'h'
+    jmp montar
 pronto:
     mov eax, r9d
     sub eax, edi
     add al, '0'
+montar:
     movups xmm0, [rip + inicio]
     mov ecx, [rip + inicio + 16]
     sub rdi, 20
