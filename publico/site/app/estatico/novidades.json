@@ -1,5 +1,19 @@
 [
   {
+    "resumo": "Os itens de consumir agora dizem o que fazem.",
+    "novo": [
+      "Passe o mouse em uma poção, comida, joia, caixa, selo ou pergaminho para ver o que faz, quanto e por quanto tempo. Os pergaminhos e orbes de habilidade contam o que a habilidade faz."
+    ],
+    "melhorou": [
+      "A tela de carregamento, na abertura e na troca de mapa, tem a mesma arte do site e do launcher."
+    ],
+    "corrigido": [
+      "O convite de duelo pela tecla D, aceito na tela do jogo, volta a começar a luta.",
+      "MU Helper: a lista de outros itens agora salva nomes compridos, como Jewel of Harmony. Ela guarda as 15 primeiras letras.",
+      "MU Helper: buffs em si mesmo, como o de vida do Cavaleiro, saem no lugar. Antes o personagem podia andar até o mouse para lançar."
+    ]
+  },
+  {
     "versao": "1.3.0",
     "data": "2026-12-24",
     "resumo": "VIP de 30 dias, uma moeda só na loja, 5 resets e 1.500 pontos para todos, e caixas que sempre dão item excelente.",

@@ -47,6 +47,7 @@ case "${1:-}" in
           com_robo testar_bonus_party "$banco"
           com_robo testar_arenas "$banco"
           com_robo testar_arena_livre "$banco"
+          com_robo testar_combo "$banco"
           com_robo testar_vip "$banco" "$jogo"
           com_robo testar_selos "$banco"
           com_robo testar_spots "$banco"
