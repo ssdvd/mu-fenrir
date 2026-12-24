@@ -1,12 +1,14 @@
-"""Testa o bônus inicial, o VIP (reset, MU Helper, baús, máquina do caos), o Confessor e o Leo das outras cidades.
+"""Testa o bônus inicial, o VIP (Odin, reset, MU Helper, baús, máquina do caos, joias, poção, mercado), o Confessor e o Leo das outras cidades.
 
 Uso: testar_vip.py <container do banco> <container do jogo> [parte...]   (sem nomes, roda tudo)
 
 As contas são criadas direto no banco. Só rodar em cópia de teste. Precisa da imagem do bot (testes/carga).
 """
+import ast
 import base64
 import json
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -21,7 +23,7 @@ IMAGEM = os.environ.get("IMAGEM_BOT", "mu-online-carga")
 SERIAL = json.loads(base64.b64decode(json.loads((Path(__file__).parent.parent / "publico/site/app/estatico/atualizacao/versao.json").read_text())["dados"]))["serial"]
 sufixo, SENHA = secrets.token_hex(2), secrets.token_hex(8)
 NIVEL, RESETS, A_MAIS = "560931ad-0901-4342-b7f4-fd2e2fcc0563", "89a891a7-f9f9-4ab5-af36-12056e53a5f7", "7c0c1e52-54d3-4c0b-9e9e-4d5552505045"
-IS_VIP, CRIACAO = "195474d6-59a2-4033-9c30-8628ecc0097e", "a1b714d3-af71-446a-8c8b-227fab856d58"
+IS_VIP, XP = "195474d6-59a2-4033-9c30-8628ecc0097e", "d48a9d05-533a-4556-9fc3-f71c8bec4b8e"
 
 
 def sql(texto):
@@ -32,7 +34,7 @@ def sql(texto):
 
 
 def robo(modo, nome, *resto, entrada=None):
-    r = subprocess.run(["docker", "run", "--rm", "-i", *REDE, "-e", "SERIAL=" + SERIAL, IMAGEM, IP, "45902", modo, nome, SENHA, nome, *resto],
+    r = subprocess.run(["docker", "run", "--rm", "-i", *REDE, "-e", "SERIAL=" + SERIAL, IMAGEM, IP, "45904", modo, nome, SENHA, nome, *resto],
                        input=entrada, capture_output=True, text=True, encoding="utf-8", timeout=180)
     assert r.returncode == 0, (r.stdout + r.stderr)[-900:]
     return r.stdout
@@ -86,7 +88,7 @@ def zen(nome):
 def vip(nome, dias):
     sql(f"""delete from data."AccountAttributeGrant" where "AccountId" = {conta(nome)};
       insert into data."AccountAttributeGrant" ("Id", "AttributeId", "AccountId", "Value", "ValidUntil") values
-        (gen_random_uuid(), '{IS_VIP}', {conta(nome)}, 1, now() + interval '{dias} days'), (gen_random_uuid(), '{CRIACAO}', {conta(nome)}, 15, now() + interval '{dias} days')""")
+        (gen_random_uuid(), '{IS_VIP}', {conta(nome)}, 1, now() + interval '{dias} days'), (gen_random_uuid(), '{XP}', {conta(nome)}, 0.25, now() + interval '{dias} days')""")
 
 
 def inicial():
@@ -195,27 +197,193 @@ def baus():
     return "baús: o VIP usa 3 a mais; vencido, os que têm algo só devolvem e depois trancam, sem perder nada"
 
 
+def mochila(nome, itens):
+    """Troca tudo o que há na mochila. itens = (grupo, número, nível, casa, durabilidade, com sorte)."""
+    linhas = ", ".join(f"({g}, {n}, {nivel}, {casa}, {dura}, {str(sorte).lower()})" for g, n, nivel, casa, dura, sorte in itens)
+    sql(f"""delete from data."Item" where "ItemStorageId" = (select "InventoryId" from data."Character" where "Name" = '{nome}');
+      create temp table novos as select gen_random_uuid() id, d."Id" def, x.* from (values {linhas}) x(g, n, nivel, casa, dura, sorte) join config."ItemDefinition" d on d."Group" = x.g and d."Number" = x.n;
+      insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
+        select n.id, c."InventoryId", n.def, n.casa, n.dura, n.nivel, false, 0, 0 from novos n, data."Character" c where c."Name" = '{nome}';
+      insert into data."ItemOptionLink" ("Id", "ItemOptionId", "ItemId", "Level", "Index") select gen_random_uuid(), o."Id", n.id, 0, 0 from novos n
+        join config."ItemDefinitionItemOptionDefinition" l on l."ItemDefinitionId" = n.def join config."IncreasableItemOption" o on o."ItemOptionDefinitionId" = l."ItemOptionDefinitionId"
+        join config."ItemOptionType" t on t."Id" = o."OptionTypeId" and t."Name" like 'Luck%' where n.sorte""")
+
+
+ESCADA = {3: (50, 75), 4: (45, 65), 22: (40, 55), 23: (30, 50), 49: (25, 45), 50: (20, 40)}  # combinação: normal e VIP
+
+
 def maquina():
     chances = sql("""select string_agg(i."Number" || '=' || case when i."Number" in (7, 24, 38, 39) then s."MaximumSuccessPercent" else s."SuccessPercent" end, ' ' order by i."Number")
-      from config."ItemCrafting" i join config."SimpleCraftingSettings" s on s."Id" = i."SimpleCraftingSettingsId" where i."Number" in (3, 4, 5, 6, 7, 13, 14, 22, 23, 24, 25, 26, 27, 30, 38, 39, 49, 50)""")
-    assert chances == "3=50 4=50 5=60 6=80 7=80 13=50 14=50 22=45 23=45 24=80 25=60 26=40 27=20 30=50 38=50 39=30 49=40 50=40", chances
+      from config."ItemCrafting" i join config."SimpleCraftingSettings" s on s."Id" = i."SimpleCraftingSettingsId" where i."Number" in (3, 4, 5, 6, 7, 13, 14, 22, 23, 24, 25, 26, 27, 38, 39, 49, 50)""")
+    servidor = {int(a): int(b) for a, b in (x.split("=") for x in chances.split())}
+    # O que a janela mostra ao jogador normal sai do gerar-pacote.py: tem de ser o mesmo do servidor.
+    fonte = (Path(__file__).parent.parent / "launcher/gerar-pacote.py").read_text(encoding="utf-8")
+    janela = {k: v for nome in ("CHANCES", "APRIMORAR") for k, v in ast.literal_eval(re.search(rf"^{nome} = (.+)$", fonte, re.M)[1]).items()}
+    assert servidor == janela and {k: v[0] for k, v in ESCADA.items()} == {k: janela[k] for k in ESCADA}, (servidor, janela)
     nome = "maq" + sufixo
     criar(nome)
-    passos = ["falar:238", "maquina:36:0", "maquina:60:4", "maquina:61:5", "maquina:62:6", "esperar:1", "fechar"]
-    for dias in (-1, 30):
+    vistas = 0
+    for vip_, sorte in ((False, False), (False, True), (True, False), (True, True)):
         por(nome, 3, 179, 102)
-        vip(nome, dias)
-        sql(f"""delete from data."Item" where "ItemStorageId" = (select "InventoryId" from data."Character" where "Name" = '{nome}');
-          insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
-          select gen_random_uuid(), c."InventoryId", d."Id", x.casa, case when x.g = 0 then 20 else 1 end, x.nivel, false, 0, 0
-          from data."Character" c, (values (0, 0, 9, 36), (12, 15, 0, 60), (14, 13, 0, 61), (14, 14, 0, 62)) x(g, n, nivel, casa)
-          join config."ItemDefinition" d on d."Group" = x.g and d."Number" = x.n where c."Name" = '{nome}'""")
-        s = jogar(nome, *passos)
-        assert ("Chance com o VIP: 65%." in s) == (dias > 0) and s.count("Chance com o VIP") == (dias > 0), s
-    return "máquina do caos: chances novas no banco, e o VIP com 65% no +10"
+        vip(nome, 30 if vip_ else -1)
+        # Seis facas de +9 a +14 nas duas primeiras linhas, e embaixo as joias de cada uma: 1 do Caos e de 1 a 6 da Bênção e da Alma.
+        itens, passos, casa = [], ["falar:238"], 28
+        for i, combinacao in enumerate(ESCADA):
+            itens.append((0, 0, 9 + i, 12 + i, 20, sorte))
+            passos.append(f"maquina:{12 + i}:0")
+            for lugar, joia in enumerate([(12, 15)] + [(14, 13)] * (i + 1) + [(14, 14)] * (i + 1), 16):
+                itens.append((*joia, 0, casa, 1, False))
+                passos.append(f"maquina:{casa}:{lugar}")
+                casa += 1
+            passos += [f"combinar:{combinacao}", f"devolver:0:{12 + i}"]
+        assert casa <= 76
+        mochila(nome, itens)
+        desde = sql("select now()")
+        s = jogar(nome, *passos, "fechar")
+        registro = subprocess.run(["docker", "logs", "--since", desde.replace(" ", "T")[:19] + "Z", JOGO], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        reais = [int(x) for x in re.findall(r"Crafting success chance: (\d+)", registro.stdout + registro.stderr)]
+        esperadas = [v[vip_] + 10 * sorte for v in ESCADA.values()]
+        assert reais == esperadas, ("a chance usada pelo servidor", vip_, sorte, reais, esperadas, s)
+        # O último número que a janela recebeu antes de cada combinação, somado ao que ela calcula sozinha.
+        somas = [int(re.findall(r"soma: (\d+)", parte)[-1]) for parte in s.split("> combinar:")[:-1]]
+        na_tela = [janela[c] + 10 * sorte + soma for c, soma in zip(ESCADA, somas)]
+        assert na_tela == reais, ("a janela mostra outra chance", vip_, sorte, na_tela, reais)
+        vistas += len(reais)
+    return f"máquina do caos: {vistas} combinações do +10 ao +15, e a chance usada é a que a janela mostra"
 
 
-partes = [inicial, reset, confessor, helper, baus, maquina]
+def joias():
+    """Muitas tentativas de cada joia. É sorteio: a margem é larga, mas separa as chances novas das de fábrica do OpenMU."""
+    N, RODADAS = 20, 4
+    # Joia, item em que se usa (faca com sorte ou anel), o que conta como sucesso, chance normal e do VIP, já com a sorte.
+    casos = {"alma": (14, (0, 0), True, """i."Level" = 1""", 50, 60), "vida": (16, (0, 0), False, "exists (select from data.\"ItemOptionLink\" l where l.\"ItemId\" = i.\"Id\")", 30, 50),
+             "harmonia": (42, (0, 0), False, "exists (select from data.\"ItemOptionLink\" l where l.\"ItemId\" = i.\"Id\")", 30, 50)}
+    nomes = [n + sufixo for n in ("jnn", "jvv")]
+    for n in nomes:
+        criar(n)
+
+    def rodar(vip_):
+        nome, acertos = nomes[vip_], {}
+        vip(nome, 30 if vip_ else -1)
+        for joia, (numero, (g, n), sorte, sucesso, *_) in casos.items():
+            for _ in range(RODADAS):
+                facas = [12 + 16 * (k // 8) + k % 8 for k in range(N)]
+                soltas = [c for c in range(12, 76) if c not in facas and c - 8 not in facas][:N]
+                mochila(nome, [(g, n, 0, c, 20, sorte) for c in facas] + [(14, numero, 0, c, 1, False) for c in soltas])
+                jogar(nome, *(f"usar:{j}:{f}" for j, f in zip(soltas, facas)))
+                sobra, certos = map(int, sql(f"""select count(*) filter (where d."Group" = 14), count(*) filter (where d."Group" = 0 and {sucesso}) from data."Item" i
+                  join config."ItemDefinition" d on d."Id" = i."DefinitionId" join data."Character" c on c."InventoryId" = i."ItemStorageId" where c."Name" = '{nome}'""").split("|"))
+                assert sobra == 0, (joia, "sobraram joias sem usar", sobra)
+                acertos[joia] = acertos.get(joia, 0) + certos
+        return acertos
+
+    with ThreadPoolExecutor(2) as p:
+        normal, do_vip = p.map(rodar, (False, True))
+    total = N * RODADAS
+    for joia, (*_, a, b) in casos.items():
+        for quem, certos, chance in (("normal", normal[joia], a / 100), ("VIP", do_vip[joia], b / 100)):
+            margem = 3.7 * (chance * (1 - chance) / total) ** .5
+            assert abs(certos / total - chance) <= margem, (joia, quem, certos, total, chance)
+    return "joias: " + ", ".join(f"{j} {100 * normal[j] // total}% e VIP {100 * do_vip[j] // total}%" for j in casos) + f", em {total} tentativas cada"
+
+
+def pocao():
+    normal, dono = "pon" + sufixo, "pov" + sufixo
+    for n in (normal, dono):
+        criar(n)
+    vip(dono, 30)
+
+    def ferido(nome, *passos):
+        """Entra com 10 de vida e 10 poções de cada, e devolve quantas sobraram (vida, mana) e o que apareceu."""
+        por(nome, 0, 140, 125)
+        mochila(nome, [(14, 3, 0, 12, 10, False), (14, 6, 0, 13, 10, False), (14, 70, 0, 14, 10, False)])
+        sql(f"""update data."StatAttribute" s set "Value" = 10 from config."AttributeDefinition" d where d."Id" = s."DefinitionId" and s."CharacterId" = {dele(nome)}
+          and split_part(d."Designation", '||', 1) in ('Current Health', 'Current Mana')""")
+        s = jogar(nome, *passos, "esperar:5")
+        return tuple(map(int, sql(f"""select string_agg(i."Durability"::int::text, '|' order by d."Number") from data."Item" i join config."ItemDefinition" d on d."Id" = i."DefinitionId"
+          join data."Character" c on c."InventoryId" = i."ItemStorageId" where c."Name" = '{nome}'""").split("|"))), s
+
+    sobra, s = ferido(normal, "diz:/pocao 80")
+    assert sobra == (10, 10, 10) and "é só para VIP" in s, (sobra, s)
+    sobra, s = ferido(dono, "diz:/pocao")
+    assert sobra[0] < 10 and sobra[2] == 10 and "menos de 50%" in s, (sobra, s)
+    bebidas = 10 - sobra[0]
+    s = jogar(dono, "diz:/pocao 0")
+    assert "desligada" in s, s
+    sobra, s = ferido(dono)
+    assert sobra == (10, 10, 10), (sobra, s)
+    return f"poção automática: o VIP bebeu {bebidas} de vida sozinho e não tocou nas de elite; o normal não bebe, e /pocao 0 desliga"
+
+
+def odin():
+    nome, equipe = "odi" + sufixo, "ode" + sufixo
+    for n in (nome, equipe):
+        criar(n)
+    sql(f"""update data."Account" set "State" = 2 where "LoginName" = '{equipe}'""")
+
+    def entrar(n, porta):
+        r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, IMAGEM, IP, porta, "entrar", n, SENHA], capture_output=True, text=True, timeout=60)
+        time.sleep(1)
+        return int(r.stdout.strip().splitlines()[-1])
+
+    # 1 é entrar. 9 e 10 são os avisos que o jogo.json traduz: "O Odin é só para VIP" e "Seu VIP venceu".
+    assert (entrar(nome, "45902"), entrar(nome, "45904"), entrar(equipe, "45902")) == (9, 1, 1)
+    vip(nome, -1)
+    assert entrar(nome, "45902") == 10
+    vip(nome, 30)
+    assert entrar(nome, "45902") == 1
+
+    def vence_em(segundos):
+        sql(f"""update data."AccountAttributeGrant" set "ValidUntil" = now() + interval '{segundos} seconds' where "AccountId" = {conta(nome)}""")
+
+    def no_odin(*passos):
+        r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, IMAGEM, IP, "45902", "roteiro", nome, SENHA, nome, *passos], capture_output=True, text=True, encoding="utf-8", timeout=480)
+        return r.stdout + r.stderr
+
+    registro = lambda: (lambda r: r.stdout + r.stderr)(subprocess.run(["docker", "logs", "--since", "10m", JOGO], capture_output=True, text=True, encoding="utf-8", errors="replace"))  # noqa: E731
+    # No offlevel, o VIP vence e o personagem sai na hora.
+    por(nome, 0, 140, 125)
+    vence_em(25)
+    s = no_odin("helper:ligar", "esperar:3", "diz:/offlevel", "esperar:1")
+    assert "Treino offline iniciado" in s, s
+    for _ in range(40):
+        if (fim := f'o VIP de "{nome}" venceu, e o offlevel') in registro():
+            break
+        time.sleep(1)
+    assert fim in registro(), "o offlevel seguiu no Odin sem VIP"
+    # Jogando, avisa e tira em 5 minutos.
+    vence_em(15)
+    s = no_odin("esperar:200", "esperar:140")
+    assert "Você sai em 5 minutos" in s and "em 1 minuto. Entre de novo pelo Thor" in s and f'"{nome}" saiu porque o VIP venceu' in registro(), s
+    assert entrar(nome, "45904") == 1, "não entrou no Thor depois de sair do Odin"
+    return "Odin: só VIP e equipe entram, com o aviso certo; quem perde o VIP lá sai em 5 minutos, e o offlevel na hora"
+
+
+def mercado():
+    nome = "mrc" + sufixo
+    criar(nome)
+    por(nome, 0, 140, 125, nivel=10)
+    sql(f"""do $$ declare c mercado.contas; begin c := mercado.abrir('{nome}');
+      insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
+        select gen_random_uuid(), c.deposito, d."Id", 0, 20, 0, false, 0, 0 from config."ItemDefinition" d, generate_series(1, 22) where d."Group" = 0 and d."Number" = 0; end $$""")
+
+    def anunciar(quantos):
+        """Quantos entraram até o limite recusar, e o motivo."""
+        return sql(f"""create temp table saida (n int, motivo text); do $$ declare c mercado.contas; i uuid; n int := 0; begin c := mercado.abrir('{nome}');
+          for i in select "Id" from data."Item" x where "ItemStorageId" = c.deposito and not exists (select from mercado.anuncios where item = x."Id" and estado = 'aberto') limit {quantos} loop
+            begin perform mercado.anunciar(c, i, 1, 0, 0); n := n + 1; exception when sqlstate 'P0001' then insert into saida values (n, sqlerrm); return; end;
+          end loop; insert into saida values (n, ''); end $$; select n || '|' || motivo from saida""")
+
+    recusa = "O limite é de 10 itens à venda por conta, ou 20 com VIP."
+    assert anunciar(12) == f"10|{recusa}"
+    vip(nome, 30)
+    assert anunciar(12) == f"10|{recusa}"
+    vip(nome, -1)
+    assert anunciar(1) == f"0|{recusa}" and sql(f"select count(*) from mercado.anuncios where vendedor = {conta(nome)} and estado = 'aberto'") == "20"
+    return "mercado: 10 anúncios no normal, 20 no VIP, e os abertos continuam quando ele vence"
+
+
+partes = [odin, inicial, reset, confessor, helper, baus, maquina, joias, pocao, mercado]
 falhas = 0
 with ThreadPoolExecutor(int(os.environ.get("AO_MESMO_TEMPO", 2))) as p:  # o helper usa duas contas, e o limite por IP é de três
     for tarefa in [p.submit(f) for f in partes if not sys.argv[3:] or f.__name__ in sys.argv[3:]]:

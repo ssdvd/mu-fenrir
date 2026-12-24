@@ -140,7 +140,10 @@ declare nome text; motivo text; r bigint; begin
   end if;
   if not exists (select from data."Item" where "Id" = i and "ItemStorageId" = c.deposito) then perform mercado.erro('Este item não está mais guardado no site.'); end if;
   if exists (select from mercado.anuncios where item = i and estado = 'aberto') then perform mercado.erro('Este item já está à venda.'); end if;
-  if (select count(*) from mercado.anuncios where vendedor = c.conta and estado = 'aberto') >= 30 then perform mercado.erro('O limite é de 30 itens à venda por conta.'); end if;
+  -- Quem já tinha mais que o limite, ou deixou de ser VIP, fica com os anúncios que abriu: só não abre outros.
+  if (select count(*) from mercado.anuncios where vendedor = c.conta and estado = 'aberto') >= case when vip.ativo(c.conta) then 20 else 10 end then
+    perform mercado.erro('O limite é de 10 itens à venda por conta, ou 20 com VIP.');
+  end if;
   motivo := mercado.recusa(i);
   if motivo is not null then perform mercado.erro(motivo); end if;
   nome := mercado.apelido(c.conta);

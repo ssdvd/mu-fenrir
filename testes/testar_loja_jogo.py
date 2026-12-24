@@ -36,7 +36,7 @@ def sql(texto):
 
 
 def bot(conta, *acoes):
-    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, BOT, IP, "45902", "loja", conta, SENHA, conta, *acoes],
+    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, BOT, IP, "45904", "loja", conta, SENHA, conta, *acoes],
                        capture_output=True, text=True, encoding="utf-8", timeout=110)
     assert r.returncode == 0, r.stderr[-600:]
     return r.stdout
@@ -173,16 +173,16 @@ s0, s1 = saldos(velhos)[0], saldos(velhos)[-1]
 assert s1[0] == s0[0] + 200 and "compra: 0" not in velhos, velhos
 print("ok pacotes antigos de W Coin rendem Fenrir Coins, e não estão mais à venda")
 
-# VIP: 30 dias, soma ao renovar, e o bônus da máquina do caos vai junto com o mesmo prazo.
+# VIP: 30 dias, soma ao renovar, e a XP a mais vai junto com o mesmo prazo.
 sem = bot(RUI, "/vip", "/post oi", "/world oi", "/pkclear", "/resetstats", "/reset")
 assert "não é VIP" in sem and sem.count("é só para VIP") == 5 and "resta 8 h de 8 h" in sem, sem
 com = bot(RUI, comprar("vip"), usar("vip"), "/vip", "/pkclear", "/reset", f"presente:{pacote('vip', 'Fenrir Coins')[0]}:508:{LIA}")
 assert "Sua conta é VIP até" in com and "resta 16 h de 16 h" in com and "Você não é PK" in com and "Volte no nível 380" in com and "presente: 0" in com, com
 prazos = f"""select string_agg(split_part(d."Designation", '||', 1) || '=' || g."Value" || '@' || round(extract(epoch from g."ValidUntil" - now()) / 86400), ' ' order by 1)
   from data."AccountAttributeGrant" g join config."AttributeDefinition" d on d."Id" = g."AttributeId" join data."Account" a on a."Id" = g."AccountId" where a."LoginName" = '{RUI}'"""
-assert sorted(sql(prazos).split(" ")) == sorted("Crafting bonus percentage=15@30 Is VIP=1@30".split(" ")), sql(prazos)
+assert sorted(sql(prazos).split(" ")) == sorted("Bonus Experience Rate=0.25@30 Is VIP=1@30".split(" ")), sql(prazos)
 bot(RUI, comprar("vip"), usar("vip"), usar("vip"))
-assert sorted(sql(prazos).split(" ")) == sorted("Crafting bonus percentage=15@60 Is VIP=1@60".split(" ")), sql(prazos)
+assert sorted(sql(prazos).split(" ")) == sorted("Bonus Experience Rate=0.25@60 Is VIP=1@60".split(" ")), sql(prazos)
 print("ok VIP: comandos só para ele, 30 dias, renovar soma, usar duas vezes não")
 
 rui = Navegador(RUI)

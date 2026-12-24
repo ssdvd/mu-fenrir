@@ -3,10 +3,10 @@
 set client_min_messages = warning;
 
 -- 1. Horas de MU Helper usadas no dia, por conta (publico/jogo/trava/HorasDoHelper.cs). O VIP em si é do OpenMU: data."AccountAttributeGrant".
-create schema if not exists vip;
-revoke all on schema vip from public;
 create table if not exists vip.helper (
   conta uuid primary key references data."Account" ("Id") on delete cascade, dia date not null, segundos int not null check (segundos >= 0));
+-- Abaixo de que porcentagem de vida ou de mana o VIP bebe poção sozinho (PocaoAutomatica.cs). Sem linha, vale 50; 0 é desligado.
+create table if not exists vip.pocao (conta uuid primary key references data."Account" ("Id") on delete cascade, limite int not null check (limite between 0 and 90));
 
 -- 2. O atributo com os pontos que o personagem tem além da tabela de resets (publico/jogo/trava/Reset.cs). O jogo cria a linha de cada
 --    personagem na primeira entrada dele, junto com o bônus: ninguém recebe duas vezes, e nenhuma conta é mudada por aqui.
@@ -15,13 +15,15 @@ select '7c0c1e52-54d3-4c0b-9e9e-4d5552505045', "Id", 'Pontos a mais no reset', '
   from config."GameConfiguration" limit 1
 on conflict ("Id") do nothing;
 
--- 3. Chances da máquina do caos para o jogador normal: 10 pontos a menos que as de fábrica. O VIP soma 15 (PontosDeCriacao, no Vip.cs).
+-- 3. Chances da máquina do caos para o jogador normal. Do +10 ao +15 é uma escada, 50, 45, 40, 30, 25 e 20: a sorte soma 10 e mais nada muda
+--    (o excelente, o conjunto antigo, o encaixe e a opção de guardião tiravam pontos). As outras têm 10 a menos que as de fábrica. O que o
+--    VIP soma está em MaquinaDoCaos.cs, e o que a janela do jogo mostra, no gerar-pacote.py (CHANCES e APRIMORAR): os três andam juntos.
 --    "teto" é para as asas, em que a chance cresce com o valor dos itens. Só muda o que ainda está de fábrica.
 select not exists (select from preparo.aplicado where lote = 'chances-1') as faltam_chances \gset
 \if :faltam_chances
 create temp table chance (numero int, npc int, teto boolean, de int, para int) on commit drop;
 insert into chance values
-  (3, 238, false, 60, 50), (4, 238, false, 60, 50), (22, 238, false, 55, 45), (23, 238, false, 55, 45), (49, 238, false, 50, 40), (50, 238, false, 50, 40), -- +10 a +15
+  (3, 238, false, 60, 50), (4, 238, false, 60, 45), (22, 238, false, 55, 40), (23, 238, false, 55, 30), (49, 238, false, 50, 25), (50, 238, false, 50, 20), -- +10 a +15
   (5, 238, false, 70, 60), (6, 238, false, 90, 80),                              -- Dinorant e frutas
   (25, 238, false, 70, 60), (26, 238, false, 50, 40), (27, 238, false, 30, 20),  -- Fenrir, etapas 1 a 3
   (7, 238, true, 90, 80), (24, 238, true, 90, 80), (38, 238, true, 60, 50), (39, 238, true, 40, 30), -- asas nível 2, capa e asas nível 3
@@ -34,6 +36,10 @@ do $$ declare n int; begin
   get diagnostics n = row_count;
   if n = 0 then raise exception 'vip: o jogo ainda não criou as combinações'; end if;
 end $$;
+update config."SimpleCraftingSettings" s set "SuccessPercentageAdditionForLuck" = 10, "SuccessPercentageAdditionForExcellentItem" = 0,
+    "SuccessPercentageAdditionForAncientItem" = 0, "SuccessPercentageAdditionForSocketItem" = 0, "SuccessPercentageAdditionForGuardianItem" = 0
+  from config."ItemCrafting" i join config."MonsterDefinition" m on m."Id" = i."MonsterDefinitionId" and m."Number" = 238
+  where s."Id" = i."SimpleCraftingSettingsId" and i."Number" in (3, 4, 22, 23, 49, 50);
 insert into preparo.aplicado (lote) values ('chances-1');
 \endif
 
@@ -59,4 +65,15 @@ from (values
 join config."GameMapDefinition" m on m."Number" = p.mapa and m."Discriminator" = 0
 join config."MonsterDefinition" n on n."Number" = p.npc;
 insert into preparo.aplicado (lote) values ('npcs-de-reset-e-pk');
+\endif
+
+-- 5. O Odin é só para VIP. O OpenMU confere no login, depois da senha, e deixa a equipe entrar (SoParaVip.cs cuida de quem perde o VIP lá).
+select not exists (select from preparo.aplicado where lote = 'odin-vip') as falta_odin \gset
+\if :falta_odin
+do $$ begin
+  if not exists (select from config."GameServerDefinition" where "ServerID" = 0 and "Description" = 'Odin') then raise exception 'vip: falta o Odin'; end if;
+end $$;
+insert into config."AttributeRequirement" ("Id", "AttributeId", "GameServerDefinitionId", "MinimumValue")
+select 'f3e41701-0005-4000-8000-000000000000', '195474d6-59a2-4033-9c30-8628ecc0097e', "Id", 1 from config."GameServerDefinition" where "ServerID" = 0;
+insert into preparo.aplicado (lote) values ('odin-vip');
 \endif
