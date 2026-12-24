@@ -50,7 +50,7 @@ def sql(texto):
 
 
 class Jogador:
-    def __init__(self, conta, porta="45902"):
+    def __init__(self, conta, porta="45904"):
         self.conta, self.avisos = conta, []
         self.p = subprocess.Popen([*ROBO, IP, porta, "bau", conta, SENHA, conta], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
         self.entrou = self.ler()
@@ -119,7 +119,7 @@ class Jogador:
 def esperar_saida(conta):
     """O jogo só solta a conta depois de gravar. Entrar de novo é a prova de que gravou."""
     for _ in range(30):
-        r = subprocess.run([*ROBO, IP, "45902", "entrar", conta, SENHA], capture_output=True, text=True, timeout=60).stdout.strip()
+        r = subprocess.run([*ROBO, IP, "45904", "entrar", conta, SENHA], capture_output=True, text=True, timeout=60).stdout.strip()
         if r == "1":
             time.sleep(1)
             return
@@ -307,9 +307,13 @@ def queda():
     # A mesma conta não entra duas vezes, nem pelo outro servidor.
     j = Jogador(c)
     j.abrir(3)
-    segundo = Jogador(c, "45904")
+    # Com VIP, para a recusa no Odin ser por já estar no jogo.
+    sql(f"""insert into data."AccountAttributeGrant" ("Id", "AttributeId", "AccountId", "Value", "ValidUntil") select gen_random_uuid(), '195474d6-59a2-4033-9c30-8628ecc0097e', "Id", 1, now() + interval '1 day'
+      from data."Account" where "LoginName" = '{c}'""")
+    segundo = Jogador(c, "45902")
     assert segundo.entrou is False, "a mesma conta entrou duas vezes"
     segundo.p.stdin.close()
+    sql(f"""delete from data."AccountAttributeGrant" where "AccountId" = (select "Id" from data."Account" where "LoginName" = '{c}')""")
     j.mandar("mover 0 75 2 0") if (0, 75) in onde(c) else None
     j.ver()
     j.sair()

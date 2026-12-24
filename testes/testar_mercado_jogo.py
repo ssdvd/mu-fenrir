@@ -33,7 +33,7 @@ def sql(texto):
 
 def bot(modo, conta, *resto):
     """'entrar' devolve a resposta do login (1 entrou, 3 conta em uso). 'comandos' joga por um segundo a cada comando e devolve os avisos."""
-    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, BOT, IP, "45902", modo, conta, SENHA, *resto],
+    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, BOT, IP, "45904", modo, conta, SENHA, *resto],
                        capture_output=True, text=True, encoding="utf-8", timeout=90)
     assert r.returncode == 0, r.stderr[-600:]
     return r.stdout.strip()

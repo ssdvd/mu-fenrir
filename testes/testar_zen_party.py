@@ -31,7 +31,7 @@ def sql(texto):
 
 
 def bot(modo, *resto):
-    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, *BOT, IP, "45902", modo, *resto],
+    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, *BOT, IP, "45904", modo, *resto],
                        capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert r.returncode == 0, (r.stdout + r.stderr)[-900:]
     return r.stdout

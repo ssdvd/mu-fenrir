@@ -29,7 +29,7 @@ def sql(texto):
 
 
 def bot(*args):
-    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, *BOT, IP, "45902", *args], capture_output=True, text=True, encoding="utf-8", timeout=120)
+    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, *BOT, IP, "45904", *args], capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert r.returncode == 0, (r.stdout + r.stderr)[-900:]
     return r.stdout
 

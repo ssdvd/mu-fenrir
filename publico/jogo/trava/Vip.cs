@@ -1,6 +1,8 @@
 // VIP da conta: 30 dias por item da loja. Quem guarda é o próprio OpenMU, em AccountAttributeGrant (atributo "Is VIP" com validade), na
-// mesma gravação em que o item da loja some. O bônus da máquina do caos é outra concessão igual, que o OpenMU soma sozinho na chance.
-// O que muda para o VIP: reset (Reset.cs), horas de MU Helper (HorasDoHelper.cs), baús (Baus.cs e baus.sql) e os comandos daqui.
+// mesma gravação em que o item da loja some. A XP a mais é outra concessão igual, que o OpenMU soma sozinho.
+// O que muda para o VIP: reset (Reset.cs), horas de MU Helper (HorasDoHelper.cs), baús (Baus.cs e baus.sql), máquina do caos
+// (MaquinaDoCaos.cs), joias (Joias.cs), drop (ItemAMais, no Loja.cs), poção automática (PocaoAutomatica.cs), o Odin (SoParaVip.cs), os
+// anúncios no mercado (mercado.sql) e os comandos daqui.
 namespace Fenrir.Trava;
 
 using System.ComponentModel.DataAnnotations;
@@ -8,26 +10,21 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.AttributeSystem;
-using MUnique.OpenMU.DataModel.Configuration.ItemCrafting;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
 using MUnique.OpenMU.GameLogic.Resets;
-using MUnique.OpenMU.GameLogic.Views.NPC;
-using MUnique.OpenMU.GameServer;
-using MUnique.OpenMU.GameServer.RemoteView;
-using MUnique.OpenMU.GameServer.RemoteView.NPC;
-using MUnique.OpenMU.Network.PlugIns;
 using MUnique.OpenMU.PlugIns;
 using CharacterStatus = MUnique.OpenMU.DataModel.Entities.CharacterStatus;
 
 internal static class Vip
 {
-    /// <summary>Pontos a mais na chance da máquina do caos. A chance do jogador normal fica no banco (preparo.sql).</summary>
-    public const int PontosDeCriacao = 15;
+    /// <summary>Soma à taxa do personagem, junto com os selos: 0,25 leva os 400x do servidor a 500x.</summary>
+    public const float XpAMais = 0.25f;
 
     public const string Convite = "O VIP de 30 dias está na loja do jogo (tecla X).";
 
@@ -55,9 +52,9 @@ internal static class Vip
         var agora = DateTime.UtcNow;
         var fim = (Ate(player) is { } ate && ate > agora ? ate : agora) + prazo;
         Conceder(player, Stats.IsVip, 1, fim);
-        Conceder(player, Stats.CraftingBonusPercentage, PontosDeCriacao, fim);
+        Conceder(player, Stats.BonusExperienceRate, XpAMais, fim);
 
-        // O OpenMU só aplica as concessões ao entrar no jogo. Sem isto, a chance maior valeria a partir da próxima entrada.
+        // O OpenMU só aplica as concessões ao entrar no jogo. Sem isto, a XP maior valeria a partir da próxima entrada.
         var ganhos = typeof(Player).GetField("_accountAttributeGrantPowerUps", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(player);
         if (player.Attributes is { } atributos)
         {
@@ -139,11 +136,18 @@ public interface IComandoNoLugar
 /// ficou de fora. Aqui, com o servidor no ar, o dele sai e o nosso entra de novo. Confere sempre, então vale também depois de mexer no painel.
 /// </summary>
 [PlugIn]
-[Display(Name = "Comandos do Fenrir", Description = "Troca os comandos do OpenMU pelos nossos de mesmo nome.")]
+[Display(Name = "Comandos do Fenrir", Description = "Troca os comandos e as joias do OpenMU pelos nossos.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-564950000005")]
 public class ComandosDoFenrir : IPeriodicTaskPlugIn
 {
     private static readonly Lock Vez = new();
+
+    // As joias (Joias.cs) têm o mesmo problema, e a interface delas é interna do OpenMU: aqui se olha pelo tipo.
+    private static readonly (Type Nossa, Type Original)[] Trocadas =
+    [
+        (typeof(JoiaDaAlma), typeof(SoulJewelConsumeHandlerPlugIn)), (typeof(JoiaDaVida), typeof(LifeJewelConsumeHandlerPlugIn)),
+        (typeof(JoiaDaHarmonia), typeof(HarmonyJewelConsumeHandlerPlugIn)),
+    ];
 
     public ValueTask ExecuteTaskAsync(GameContext gameContext)
     {
@@ -158,6 +162,16 @@ public class ComandosDoFenrir : IPeriodicTaskPlugIn
                     plugins.DeactivatePlugIn(nosso.Original);
                     plugins.DeactivatePlugIn(nosso.GetType());
                     plugins.ActivatePlugIn(nosso.GetType());
+                }
+            }
+
+            foreach (var (nossa, original) in Trocadas)
+            {
+                if (plugins.IsPlugInActive(nossa) && plugins.IsPlugInActive(original))
+                {
+                    plugins.DeactivatePlugIn(original);
+                    plugins.DeactivatePlugIn(nossa);
+                    plugins.ActivatePlugIn(nossa);
                 }
             }
         }
@@ -188,35 +202,5 @@ public class ComandoVip : IChatCommandPlugIn
         await player.ShowBlueMessageAsync(!Vip.Ativo(player) ? $"Sua conta não é VIP. {Vip.Convite}"
             : Vip.Ate(player) is { } ate ? $"Sua conta é VIP até {Vip.Data(ate)}." : "Sua conta é VIP, sem prazo.").ConfigureAwait(false);
         await player.ShowBlueMessageAsync(await HorasDoHelper.RestaAsync(player).ConfigureAwait(false)).ConfigureAwait(false);
-    }
-}
-
-/// <summary>
-/// A janela da máquina do caos calcula a chance no cliente, sem o VIP. Aqui a chance que vale, a do servidor, vai também no chat, quando muda.
-/// </summary>
-[PlugIn]
-[Display(Name = "Chance da máquina do caos", Description = "Diz no chat a chance real da combinação, com o bônus do VIP.")]
-[Guid("7C0C1E52-54D3-4C0B-9E9E-564950000007")]
-[MinimumClient(106, 3, ClientLanguage.English)]
-public class ChanceDaMaquina(RemotePlayer player) : IShowItemCraftingPreviewPlugIn
-{
-    private readonly ShowItemCraftingPreviewExtendedPlugIn _original = new(player);
-
-    private (int Combinacao, byte Chance) _ultima;
-
-    public async ValueTask ShowCraftingPreviewAsync(ItemCrafting? crafting, byte successRate, int price)
-    {
-        await this._original.ShowCraftingPreviewAsync(crafting, successRate, price).ConfigureAwait(false);
-        var agora = (crafting?.Number ?? 0, successRate);
-        if (agora == this._ultima)
-        {
-            return;
-        }
-
-        this._ultima = agora;
-        if (crafting is not null && successRate is > 0 and < 100 && Vip.Ativo(player))
-        {
-            await player.ShowBlueMessageAsync($"Chance com o VIP: {successRate}%.").ConfigureAwait(false);
-        }
     }
 }

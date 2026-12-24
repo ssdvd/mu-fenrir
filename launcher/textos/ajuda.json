@@ -32,13 +32,11 @@
  {"nome": "Comandos", "item": "14-101", "blocos": [
   ["titulo", "Comandos", "Escreva no chat (Enter) ou escolha na lista da tecla J."],
   ["h", "Personagem"],
-  ["tabela", ["", ""], [["*/add str 100*", "Coloca 100 pontos em Força. Os outros são agi, vit, ene e cmd."], ["*/vip*", "Mostra até quando vai o seu VIP e quanto resta de MU Helper hoje."], ["*/resetinfo*", "Mostra o custo e os pontos do próximo reset."], ["*/offlevel*", "Segue caçando com o jogo fechado, dentro das suas horas de MU Helper. Ligue ele antes."], ["*/bau 2*", "Troca de baú. O número vai de 1 a 10."], ["*/saldo*", "Soma as joias e as caixas do inventário e de todos os baús."]], 2],
+  ["tabela", ["", ""], [["*/add str 100*", "Coloca 100 pontos em Força. Os outros são agi, vit, ene e cmd."], ["*/vip*", "Mostra até quando vai o seu VIP e quanto resta de MU Helper hoje."], ["*/resetinfo*", "Mostra o custo e os pontos do próximo reset."], ["*/offlevel*", "Segue caçando com o jogo fechado, dentro das suas horas de MU Helper. Ligue ele antes."], ["*/bau 2*", "Troca de baú. O número vai de 1 a 10."], ["*/saldo*", "Soma as joias e as caixas do inventário e de todos os baús."], ["*/language pt*", "Muda o idioma das mensagens até você sair."]], 2],
   ["h", "Viagem"],
   ["tabela", ["", ""], [["*/move Lorencia*", "Leva você ao mapa, com o mesmo nível e custo da tecla M."]], 2],
   ["h", "Só para VIP"],
-  ["tabela", ["", ""], [["*/reset*", "Faz o reset onde você estiver, sem perguntar."], ["*/resetstats*", "Devolve os pontos para distribuir de novo. Custa 1 milhão de Zen."], ["*/pkclear*", "Limpa o PK, de graça."], ["*/post Olá!*", "Fala com todos os jogadores do servidor."], ["*/world Olá!*", "Fala com quem está no Odin e no Thor."]], 2],
-  ["h", "Conversa"],
-  ["tabela", ["", ""], [["*/language pt*", "Muda o idioma das mensagens até você sair."]], 2],
+  ["tabela", ["", ""], [["*/pocao 50*", "Bebe poção sozinho com menos de 50% de vida ou mana. 0 desliga."], ["*/reset*", "Faz o reset onde você estiver, sem perguntar."], ["*/resetstats*", "Devolve os pontos para distribuir de novo. Custa 1 milhão de Zen."], ["*/pkclear*", "Limpa o PK, de graça."], ["*/post Olá!*", "Fala com todos os jogadores do servidor."], ["*/world Olá!*", "Fala com quem está no Odin e no Thor."]], 2],
   ["h", "Guilda"],
   ["tabela", ["", ""], [["*/war Nome*", "Declara guerra a outra guilda."], ["*/battlesoccer Nome*", "Chama outra guilda para uma partida de futebol."]], 2]]}
 ]},
@@ -247,7 +245,7 @@
    ["itens", ["14-13"]],
    ["aviso", "14-19", "O jogo avisa quando começa. Horários na *tecla H*."]]},
   {"nome": "Crywolf", "blocos": [
-   ["titulo", "Crywolf", "Quarta e sábado, só no Odin."],
+   ["titulo", "Crywolf", "Quarta e sábado, só no Odin, o servidor dos VIPs."],
    ["passos", ["Vá para Crywolf quando os avisos começarem. A batalha vem depois deles.", "As elfas fazem o contrato nos *altares* para proteger a estátua do lobo.", "Os outros defendem a fortaleza do exército de *Balgass*.", "A cidade vence se a estátua resistir até o fim."]],
    ["aviso", "14-19", "O horário de hoje está na *tecla H*."]]},
   {"nome": "Hora Feliz", "blocos": [
@@ -273,7 +271,7 @@
   {"nome": "PvP e Gens", "blocos": [
    ["titulo", "PvP, PK e Gens", "Lutar contra outros jogadores."],
    ["h", "PvP e PK"],
-   ["p", "Odin e Thor permitem PvP. Segure *Ctrl* e clique para atacar outro jogador. Quem mata sem ser atacado vira *PK* e não entra na Devil Square, no Blood Castle e no Chaos Castle."],
+   ["p", "O Thor é de todos, e o *Odin é só para VIP*. Os dois permitem PvP. Segure *Ctrl* e clique para atacar outro jogador. Quem mata sem ser atacado vira *PK* e não entra na Devil Square, no Blood Castle e no Chaos Castle."],
    ["p", "O PK passa com o tempo. O *Confessor*, nas quatro cidades, limpa na hora por 10 milhões de Zen por morte. O VIP limpa de graça com */pkclear*. Defender-se, guerra de guildas e matar um PK não contam."],
    ["h", "Gens"],
    ["p", "No nível 50, escolha um lado: *Duprian*, em Lorencia, ou *Vanert*, em Noria. Em Vulcanus, os dois lados se enfrentam sem virar PK, e cada vitória rende contribuição. A tecla *B* mostra a sua posição."]]},
@@ -297,8 +295,8 @@
  {"nome": "Tipos de itens", "item": "0-19", "blocos": [
   ["titulo", "Tipos de itens", "A cor do nome mostra o tipo. Um item pode juntar mais de um."],
   ["tabela", ["", "Tipo", "O que tem", "Como conseguir"], [
-   ["<i 0-1>", "Comum", "Sem adicional. É o que mais cai: 30% das mortes deixam um item.", "Qualquer monstro"],
-   ["<i 0-3>", "<az>Com sorte</az>", "Soma 25% de chance na Joia da Alma e nas combinações de +10 a +15.", "Qualquer monstro"],
+   ["<i 0-1>", "Comum", "Sem adicional. É o que mais cai: 30% das mortes deixam um item, ou 40% com VIP.", "Qualquer monstro"],
+   ["<i 0-3>", "<az>Com sorte</az>", "Soma 10 pontos de chance na Joia da Alma e nas combinações de +10 a +15.", "Qualquer monstro"],
    ["<i 0-5>", "<az>Com habilidade</az>", "A arma ou o escudo dá uma habilidade a quem usa.", "Qualquer monstro"],
    ["<i 14-16>", "<az>Com adicional</az>", "Mais dano, defesa ou recuperação, de +4 a +16.", "Já cai assim, ou com a Joia da Vida"],
    ["<i 8-1>", "<ve>Excelente</ve>", "Até 2 opções especiais. Anéis e pendentes vão até 3.", "Caixas de Kundun. Raro em monstros"],
@@ -311,11 +309,11 @@
   ["titulo", "Joias", "Para que serve cada uma e onde ela aparece."],
   ["tabela", ["", "Joia", "Para que serve", "Onde conseguir"], [
    ["<i 14-13>", "Joia da Bênção", "Sobe o item um nível, até *+6*. Nunca falha.", "Monstros do nível 25 para cima"],
-   ["<i 14-14>", "Joia da Alma", "Sobe um nível, até *+9*. Chance de 50%, ou 75% com sorte. Se falhar, desce um nível; do +7 em diante, volta a +0.", "Monstros do nível 30 para cima"],
+   ["<i 14-14>", "Joia da Alma", "Sobe um nível, até *+9*. Chance de *40%*, VIP *50%*, e mais 10 com sorte. Se falhar, desce um; do +7 em diante, volta a +0.", "Monstros do nível 30 para cima"],
    ["<i 12-15>", "Joia do Caos", "Entra em quase todas as combinações.", "Monstros do nível 12 para cima"],
-   ["<i 14-16>", "Joia da Vida", "Põe ou aumenta o adicional. Chance de 50%. Se falhar, *o adicional some*.", "Monstros do nível 72 para cima"],
+   ["<i 14-16>", "Joia da Vida", "Põe ou aumenta o adicional. Chance de *30%*, VIP *50%*. Se falhar, *ele some*.", "Monstros do nível 72 para cima"],
    ["<i 14-22>", "Joia da Criação", "Faz frutas, Cavalo Negro e Corvo Negro.", "Monstros do nível 72 para cima"],
-   ["<i 14-42>", "Joia da Harmonia", "Põe a opção amarela. Chance de 60%.", "Refino da Pedra Preciosa com a Elphis"],
+   ["<i 14-42>", "Joia da Harmonia", "Põe a opção amarela. Chance de *30%*, VIP *50%*.", "Refino da Pedra Preciosa com a Elphis"],
    ["<i 14-41>", "Pedra Preciosa", "Vira Joia da Harmonia no refino, com 80% de chance.", "Kanturu Ruins e Kanturu Relics"],
    ["<i 14-31>", "Joia do Guardião", "Põe a opção roxa, junto com a Joia da Harmonia.", "Land of Trials, monstros do nível 75 para cima"]], 1.8],
   ["h", "Quantas mortes até uma joia, em média"],
@@ -325,8 +323,8 @@
   {"nome": "Itens +10 a +15", "blocos": [
    ["titulo", "Itens +10 a +15", "Com o Goblin do Caos, em Noria (180, 103)."],
    ["passos", ["Leve o item até *+9* com Joias da Bênção e da Alma.", "Fale com o Goblin do Caos e ponha o item e as joias da tabela na máquina.", "Confira a chance na tela e combine. Cada vez sobe um nível."]],
-   ["tabela", ["Até", ">Caos", ">Bênção", ">Alma", "Zen", ">Chance", ">Sorte", ">Exc."], [["+10", "1", "1", "1", "2 milhões", "50%", "*75%*", "40%"], ["+11", "1", "2", "2", "4 milhões", "50%", "*75%*", "40%"], ["+12", "1", "3", "3", "6 milhões", "45%", "*70%*", "35%"], ["+13", "1", "4", "4", "8 milhões", "45%", "*70%*", "35%"], ["+14", "1", "5", "5", "10 milhões", "40%", "*65%*", "30%"], ["+15", "1", "6", "6", "12 milhões", "40%", "*65%*", "30%"]]],
-   ["p", "*Sorte* e *Exc.* são a chance se o item tiver sorte ou for excelente. Com VIP, some *15* a qualquer chance da máquina. Caos, Bênção e Alma são as joias."],
+   ["tabela", ["Até", ">Caos", ">Bênção", ">Alma", "Zen", ">Normal", ">VIP"], [["+10", "1", "1", "1", "2 milhões", "50%", "*75%*"], ["+11", "1", "2", "2", "4 milhões", "45%", "*65%*"], ["+12", "1", "3", "3", "6 milhões", "40%", "*55%*"], ["+13", "1", "4", "4", "8 milhões", "30%", "*50%*"], ["+14", "1", "5", "5", "10 milhões", "25%", "*45%*"], ["+15", "1", "6", "6", "12 milhões", "20%", "*40%*"]]],
+   ["p", "Item *com sorte* tem mais 10 pontos. No resto, vale igual para todo tipo de item. Para o VIP, a tela mostra a soma, como *50% + 25%*. Caos, Bênção e Alma são as joias."],
    ["aviso", "14-17", "Se falhar, você *perde o item* e as joias."]]},
   {"nome": "Armas do Caos", "blocos": [
    ["titulo", "Armas do Caos", "O primeiro passo para as asas. Com o Goblin do Caos."],
@@ -388,7 +386,7 @@
    ["aviso", "14-17", "O espírito cai em 1 de cada 1.000 mortes. Se falhar, você perde tudo."]]},
   {"nome": "Harmonia", "blocos": [
    ["titulo", "Harmonia", "A opção amarela, em armas e armaduras."],
-   ["passos", ["Consiga a *Pedra Preciosa* em Kanturu Ruins ou Kanturu Relics.", "Leve a pedra à *Elphis*, na Torre de Kanturu, que abre por 23 horas depois de cada vitória no evento. O refino tem 80% de chance e é de graça.", "Use a *Joia da Harmonia* no item. São 60% de chance, e o item não se perde.", "Para aumentar a opção, use as *pedras de refino*. O Osbourne, em Aida (78, 13), faz com itens que você não quer mais."]],
+   ["passos", ["Consiga a *Pedra Preciosa* em Kanturu Ruins ou Kanturu Relics.", "Leve a pedra à *Elphis*, na Torre de Kanturu, que abre por 23 horas depois de cada vitória no evento. O refino tem 80% de chance e é de graça.", "Use a *Joia da Harmonia* no item. São 30% de chance, ou 50% com VIP, e o item não se perde.", "Para aumentar a opção, use as *pedras de refino*. O Osbourne, em Aida (78, 13), faz com itens que você não quer mais."]],
    ["itens", ["14-41", "14-42", "14-43", "14-44"], "Pedra Preciosa, Joia da Harmonia e as pedras de refino Inferior e Superior"],
    ["p", "Não gostou da opção? O Jerridon, em Aida (86, 14), tira, e você tenta de novo."],
    ["aviso", "14-42", "A pedra de refino Superior vem de itens excelentes."]]},
@@ -452,7 +450,7 @@
  {"nome": "Onde conseguir", "item": "14-18", "blocos": [
   ["titulo", "Onde conseguir", "O caminho mais curto para cada coisa."],
   ["tabela", ["", "O que", "Onde", "Chance por morte"], [
-   ["<i 0-5>", "Itens comuns", "Qualquer monstro. Quanto maior o nível dele, melhor o item", "30%"],
+   ["<i 0-5>", "Itens comuns", "Qualquer monstro. Quanto maior o nível dele, melhor o item", "30%, VIP 40%"],
    ["<i 8-1>", "<ve>Excelentes</ve>", "Caixas de Kundun, na Invasão Dourada ou na loja (X)", "Sempre"],
    ["<i 14-13>", "Joias", "Monstros do nível 72 para cima, como os da Arena", "1 em 200"],
    ["<i 13-14>", "Pena de Loch", "Icarus, monstros do nível 82 para cima", "1 em 1.000"],
@@ -477,12 +475,20 @@
    ["h", "As moedas"],
    ["tabela", ["Moeda", "Como conseguir"], [["Fenrir Coins", "Doação por Pix, na página Doar do site: entram sozinhas depois do pagamento. Ou vendendo no mercado, em eventos da equipe e de presente de outro jogador"], ["Pontos Goblin", "Jogando: 100 a cada hora online. Ou trocando Fenrir Coins: cada uma vale 5"]]],
    ["aviso", "14-53", "O que você compra vai para o Baú da loja. Clique no item e em Usar."]]},
-  {"nome": "VIP", "blocos": [
-   ["titulo", "VIP", "30 dias por 500 Fenrir Coins, na loja (tecla X). Vale para a conta toda."],
-   ["tabela", ["", "Normal", "VIP"], [["Reset", "Nível 400, com o Leo", "Nível 380, com o Leo ou */reset*"], ["Pontos por reset", "Os da tabela", "10% a mais, para sempre"], ["MU Helper e /offlevel, juntos", "8 horas por dia", "*16 horas por dia*"], ["Baús", "2, mais os que comprar", "3 a mais"], ["Máquina do caos", "A chance da tabela", "15 pontos a mais"], ["Limpar o PK", "Confessor, com Zen", "*/pkclear*, de graça"], ["Redistribuir pontos", "Frutas da loja", "*/resetstats*"], ["Falar com o servidor todo", "Não", "*/post* e */world*"]]],
-   ["p", "As horas de MU Helper são da conta e voltam à meia-noite, no horário de Brasília. O */vip* mostra quanto resta."],
-   ["p", "Comprar de novo antes de vencer soma mais 30 dias. Quando o VIP vence, os baús dele que têm alguma coisa continuam abrindo, *só para retirar*."],
-   ["aviso", "14-53", "A janela da máquina do caos mostra a chance normal. A do VIP aparece no chat."]]},
+  {"nome": "VIP: jogo", "blocos": [
+   ["titulo", "VIP e conta normal: no jogo", "30 dias por 500 Fenrir Coins, na loja (tecla X). Vale para a conta toda."],
+   ["tabela", ["", "Normal", "VIP"], [["Servidores", "Thor", "Thor e *Odin*"], ["Experiência", "400x", "*500x*"], ["Drop de itens", "30% das mortes", "*40% das mortes*"], ["Reset", "Nível 400, com o Leo", "Nível 380, com o Leo ou */reset*"], ["Pontos por reset", "Os da tabela", "*10% a mais*, para sempre"], ["MU Helper e /offlevel, juntos", "8 horas por dia", "*16 horas por dia*"], ["Poção automática", "Só de vida, com o MU Helper", "Vida e mana, sempre: */pocao*"], ["Baús", "2, mais os que comprar", "*3 a mais*"], ["Itens à venda no mercado", "10", "*20*"], ["Limpar o PK", "Confessor, com Zen", "*/pkclear*, de graça"], ["Redistribuir pontos", "Frutas da loja", "*/resetstats*, por 1 milhão de Zen"], ["Falar com o servidor todo", "Não", "*/post* e */world*"]]],
+   ["aviso", "14-53", "Os selos da loja somam com a experiência e com o drop do VIP."]]},
+  {"nome": "VIP: chances", "blocos": [
+   ["titulo", "VIP e conta normal: chances", "As mesmas para todo tipo de item."],
+   ["tabela", ["Máquina do caos", ">Normal", ">com sorte", ">VIP", ">com sorte"], [["+10", "50%", "60%", "*75%*", "*85%*"], ["+11", "45%", "55%", "*65%*", "*75%*"], ["+12", "40%", "50%", "*55%*", "*65%*"], ["+13", "30%", "40%", "*50%*", "*60%*"], ["+14", "25%", "35%", "*45%*", "*55%*"], ["+15", "20%", "30%", "*40%*", "*50%*"]]],
+   ["tabela", ["Joia", ">Normal", ">com sorte", ">VIP", ">com sorte"], [["Bênção", "100%", "100%", "100%", "100%"], ["Alma", "40%", "50%", "*50%*", "*60%*"], ["Vida", "30%", "30%", "*50%*", "*50%*"], ["Harmonia", "30%", "30%", "*50%*", "*50%*"]]],
+   ["p", "Nas outras combinações da máquina, como asas, Fenrir, frutas e pets, o VIP soma *15 pontos* à chance da tabela."]]},
+  {"nome": "VIP: prazo", "blocos": [
+   ["titulo", "Prazo e horas", "O */vip* mostra até quando vai e quanto resta de MU Helper hoje."],
+   ["p", "As horas de MU Helper são da conta e voltam à meia-noite, no horário de Brasília. Comprar o VIP de novo antes de vencer soma mais 30 dias."],
+   ["h", "Quando o VIP vence"],
+   ["passos", ["Os pontos ganhos nos resets *continuam* com você.", "Os baús do VIP que têm alguma coisa seguem abrindo, *só para retirar*.", "Quem está no Odin recebe um aviso e sai em 5 minutos. Entre pelo Thor: o personagem é o mesmo. O /offlevel no Odin acaba na hora.", "Os itens que já estão à venda no mercado continuam. Só não dá para anunciar outros enquanto houver 10 ou mais."]]]},
   {"nome": "Baús", "blocos": [
    ["titulo", "Baús", "Toda conta tem 2 e pode chegar a 10. O VIP usa 3 a mais. Fale com o Baz."],
    ["passos", ["Troque de baú pelas *abas* na janela, sem fechar, ou com o comando */bau 2*.", "O *botão da joia* mostra o saldo: soma as joias e as caixas do inventário e de todos os baús. O comando */saldo* faz o mesmo.", "Cada baú guarda o seu próprio Zen. A senha é uma só e vale para todos."]],

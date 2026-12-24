@@ -19,7 +19,6 @@ AQUI = Path(__file__).parent
 RAIZ = AQUI.parents[1]
 PROGRAMA = Path(sys.argv[1])
 ORIGINAIS = RAIZ / "cliente/jogo/Data/Interface"
-ESTATICO = RAIZ / "publico/site/app/estatico"
 E = 4
 
 spec = importlib.util.spec_from_file_location("gerar_telas", AQUI / "gerar-telas.py")
@@ -48,25 +47,11 @@ def ampliar(imagens: dict[str, Image.Image]) -> dict[str, Image.Image]:
 
 def abertura(grande: Image.Image) -> None:
     telas.titulo_e_carga(grande, sem_barra(grande))
-    # Site: mesma cena, com o nome e o emblema trocados pelo céu, porque a página escreve por cima.
-    l, a = grande.size
-    cena = grande.crop((0, round(a * .1165), l, round(a * .832)))
-    # Céu refeito com as duas margens limpas, à esquerda e à direita do nome.
-    alt, meio = cena.height, round(l * .49)
-    margens = [cena.crop((round(l * x), 0, round(l * (x + .03)), alt)).resize((meio, alt)).filter(ImageFilter.GaussianBlur(50)) for x in (.005, .492)]
-    ceu = cena.copy()
-    ceu.paste(Image.composite(margens[1], margens[0], Image.linear_gradient("L").rotate(90).resize((meio, alt))), (0, 0))
-    m = Image.new("L", cena.size)
-    ImageDraw.Draw(m).rounded_rectangle((l * .04, alt * .07, l * .485, alt * .535), 60, fill=255)
-    cena = Image.composite(ceu, cena, m.filter(ImageFilter.GaussianBlur(28)))
-    larg = cena.height * 2
-    cena.crop((l - larg, 0, l, cena.height)).resize((1800, 900), Image.LANCZOS).save(ESTATICO / "cena.jpg", quality=86, progressive=True)
-    # Prévia de links e fundo do launcher: 1200 x 630, com o nome.
+    # Fundo do launcher: 1200 x 630, com o nome. As imagens do site saem do montar-capa.py.
     banda = grande.crop((0, round(a * .1165), l, round(a * .832)))
     corte = banda.resize((round(630 * banda.width / banda.height), 630), Image.LANCZOS)
     sobra = corte.width - 1200
     corte = corte.crop((sobra // 3, 0, sobra // 3 + 1200, 630))
-    corte.save(ESTATICO / "capa.jpg", quality=88)
     corte.save(RAIZ / "launcher/app/fundo.jpg", quality=90)
 
 

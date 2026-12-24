@@ -35,7 +35,7 @@ def sql(texto):
 
 
 def bot(modo, conta, *resto):
-    r = subprocess.run([*BOT, IP, "45902", modo, conta, SENHA, *map(str, resto)], capture_output=True, text=True, encoding="utf-8", timeout=100)
+    r = subprocess.run([*BOT, IP, "45904", modo, conta, SENHA, *map(str, resto)], capture_output=True, text=True, encoding="utf-8", timeout=100)
     assert r.returncode == 0, r.stderr[-600:]
     return r.stdout
 
