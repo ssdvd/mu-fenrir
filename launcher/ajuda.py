@@ -25,6 +25,7 @@ MENU, SUB, PAGINA, LARGA, DIREITA = 14, 141, 254, 150, 528  # onde começa cada 
 TOPO, FIM = 36, 393
 CORES = {"n": "#e4dccb", "w": "#ffffff", "d": "#ffdc78", "l": "#a8987c", "o": "#f0a850", "c": "#c9a56a", "ve": "#33e07a", "az": "#80b3ff", "am": "#ffe14d", "ro": "#cf7bff", "an": "#3fd8c8"}
 CELULA, POR_LINHA = 100, 10  # folha de desenhos dos itens
+POR_FOLHA = 1024 // CELULA * POR_LINHA  # o jogo não abre imagem maior que 1024x1024
 dados = json.loads((AQUI / "ajuda-dados.json").read_text(encoding="utf-8"))
 monstros = {int(n): m for n, m in dados["monstros"].items()}
 mapas = {int(n): m for n, m in dados["mapas"].items()}
@@ -416,12 +417,12 @@ def tela() -> str:
 def estilo() -> str:
     todas = [p for _, cs in guia() for _, _, abas in cs for _, _, ps in abas for p in ps]
     tamanhos = sorted({round(p[3], 1) for p in todas if p[0] == "t"} | {8.4, 8.6, 9.4, 10, 12})
-    sprites = "".join(f"\ti{n}: {k % POR_LINHA * CELULA}px {k // POR_LINHA * CELULA}px {CELULA}px {CELULA}px;\n" for k, n in enumerate(itens_usados()))
+    sprites = "".join(f"""@spritesheet guia-itens-{f} {{ src: "../../../guia_itens_{f}.tga";
+{"".join(f"{chr(9)}i{n}: {k % POR_LINHA * CELULA}px {k // POR_LINHA * CELULA}px {CELULA}px {CELULA}px;{chr(10)}" for k, n in enumerate(itens_usados()[i:i + POR_FOLHA]))}}}
+""" for f, i in enumerate(range(0, len(itens_usados()), POR_FOLHA), 1))
     usados = sorted({p[4] for p in todas if p[0] == "m"})
     return f"""/* Gerado por launcher/ajuda.py. Medidas na tela de 640x480; o texto (.sharp-text) é desenhado no tamanho final. */
-@spritesheet guia-itens {{ src: "../../../guia_itens.tga";
-{sprites}}}
-{"".join(f'@spritesheet guia-mapa-{n} {{ src: "../../../guia_mapa_{n}.jpg"; mapa-{n}: 0px 0px 512px 512px; }}{chr(10)}' for n in usados)}@spritesheet guia-fundo {{ src: "../../../newui_msgbox_back.jpg"; guia-fundo: 0px 0px 190px 429px; }}
+{sprites}{"".join(f'@spritesheet guia-mapa-{n} {{ src: "../../../guia_mapa_{n}.jpg"; mapa-{n}: 0px 0px 512px 512px; }}{chr(10)}' for n in usados)}@spritesheet guia-fundo {{ src: "../../../newui_msgbox_back.jpg"; guia-fundo: 0px 0px 190px 429px; }}
 @spritesheet guia-topo {{ src: "../../../newui_item_back01.tga"; guia-te: 0px 0px 63px 64px; guia-t: 75px 0px 25px 64px; guia-td: 127px 0px 63px 64px; }}
 @spritesheet guia-esq {{ src: "../../../newui_item_back02-L.tga"; guia-e: 0px 0px 21px 320px; }}
 @spritesheet guia-dir {{ src: "../../../newui_item_back02-R.tga"; guia-d: 0px 0px 21px 320px; }}
@@ -492,12 +493,16 @@ def folha():
 
 def tga(im) -> bytes:
     from PIL import Image
+    assert max(im.size) <= 1024, f"o jogo não abre imagem maior que 1024x1024: {im.size}"
     b = struct.pack("<3B5x4H2B", 0, 0, 2, 0, 0, *im.size, 32, 8)
     return b[:4] + b + im.transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes("raw", "BGRA")
 
 
 def arquivos() -> dict[str, bytes]:
-    saida = {f"{TEMA}/help_window.rml": tela().encode(), f"{TEMA}/help_window.rcss": estilo().encode(), "Data/Interface/guia_itens.OZT": tga(folha())}
+    saida = {f"{TEMA}/help_window.rml": tela().encode(), f"{TEMA}/help_window.rcss": estilo().encode()}
+    inteira, altura = folha(), POR_FOLHA // POR_LINHA * CELULA
+    for f, y in enumerate(range(0, inteira.height, altura), 1):
+        saida[f"Data/Interface/guia_itens_{f}.OZT"] = tga(inteira.crop((0, y, inteira.width, min(y + altura, inteira.height))))
     for n in sorted({p[4] for _, cs in guia() for _, _, abas in cs for _, _, ps in abas for p in ps if p[0] == "m"}):
         jpg = (MAPAS / f"{n}.jpg").read_bytes()
         saida[f"Data/Interface/guia_mapa_{n}.OZJ"] = jpg[:24] + jpg  # o jogo pula os 24 primeiros

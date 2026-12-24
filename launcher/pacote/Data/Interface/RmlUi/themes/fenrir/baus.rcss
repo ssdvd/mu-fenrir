@@ -23,6 +23,8 @@
 .aba { display: block; position: relative; flex: 1 1 0px; height: 20px; decorator: image(aba-fundo); pointer-events: auto; cursor: pointer; }
 .aba-luz { position: absolute; left: 1px; right: 1px; top: 1px; bottom: 0; border-width: 1px 1px 0 1px; border-color: #5b554c; border-radius: 3px 3px 0 0; pointer-events: none; }
 .aba:hover .aba-luz { border-color: #c88230; decorator: linear-gradient(0deg, #f07a2870, #f07a2800 75%); }
+/* Sem isto o texto fica na linha comum, e o .sharp-centre o joga para fora da janela. */
+.t-aba, .t-titulo-bau { display: block; position: absolute; white-space: nowrap; pointer-events: none; }
 .t-aba { top: 3.5px; font-size: calc(10px * var(--root-scale)); font-weight: bold; color: #9a8d76; font-effect: outline(1px #000000c0); }
 .aba:hover .t-aba { color: #fff0c8; }
 .aba-cadeado { display: none; position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: auto; }
