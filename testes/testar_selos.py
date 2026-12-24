@@ -1,6 +1,6 @@
 """Testa os selos e pergaminhos da loja: o ícone e o bônus continuam ao trocar de mapa, e cada um dá o que o texto promete.
 
-Uso: testar_selos.py <container do banco> [troca|xp|atributos|grupo...]   (sem nomes, roda tudo)
+Uso: testar_selos.py <container do banco> [troca|xp|drop|atributos|grupo...]   (sem nomes, roda tudo)
 
 As contas são criadas direto no banco. Só rodar em cópia de teste. Precisa da imagem do bot (testes/carga) e do plugin testes/espia no jogo.
 """
@@ -160,15 +160,15 @@ def troca():
     return "ícone, tempo e bônus continuam em toda troca de mapa, na morte e ao trocar de personagem"
 
 
-def spots(quantos, minimo, maximo, ordem="desc"):
+def spots(quantos, minimo, maximo, ordem="desc", por_tipo=1, mapas="0, 1, 2, 3, 4, 7, 8, 33, 37, 38, 56, 57"):
     linhas = sql(f"""select mapa, monstro, x, y from (
         select m."Number" mapa, d."Number" monstro, a."X1" x, a."Y1" y, row_number() over (partition by m."Number", d."Number" order by a."Id") n, l."Value" nivel
         from config."MonsterSpawnArea" a join config."GameMapDefinition" m on m."Id" = a."GameMapId" and m."Discriminator" = 0
         join config."MonsterDefinition" d on d."Id" = a."MonsterDefinitionId" join config."MonsterAttribute" l on l."MonsterDefinitionId" = d."Id"
         join config."AttributeDefinition" t on t."Id" = l."AttributeDefinitionId" and split_part(t."Designation", '||', 1) = 'Level'
-        where a."X1" = a."X2" and a."Y1" = a."Y2" and a."SpawnTrigger" = 0 and a."Quantity" between 5 and 12 and m."Number" in (0, 1, 2, 3, 4, 7, 8, 33, 37, 38, 56, 57)
+        where a."X1" = a."X2" and a."Y1" = a."Y2" and a."SpawnTrigger" = 0 and a."Quantity" between 5 and 12 and m."Number" in ({mapas})
           and l."Value" between {minimo} and {maximo} and (d."Number" < 200 or d."Number" between 301 and 359)) s
-      where n = 1 order by nivel {ordem}, mapa, monstro limit {quantos}""").splitlines()
+      where n <= {por_tipo} order by nivel {ordem}, mapa, monstro limit {quantos}""").splitlines()
     assert len(linhas) >= quantos, f"só achei {len(linhas)} spots de nível {minimo} a {maximo}"
     return [tuple(map(int, linha.split("|"))) for linha in linhas]
 
@@ -198,25 +198,22 @@ CASOS_XP = {
 
 def xp():
     comuns, mestres = sum(not c[3] for c in CASOS_XP.values()), sum(c[3] for c in CASOS_XP.values())
-    lugares = {False: iter(spots(comuns, 9, 80)), True: iter(spots(mestres, 95, 130, "asc"))}
+    lugares = {False: iter(spots(comuns, 9, 80)), True: iter(spots(mestres, 95, 130, "asc", 2))}
     casos = [(n, f"x{i:02}{sufixo}", *c, next(lugares[c[3]])) for i, (n, c) in enumerate(CASOS_XP.items())]
 
     def medir(caso):
         nome, conta, efeitos, vip, novato, mestre, esperado, (mapa, monstro, x, y) = caso
         criar(conta, mapa, x, y, nivel=400 if mestre else 300, classe=7 if mestre else None)
-        ganhos, contas = [], []
+        ganhos = []
         for com in (False, True):
             if com:
                 ligar(conta, *efeitos, vip=vip, novato=novato)
             lugar(conta, mapa, x, y)
-            saida = jogar(conta, "esperar:2", *([f"diz:/espia drop {monstro} 4000"] if not com else []), f"cacar:{monstro}:{75 if mestre else 30}", "esperar:2", "contas")  # monstro de mestre tem muito mais vida
+            saida = jogar(conta, "esperar:2", f"cacar:{monstro}:{75 if mestre else 30}", "esperar:1")  # monstro de mestre tem muito mais vida
             valores = [int(v) for v in re.findall(rf"xp: {monstro} (\d+)", saida)]
             assert len(valores) >= 20, f"{nome}: só {len(valores)} mortes no mapa {mapa}, monstro {monstro}: {saida[-600:]}"
             ganhos.append([v for v in valores if v > median(valores) * .75])  # ao subir de nível de mestre, a XP do golpe vem cortada
-            contas.append((len(valores), int(re.search(r"contas: itens (\d+)", saida)[1])))
-            if not com:
-                sorteio = int(re.search(r"espia drop \d+ (\d+) de", saida)[1]) / 4000
-        return nome, efeitos, vip, esperado, ganhos, contas, sorteio
+        return nome, esperado, ganhos
 
     def tentar(caso):
         try:
@@ -226,43 +223,69 @@ def xp():
 
     with ThreadPoolExecutor(9) as p:
         medidas = list(p.map(tentar, casos))
-    falhas, drop = [f"{m[0]}: não mediu, {m[1]}" for m in medidas if len(m) == 2], {}
+    falhas = [f"{m[0]}: não mediu, {m[1]}" for m in medidas if len(m) == 2]
     print("caso | XP prometida | XP medida | XP média por morte sem e com | mortes")
-    for nome, efeitos, vip, esperado, (sem, com), contas, sorteio in (m for m in medidas if len(m) > 2):
+    for nome, esperado, (sem, com) in (m for m in medidas if len(m) > 2):
         razao = mean(com) / mean(sem)
         print(f"{nome} | x{esperado:g} | x{razao:.2f} | {mean(sem):.0f} e {mean(com):.0f} | {len(sem)} e {len(com)}")
         if abs(razao / esperado - 1) > .09:
             falhas.append(f"{nome}: XP x{razao:.2f}, e devia ser x{esperado:g}")
-        com_sorte = bool({RIQUEZA, DIVINDADE, MESTRE_RIQ} & set(efeitos))
-        for chave, (mortes, itens) in zip(("sem nada", f"{'VIP' if vip else 'normal'}, {'com' if com_sorte else 'sem'} selo de item a mais"), contas):
-            antes = drop.get(chave, (0, 0, 0.0))
-            drop[chave] = (antes[0] + mortes, antes[1] + itens, antes[2] + mortes * sorteio)
-    print("drop | mortes | itens | itens por 100 mortes | um sorteio dá item em")
-    for chave, (mortes, itens, chance) in drop.items():
-        print(f"{chave} | {mortes} | {itens} | {100 * itens / mortes:.0f} | {100 * chance / mortes:.0f}%")
     assert not falhas, "\n- ".join(["", *falhas])
     return "XP de cada selo, sozinho e somado com VIP, novato e outro selo"
 
 
+def drop():
+    """Itens por 100 mortes, com um personagem por mapa: na mesma tela, o robô contaria também o que cai para o outro."""
+    casos = [("sem nada", [], False), ("Riqueza", [RIQUEZA], False), ("Divindade", [DIVINDADE], False), ("mestre Riqueza", [MESTRE_RIQ], False), ("VIP", [], True), ("VIP + Riqueza", [RIQUEZA], True)]
+    # Dois mapas por caso, para o monstro de um só não decidir a conta.
+    lugares = [spots(1, 9, 90, mapas=m)[0] for m in (0, 1, 2, 3, 7, 8)]
+    contas = [f"d{i}{sufixo}" for i in range(len(casos))]
+    for (_, efeitos, vip), conta, (mapa, _, x, y) in zip(casos, contas, lugares):
+        criar(conta, mapa, x, y)
+        ligar(conta, *efeitos, vip=vip)
+
+    def cacar(caso):
+        conta, (mapa, monstro, x, y) = caso
+        lugar(conta, mapa, x, y)
+        saida = jogar(conta, "esperar:3", f"diz:/espia drop {monstro} 4000", f"cacar:{monstro}:90", "esperar:3", "contas")
+        return len(re.findall(rf"xp: {monstro} ", saida)), int(re.search(r"contas: itens (\d+)", saida)[1]), int(re.search(r"espia drop \d+ (\d+) de", saida)[1]) / 4000
+
+    with ThreadPoolExecutor(6) as p:
+        rodadas = [list(p.map(cacar, zip(contas, lugares[r:] + lugares[:r]))) for r in (0, 3)]
+    falhas = []
+    print("caso | mortes | itens | itens por 100 mortes | um sorteio dá item em | esperado pelo código")
+    for (nome, efeitos, vip), *partes_ in zip(casos, *rodadas):
+        mortes, itens = sum(p[0] for p in partes_), sum(p[1] for p in partes_)
+        sorteio = sum(p[0] * p[2] for p in partes_) / mortes
+        esperado = sorteio * (1 + (.5 if efeitos else 0) + (1 / 3 if vip else 0))
+        print(f"{nome} | {mortes} | {itens} | {100 * itens / mortes:.0f} | {100 * sorteio:.0f}% | {100 * esperado:.0f}")
+        if abs(itens / mortes - esperado) > .13:
+            falhas.append(f"{nome}: {itens / mortes:.2f} item por morte, e devia ser {esperado:.2f}")
+    assert not falhas, "\n- ".join(["", *falhas])
+    return "o item a mais dos selos e do VIP é um sorteio a mais, e os dois somam"
+
+
 def atributos():
-    guerreiro, mago = "atr" + sufixo, "mag" + sufixo
+    guerreiro, mago, comum = "atr" + sufixo, "mag" + sufixo, "com" + sufixo
     criar(guerreiro, 0, 130, 130, nivel=400)
     criar(mago, 0, 135, 125, nivel=400, classe=0)
+    criar(comum, 0, 140, 130, nivel=400, forte=False)  # com 30.000 de agilidade, a velocidade já está no máximo do jogo, 200
 
     def ficha(nome, *efeitos):
         ligar(nome, *efeitos)
-        sql(f"""update data."StatAttribute" s set "Value" = 1000 from config."AttributeDefinition" d where d."Id" = s."DefinitionId" and s."CharacterId" = {dele(nome)}
+        sql(f"""update data."StatAttribute" s set "Value" = 1 from config."AttributeDefinition" d where d."Id" = s."DefinitionId" and s."CharacterId" = {dele(nome)}
           and split_part(d."Designation", '||', 1) in ('Current Health', 'Current Mana')""")
         antes, depois = espia(jogar(nome, "esperar:3", "diz:/espia", "esperar:21", "diz:/espia"))
         antes["curou"] = (depois["vida"] - antes["vida"]) / antes["vidamax"]
         antes["curoumana"] = (depois["mana"] - antes["mana"]) / antes["manamax"]
         return antes
 
-    with ThreadPoolExecutor(2) as p:
+    with ThreadPoolExecutor(3) as p:
+        tres = p.submit(lambda: (ficha(comum), ficha(comum, RAPIDEZ)))
         um = p.submit(lambda: (ficha(guerreiro), ficha(guerreiro, RAPIDEZ, DEFESA, IRA, VIDA, MANA, BATALHA, FORCA, AURA_AG, CURA), ficha(guerreiro, AURA_SD, DIVINDADE)))
         dois = p.submit(lambda: (ficha(mago), ficha(mago, MAGIA)))
-        (nada, todos, sd), (nada_mago, magia) = um.result(), dois.result()
-    linhas = [("Rapidez", "ataque", 15, nada, todos), ("Rapidez (magia)", "magico", 15, nada, todos), ("Defesa", "defesa", 60, nada, todos), ("Ira, mínimo", "fismin", 30, nada, todos),
+        (nada, todos, sd), (nada_mago, magia), (lento, rapido) = um.result(), dois.result(), tres.result()
+    linhas = [("Rapidez", "ataque", 15, lento, rapido), ("Rapidez (magia)", "magico", 15, lento, rapido), ("Defesa", "defesa", 60, nada, todos), ("Ira, mínimo", "fismin", 30, nada, todos),
               ("Ira, máximo", "fismax", 30, nada, todos), ("Magia, mínimo", "magmin", 30, nada_mago, magia), ("Magia, máximo", "magmax", 30, nada_mago, magia),
               ("Vida", "vidamax", 200, nada, todos), ("Mana", "manamax", 300, nada, todos), ("Batalha", "critico", .2, nada, todos), ("Força", "excelente", .2, nada, todos),
               ("Aura de AG", "ag", 400, nada, todos), ("Aura de SD", "sd", 4000, nada, sd), ("Cura, vida por vez", "recvida", .05, nada, todos), ("Divindade, mana por vez", "recmana", .05, nada, sd)]
@@ -322,7 +345,7 @@ def grupo():
     return "em party, o selo dobra só a parte de quem o usa"
 
 
-partes = {f.__name__: f for f in (troca, xp, atributos, grupo)}
+partes = {f.__name__: f for f in (troca, xp, drop, atributos, grupo)}
 falharam = []
 for parte in sys.argv[2:] or partes:
     try:
