@@ -105,9 +105,10 @@ assert duelo(FOGE, 3) and duelo(FICA, 3) and qual(fim_c) is None and qual(fim_d)
 print(f"segundo duelo ao mesmo tempo na arena {qual(c)}, encerrado por teleporte")
 
 assert any(r[0] == 15 for r in duelo(PEDE, 1)), "o pedido sem resposta não venceu"
-# Ele entra no jogo em 163, 117 e sai de lá em um segundo, antes do primeiro passo do roteiro: duas entradas no mapa.
+# Ele entra no jogo em 163, 117 e sai de lá em um segundo, antes do primeiro passo do roteiro: duas entradas no mapa,
+# ou mais, porque o OpenMU sorteia a chegada na cidade e repete quando cai em cima da fonte ou de um canteiro.
 fim_e = lugares(CAIU)[-1]
-assert saidas[CAIU].count("terreno: ") == 2 and qual(fim_e) is None, f"quem entrou no jogo dentro da arena devia ir para a cidade: {fim_e}"
+assert saidas[CAIU].count("terreno: ") >= 2 and qual(fim_e) is None, f"quem entrou no jogo dentro da arena devia ir para a cidade: {fim_e}"
 
 for n in (FORTE, FRACO, FOGE, FICA, PEDE):
     # Estado até 3 é jogador comum; o PK começa no 4.
