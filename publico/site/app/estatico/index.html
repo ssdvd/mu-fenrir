@@ -5,20 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MU Fenrir, servidor de MU Season 6</title>
 <meta name="description" content="Servidor de MU Season 6 a 400x, com Odin e Thor. Crie a conta, baixe o cliente e jogue.">
-<meta name="theme-color" content="#0b0d11">
+<meta name="theme-color" content="#07090f">
 <meta property="og:type" content="website">
 <meta property="og:title" content="MU Fenrir, servidor de MU Season 6">
 <meta property="og:description" content="Dois servidores, Odin e Thor, a 400x e com PvP.">
 <meta property="og:image" content="https://mu-fenrir.ssdvdlab.tech/capa.jpg?v=6">
 <link rel="icon" href="/favicon.png?v=6" type="image/png">
-<link rel="stylesheet" href="/estilo.css?v=9">
-<script src="/site.js?v=9" defer></script>
-<script src="/mercado.js?v=9" defer></script>
+<link rel="stylesheet" href="/estilo.css?v=10">
+<script src="/site.js?v=10" defer></script>
+<script src="/mercado.js?v=10" defer></script>
 </head>
 <body>
 <svg class="simbolos" aria-hidden="true" width="0" height="0">
-  <linearGradient id="quina" x2="0" y2="1"><stop stop-color="#8792a0"/><stop offset=".35" stop-color="#454d58"/><stop offset="1" stop-color="#15181d"/></linearGradient>
-  <linearGradient id="pedra" x2=".6" y2="1"><stop stop-color="#39404a"/><stop offset=".5" stop-color="#1d2128"/><stop offset="1" stop-color="#0c0e11"/></linearGradient>
   <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 12 12 4l9 8M6 10v10h12V10"/></symbol>
   <symbol id="i-criar" viewBox="0 0 24 24"><path d="M4 21c0-5 3-8 7-8M11 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 14v7M13.500 17.500h7"/></symbol>
   <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 17v4h16v-4"/></symbol>
@@ -32,14 +30,12 @@
 <header class="topo">
   <a class="marca" href="#inicio"><img src="/favicon.png?v=6" alt="" width="44" height="44"><span>MU Fenrir</span></a>
   <nav class="menu" aria-label="Principal">
-    <a href="#inicio">Início</a>
     <a href="#baixar">Baixar</a>
     <a href="#mercado">Mercado</a>
     <a href="#rankings">Rankings</a>
-    <a href="#doar">Doar</a>
     <a href="#novidades">Novidades</a>
-    <a href="#conta">Minha conta</a>
-    <a href="#informacoes">Informações</a>
+    <a href="#doar">Doar</a>
+    <a class="entrar" href="#conta">Minha conta</a>
   </nav>
   <a class="botao" href="#cadastro">Criar conta</a>
 </header>
@@ -47,59 +43,58 @@
 <main id="conteudo" tabindex="-1">
   <section data-pagina="inicio">
     <div class="capa">
-      <img class="cena" id="cena" src="/cena.jpg?v=6" alt="" width="1800" height="900">
+      <img class="cena" id="cena" src="/cena.jpg?v=10" alt="" width="1922" height="735">
       <canvas id="ceu" aria-hidden="true"></canvas>
+      <p class="reino odin" aria-hidden="true">Odin</p>
+      <p class="reino thor" aria-hidden="true">Thor</p>
       <div class="convite">
-        <img class="emblema" src="/marca.png?v=6" alt="" width="1024" height="512">
+        <p class="estado" id="estado" role="status" data-situacao="carregando">Vendo quem está online...</p>
         <h1>Volte ao MU que você lembra</h1>
         <p class="chamada">Season 6 em dois servidores, Odin e Thor, a 400x e com PvP.</p>
         <p class="acoes"><a class="botao grande" href="#cadastro">Criar conta</a> <a class="botao grande vazado" href="#baixar">Baixar o jogo</a></p>
-        <p class="estado" id="estado" role="status" data-situacao="carregando">Vendo quem está online...</p>
       </div>
       <button class="parar" id="parar" type="button" hidden>Parar animação</button>
     </div>
 
     <div class="miolo">
-      <dl class="fatos laje" id="fatos">
+      <dl class="fatos" id="fatos">
         <div><dt>Experiência</dt><dd id="f-exp">...</dd></div>
         <div><dt>Nível máximo</dt><dd id="f-nivel">...</dd></div>
         <div><dt>Servidores</dt><dd id="f-servidores">...</dd></div>
         <div><dt>Contas criadas</dt><dd id="f-contas">...</dd></div>
       </dl>
 
-      <a class="ultima" id="ultima" href="#novidades" hidden><b></b><span></span><i>Ver as novidades</i></a>
-
-      <div class="bloco">
-        <h2>Do cadastro ao jogo em três passos</h2>
-        <ol class="trilha">
-          <li><h3>Crie a conta</h3><p>Usuário, e-mail e senha. Dá para fazer pelo celular.</p><a href="#cadastro">Criar conta</a></li>
-          <li><h3>Baixe no computador</h3><p>O instalador para Windows baixa, atualiza e abre o jogo.</p><a href="#baixar">Baixar o jogo</a></li>
-          <li><h3>Escolha Odin ou Thor</h3><p>Abra o jogo pelo atalho, entre com a conta e crie o personagem.</p><a href="#baixar">Ver como entrar</a></li>
-        </ol>
+      <div class="bloco" id="destaques" hidden>
+        <div class="cabeca"><h2>À venda agora no mercado</h2><a href="#mercado">Ver o mercado</a></div>
+        <ul class="destaques" id="destaques-lista"></ul>
       </div>
 
       <div class="bloco par">
-        <div class="laje lideranca">
+        <div>
           <div class="cabeca"><h2>Quem está na frente</h2><a href="#rankings">Ver os rankings</a></div>
           <ol class="lideres" id="lideres"><li class="recado">Buscando os primeiros colocados...</li></ol>
         </div>
-        <div class="servidores">
-          <h2>Dois servidores, as mesmas regras</h2>
-          <p>Odin e Thor têm a mesma experiência e PvP liberado. Sua conta vale nos dois.</p>
-          <div class="pedras">
-            <figure><svg class="brasa" viewBox="30 24 250 368" fill="none" aria-hidden="true"><path fill="url(#pedra)" d="M48 384L40 180 62 84 128 36 206 52 236 130 240 384z"/><path fill="url(#quina)" d="M206 52L250 92 264 200 262 384H240L236 130z"/><path stroke="#050608" stroke-width="3" opacity=".7" d="M58 262Q142 246 226 262M56 352Q142 338 228 352M70 120l14 22-6 20M222 180l-12 18"/><path class="talho" transform="translate(0 2)" d="M84 158Q142 100 200 158 142 206 84 158zM142 134a21 21 0 1 0 .1 0M81 136L64 133M89 117L74 108M103 102L92 88M121 92L115 75M142 88L142 70M163 92L169 75M181 102L192 88M195 117L210 108M203 136L220 133"/><path class="talho" transform="translate(78 278)" d="M0 60V2L18 20V60"/><path class="talho" transform="translate(122 278)" d="M0 0V60M0 14L16 27 0 40"/><path class="talho" transform="translate(164 278)" d="M0 0V60"/><path class="talho" transform="translate(200 278)" d="M0 0V60M-10 22L10 37"/><g class="fogo"><path class="fio" d="M84 158Q142 100 200 158 142 206 84 158zM142 134a21 21 0 1 0 .1 0M81 136L64 133M89 117L74 108M103 102L92 88M121 92L115 75M142 88L142 70M163 92L169 75M181 102L192 88M195 117L210 108M203 136L220 133"/><circle cx="142" cy="155" r="7" class="cheio"/><path class="fio" transform="translate(78 276)" d="M0 60V2L18 20V60"/><path class="fio" transform="translate(122 276)" d="M0 0V60M0 14L16 27 0 40"/><path class="fio" transform="translate(164 276)" d="M0 0V60"/><path class="fio" transform="translate(200 276)" d="M0 0V60M-10 22L10 37"/></g></svg><figcaption>Odin</figcaption></figure>
-            <figure><svg class="raio" viewBox="30 24 250 368" fill="none" aria-hidden="true"><path fill="url(#pedra)" d="M44 384L52 210 44 110 96 52 170 40 226 84 238 200 242 384z"/><path fill="url(#quina)" d="M170 40L226 60 258 120 266 260 264 384H242L238 200 226 84z"/><path stroke="#050608" stroke-width="3" opacity=".7" d="M58 262Q142 246 226 262M56 352Q142 338 228 352M70 120l14 22-6 20M222 180l-12 18"/><path class="talho" transform="translate(0 2)" d="M142 84L156 98V122H190L206 142 196 176H88L78 142 94 122H128V98zM142 176V220L134 232 142 242 150 232 142 220"/><path class="talho" transform="translate(92 278)" d="M0 0V60M0 14L16 27 0 40"/><path class="talho" transform="translate(134 278)" d="M0 60V2L18 20V60"/><path class="talho" transform="translate(182 278)" d="M0 60V0L16 13 2 28 17 60"/><g class="fogo"><path class="fio" d="M142 84L156 98V122H190L206 142 196 176H88L78 142 94 122H128V98zM142 176V220L134 232 142 242 150 232 142 220"/><path class="cheio" d="M148 126L126 152H139L133 173 157 144H144z"/><path class="fio" transform="translate(92 276)" d="M0 0V60M0 14L16 27 0 40"/><path class="fio" transform="translate(134 276)" d="M0 60V2L18 20V60"/><path class="fio" transform="translate(182 276)" d="M0 60V0L16 13 2 28 17 60"/></g></svg><figcaption>Thor</figcaption></figure>
-          </div>
-        </div>
+        <a class="ultima" id="ultima" href="#novidades" hidden><b></b><span></span><i>Ver as novidades</i></a>
       </div>
+    </div>
 
-      <div class="bloco manifesto">
+    <div class="season">
+      <img src="/season6.jpg?v=10" alt="" width="1280" height="735" loading="lazy">
+      <div>
         <h2>Season 6 completa</h2>
-        <div>
-          <p>Todas as classes até Lutador da Fúria e Invocadora, eventos, guildas e Cerco ao Castelo.</p>
-          <p>O servidor está em fase de testes. Pode reiniciar, mudar de regras ou sair do ar, e o progresso pode ser zerado se for preciso. <a href="#informacoes">Leia as regras</a> antes de investir seu tempo.</p>
-        </div>
+        <p>Todas as classes até Lutador da Fúria e Invocadora, eventos, guildas e Cerco ao Castelo.</p>
+        <p>Odin e Thor têm a mesma experiência e PvP liberado. Sua conta vale nos dois.</p>
       </div>
+    </div>
+
+    <div class="miolo">
+      <h2>Do cadastro ao jogo em três passos</h2>
+      <ol class="trilha">
+        <li><h3>Crie a conta</h3><p>Usuário, e-mail e senha. Dá para fazer pelo celular.</p><a href="#cadastro">Criar conta</a></li>
+        <li><h3>Baixe no computador</h3><p>O instalador para Windows baixa, atualiza e abre o jogo.</p><a href="#baixar">Baixar o jogo</a></li>
+        <li><h3>Escolha Odin ou Thor</h3><p>Abra o jogo pelo atalho, entre com a conta e crie o personagem.</p><a href="#baixar">Ver como entrar</a></li>
+      </ol>
+      <p class="nota testes">O servidor está em fase de testes. Pode reiniciar, mudar de regras ou sair do ar, e o progresso pode ser zerado se for preciso. <a href="#informacoes">Leia as regras</a> antes de investir seu tempo.</p>
     </div>
   </section>
 
@@ -213,11 +208,21 @@
 
       <div data-parte="vitrine">
         <form class="filtros" id="filtros">
+          <fieldset class="tipos"><legend>Tipo de item</legend>
+            <label><input type="radio" name="tipo" value="" checked><img src="/itens/14-13.webp?v=6" alt="" width="48" height="48"><span>Todos</span></label>
+            <label><input type="radio" name="tipo" value="arma"><img src="/itens/0-19.webp?v=6" alt="" width="48" height="48"><span>Armas</span></label>
+            <label><input type="radio" name="tipo" value="escudo"><img src="/itens/6-16.webp?v=6" alt="" width="48" height="48"><span>Escudos</span></label>
+            <label><input type="radio" name="tipo" value="elmo"><img src="/itens/7-1.webp?v=6" alt="" width="48" height="48"><span>Elmos</span></label>
+            <label><input type="radio" name="tipo" value="armadura"><img src="/itens/8-1.webp?v=6" alt="" width="48" height="48"><span>Armaduras</span></label>
+            <label><input type="radio" name="tipo" value="calca"><img src="/itens/9-1.webp?v=6" alt="" width="48" height="48"><span>Calças</span></label>
+            <label><input type="radio" name="tipo" value="luva"><img src="/itens/10-1.webp?v=6" alt="" width="48" height="48"><span>Luvas</span></label>
+            <label><input type="radio" name="tipo" value="bota"><img src="/itens/11-1.webp?v=6" alt="" width="48" height="48"><span>Botas</span></label>
+            <label><input type="radio" name="tipo" value="asa"><img src="/itens/12-5.webp?v=6" alt="" width="48" height="48"><span>Asas e capas</span></label>
+            <label><input type="radio" name="tipo" value="anel"><img src="/itens/13-8.webp?v=6" alt="" width="48" height="48"><span>Anéis e pingentes</span></label>
+            <label><input type="radio" name="tipo" value="montaria"><img src="/itens/13-37.webp?v=6" alt="" width="48" height="48"><span>Montarias</span></label>
+            <label><input type="radio" name="tipo" value="outro"><img src="/itens/12-15.webp?v=6" alt="" width="48" height="48"><span>Outros</span></label>
+          </fieldset>
           <div class="busca"><label for="f-busca">Procurar</label><input id="f-busca" name="busca" type="search" autocomplete="off" placeholder="Nome do item ou do vendedor"></div>
-          <div><label for="f-tipo">Tipo</label><select id="f-tipo" name="tipo">
-            <option value="">Todos</option><option value="arma">Armas</option><option value="escudo">Escudos</option><option value="elmo">Elmos</option>
-            <option value="armadura">Armaduras</option><option value="calca">Calças</option><option value="luva">Luvas</option><option value="bota">Botas</option>
-            <option value="asa">Asas e capas</option><option value="anel">Anéis e pingentes</option><option value="montaria">Montarias</option><option value="outro">Outros</option></select></div>
           <div><label for="f-nivel">Nível</label><select id="f-nivel" name="nivel">
             <option value="0">Qualquer</option><option value="7">+7 ou mais</option><option value="9">+9 ou mais</option><option value="11">+11 ou mais</option><option value="13">+13 ou mais</option><option value="15">+15</option></select></div>
           <div><label for="f-ordem">Ordem</label><select id="f-ordem" name="ordem">
@@ -378,7 +383,7 @@
       <div>
         <h2>O que é este servidor</h2>
         <p>MU Season 6 em dois servidores, Odin e Thor, ainda em fase de testes. Pode reiniciar, mudar de regras ou sair do ar, e o progresso pode ser zerado se for preciso.</p>
-        <p>Fenrir é, na mitologia nórdica, o lobo que os deuses acorrentaram por medo da força dele. Aqui a corrente já partiu, e a matilha é quem joga: cada par de olhos em brasa no escuro da capa é um jogador online.</p>
+        <p>Fenrir é, na mitologia nórdica, o lobo que os deuses acorrentaram por medo da força dele. Aqui a corrente já partiu, e a matilha é quem joga.</p>
       </div>
       <div>
         <h2>Regras</h2>
@@ -397,7 +402,7 @@
       <div>
         <h2>Marcas e créditos</h2>
         <p>MU Online é marca da Webzen, que não tem vínculo com este servidor. Ele usa o <a href="https://github.com/MUnique/OpenMU" rel="noopener">OpenMU</a>, que é software livre.</p>
-        <p>As imagens dos itens no mercado vêm do próprio jogo. As outras ilustrações foram feitas para este servidor. O texto usa a fonte <a href="/fontes/OFL-AlegreyaSans.txt">Alegreya Sans</a>, de licença livre.</p>
+        <p>As ilustrações e as imagens dos itens vêm do próprio jogo. O site usa as fontes <a href="/fontes/OFL-Figtree.txt">Figtree</a> e <a href="/fontes/OFL-GrenzeGotisch.txt">Grenze Gotisch</a>, de licença livre.</p>
       </div>
     </div>
   </section>
@@ -405,8 +410,7 @@
 <footer>
   <div>
     <p>MU Fenrir, servidor de MU Season 6.</p>
-    <p><a href="#novidades">Novidades</a> · <a href="#doar">Doar</a></p>
-    <p><a href="#informacoes">Regras, dados e informações</a></p>
+    <ul><li><a href="#novidades">Novidades</a></li><li><a href="#doar">Doar</a></li><li><a href="#informacoes">Regras, dados e informações</a></li></ul>
   </div>
 </footer>
 <nav class="barra" aria-label="Atalhos">
