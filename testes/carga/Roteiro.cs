@@ -2,6 +2,7 @@
 // Uso: carga <ip> <porta> roteiro <conta> <senha> <personagem> <passo>...
 // LENTIDAO=4 no ambiente multiplica as pausas entre os passos, para máquina ocupada.
 // Passos: falar:<tipo do NPC>  fechar  comprar:<casa da loja>  vender:<casa>  mover:<de>:<para>  guardar:<de>:<para>  retirar:<de>:<para>
+//         cacar:<número do monstro>:<segundos> (bate em todos os desse tipo na tela)
 //         sim  sim3 (três de uma vez)  andar:<direção>  esperar:<segundos>  entrar (botão da janela do Jerint)
 using System.Collections.Concurrent;
 using System.Net;
@@ -12,6 +13,7 @@ using MUnique.OpenMU.Network.Packets.ClientToServer;
 sealed partial class Bot
 {
     private readonly ConcurrentDictionary<int, ushort> _npcs = new();
+    private readonly ConcurrentDictionary<ushort, int> _tipos = new();
     private bool _roteiro;
 
     public async Task RoteiroAsync(IPAddress ip, int porta, string[] passos)
@@ -56,6 +58,18 @@ sealed partial class Bot
                 case "retirar": await c.SendItemMoveRequestExtendedAsync(ItemStorageKind.Vault, N(1), ItemStorageKind.Inventory, N(2)); break;
                 case "sim": await c.SendLeoHelperItemRequestAsync(); break;
                 case "sim3": await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => c.SendLeoHelperItemRequestAsync().AsTask())); break;
+                case "cacar":
+                    for (var ate = Environment.TickCount64 + (1000 * N(2)); NoJogo && Environment.TickCount64 < ate;)
+                    {
+                        foreach (var id in _monstros.Keys.Where(id => _tipos.GetValueOrDefault(id, -1) == N(1)))
+                        {
+                            await c.SendHitRequestAsync(id, 120, 0);
+                        }
+
+                        await Task.Delay(250);
+                    }
+
+                    break;
                 case "entrar": await c.SendEnterEmpireGuardianEventAsync(1); break;
                 case "andar": await AndarAsync(N(1)); await Pausa(1500); break;
                 case "convidar": await c.SendPartyInviteRequestAsync(_vistos[p[1]]); break;
@@ -74,7 +88,10 @@ sealed partial class Bot
             case 0x13 when longo:
                 for (int i = 0, pos = 5; i < p[4] && pos + 10 <= p.Length; i++, pos += 10 + p[pos + 9])
                 {
-                    _npcs[((p[pos + 2] & 0x7F) << 8) | p[pos + 3]] = (ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1]);
+                    var id = (ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1]);
+                    var tipo = ((p[pos + 2] & 0x7F) << 8) | p[pos + 3];
+                    _npcs[tipo] = id;
+                    _tipos[id] = tipo;
                 }
 
                 break;
@@ -83,6 +100,9 @@ sealed partial class Bot
             case 0x30: Console.WriteLine($"abriu: {p[3]}"); break;
             case 0xF7: Console.WriteLine($"guardião: {sub}"); break;
             case 0xF3 when sub == 0x40: Console.WriteLine($"janela: {p[4]} {p[5]}"); break;
+            case 0x16 when p.Length >= 14: // monstro morto: tipo dele e XP ganha
+                Console.WriteLine($"xp: {_tipos.GetValueOrDefault((ushort)(p[12] | ((p[13] & 0x7F) << 8)), -1)} {BitConverter.ToUInt32(p, 4)}");
+                break;
             case 0x32: Console.WriteLine(p[3] == 0xFF ? "compra: recusada" : $"compra: casa {p[3]}"); break;
             case 0x33: Console.WriteLine($"venda: {p[3]}"); break;
             case 0x2A: Console.WriteLine($"quantidade: casa {p[3]} = {p[4]}"); break;

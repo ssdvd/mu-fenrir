@@ -12,7 +12,7 @@ sealed partial class Bot
 {
     private readonly ConcurrentDictionary<int, ushort> _porTipo = new();
     private bool _mostrarItens;
-    private ItemStorageKind _janela;
+    private ItemStorageKind _deposito;
 
     public async Task ItensAsync(IPAddress ip, int porta, string[] passos)
     {
@@ -34,11 +34,11 @@ sealed partial class Bot
                 case "dizer": await _conexao!.SendPublicChatMessageAsync(personagem!, p[1]); break;
                 case "largar": await _conexao!.SendDropItemRequestAsync(_x, _y, (byte)n[0]); break;
                 case "falar":
-                    _janela = (ItemStorageKind)n[1];
+                    _deposito = (ItemStorageKind)n[1];
                     await _conexao!.SendTalkToNpcRequestAsync(_porTipo[n[0]]);
                     await Task.Delay(700); // a janela abre meio segundo depois do clique
                     break;
-                case "por": await _conexao!.SendItemMoveRequestExtendedAsync(ItemStorageKind.Inventory, (byte)n[0], _janela, (byte)n[1]); break;
+                case "por": await _conexao!.SendItemMoveRequestExtendedAsync(ItemStorageKind.Inventory, (byte)n[0], _deposito, (byte)n[1]); break;
                 case "misturar": await _conexao!.SendChaosMachineMixRequestAsync((ChaosMachineMixRequest.ChaosMachineMixType)n[0], 0); break;
                 case "kanturu": await _conexao!.SendKanturuEnterRequestAsync(); break;
                 case "fechar": await _conexao!.SendCraftingDialogCloseRequestAsync(); break;

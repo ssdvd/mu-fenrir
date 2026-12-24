@@ -29,6 +29,7 @@ case "${1:-}" in
           com_robo testar_pocoes_reset "$banco"
           com_robo testar_jerint "$banco"
           com_robo testar_zen_party "$banco"
+          com_robo testar_bonus_novato "$banco"
           # Por último: muda a fase de itens e reinicia o jogo.
           com_robo testar_fases_jogo "$banco" "$jogo" "$(compor ps -q mu-online-backup)" ;;
   descer) compor down -v ;;
