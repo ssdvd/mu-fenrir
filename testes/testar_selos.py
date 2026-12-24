@@ -118,7 +118,8 @@ def troca():
         and split_part(d."Designation", '||', 1) in ('Base Energy', 'Current Mana', 'Current Ability');
       insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
         select gen_random_uuid(), c."InventoryId", d."Id", 40, 1, 0, false, 0, 0 from data."Character" c, config."ItemDefinition" d where c."Name" = '{nome}' and d."Group" = 14 and d."Number" = 10;""")
-    da_loja = [RIQUEZA, DIVINDADE, MESTRE_RIQ, AURA_SD, RAPIDEZ, BATALHA]
+    # Todos os que têm prazo, até os que na loja se excluem: aqui é o ícone que importa. A XP fica em 1 + 0,5 + 1 + 0,5.
+    da_loja, xp_da_loja = [ASCENSAO, RIQUEZA, CURA, DIVINDADE, MESTRE_ASC, MESTRE_RIQ, AURA_AG, AURA_SD, RAPIDEZ, DEFESA, IRA, MAGIA, VIDA, MANA, BATALHA, FORCA], 3
     ligar(nome, *da_loja)
     ver = ("esperar:3", "icones", "diz:/espia")
     caminhos = [("entrada", []), ("portal", [f"portal:{portal[0]}"]), ("janela M", [f"teleporte:{ate[0]}"]), ("pergaminho da cidade", ["usar:40:0"]), ("janela M, outra cidade", [f"teleporte:{ate[3]}"])]
@@ -146,7 +147,7 @@ def troca():
             inicio = {e: hora + s for e, s in na_tela.items() if s}
         errados = [e for e in esperados if na_tela.get(e) and abs(hora + na_tela[e] - inicio.get(e, 0)) > 3]
         print(f"{caso}: no servidor {sorted(no_servidor)}, XP x{ficha['xp']:g}; na tela {na_tela}")
-        if not set(esperados) <= no_servidor or ficha["xp"] != (2 if RIQUEZA in esperados else 1):
+        if not set(esperados) <= no_servidor or ficha["xp"] != (xp_da_loja if RIQUEZA in esperados else 1):
             falhas.append(f"{caso}: o servidor perdeu o bônus")
         if faltam:
             falhas.append(f"{caso}: sumiram da tela os ícones {faltam}")
@@ -156,6 +157,25 @@ def troca():
             falhas.append(f"{caso}: tempo errado em {errados}")
         if set(na_tela) - set(esperados):
             falhas.append(f"{caso}: ícones a mais {set(na_tela) - set(esperados)}")
+
+    # Buffs que não são da loja: magias de outras classes e a cerveja.
+    def buffs(caso):
+        oque, conta, classe, passos, quantos = caso
+        criar(conta, 0, 135, 125, classe=classe)
+        sql(f"""update data."StatAttribute" s set "Value" = 30000 from config."AttributeDefinition" d where d."Id" = s."DefinitionId" and s."CharacterId" = {dele(conta)}
+            and split_part(d."Designation", '||', 1) in ('Base Energy', 'Current Mana', 'Current Ability');
+          insert into data."SkillEntry" ("Id", "SkillId", "CharacterId", "Level") select gen_random_uuid(), s."Id", {dele(conta)}, 0 from config."Skill" s where s."Number" in (16, 27, 28);
+          insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
+            select gen_random_uuid(), c."InventoryId", d."Id", 40, 1, 0, false, 0, 0 from data."Character" c, config."ItemDefinition" d where c."Name" = '{conta}' and d."Group" = 14 and d."Number" = 9;""")
+        return oque, quantos, icones(jogar(conta, "esperar:2", *passos, "esperar:1", "icones", f"teleporte:{ate[3]}", "esperar:3", "icones"))
+
+    outros = [("Barreira de Alma", "bar" + sufixo, 2, ["magia:16"], 1), ("Ataque e Defesa da Elfa", "elf" + sufixo, 8, ["magia:27", "esperar:1", "magia:28"], 2), ("cerveja", "cer" + sufixo, None, ["usar:40:0"], 1)]
+    with ThreadPoolExecutor(3) as p:
+        for oque, quantos, ((h1, antes), (h2, depois)) in p.map(buffs, outros):
+            print(f"{oque}: na tela {antes} e, em outra cidade, {depois}")
+            certos = [e for e, seg in antes.items() if seg and depois.get(e) and abs(h1 + seg - h2 - depois[e]) <= 3]
+            if len(antes) != quantos or len(certos) != quantos:
+                falhas.append(f"{oque}: ícone ou tempo perdido, de {antes} para {depois}")
     assert not falhas, "\n- ".join(["", *falhas])
     return "ícone, tempo e bônus continuam em toda troca de mapa, na morte e ao trocar de personagem"
 
