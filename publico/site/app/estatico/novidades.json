@@ -1,5 +1,11 @@
 [
   {
+    "resumo": "Os itens de consumir agora dizem o que fazem.",
+    "novo": [
+      "Passe o mouse em uma poção, comida, joia, caixa, selo ou pergaminho para ver o que faz, quanto e por quanto tempo. Os pergaminhos e orbes de habilidade contam o que a habilidade faz."
+    ]
+  },
+  {
     "versao": "1.3.0",
     "data": "2026-12-24",
     "resumo": "VIP de 30 dias, uma moeda só na loja, 5 resets e 1.500 pontos para todos, e caixas que sempre dão item excelente.",
