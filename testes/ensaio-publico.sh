@@ -25,6 +25,7 @@ case "${1:-}" in
           com_robo testar_mercado_jogo "$banco" "$SITE_ORIGEM"
           com_robo testar_baus "$banco"
           com_robo testar_loja_jogo "$banco" "$SITE_ORIGEM"
+          com_robo testar_doacao_simultanea "$banco"
           com_robo testar_efeitos "$banco"
           com_robo testar_pocoes_reset "$banco"
           com_robo testar_jerint "$banco"
