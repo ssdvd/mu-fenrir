@@ -8,7 +8,8 @@
       "O Leo, do reset, agora também fica em Devias, Noria e Elvenland.",
       "O comando /vip mostra até quando vai o seu VIP e quanto resta de MU Helper hoje.",
       "Compre Caixas de Kundun na quantidade que quiser, até 120 por vez. O que não couber no inventário vai para o Baú 1.",
-      "O Lahap, que junta e separa joias, agora fica ao lado de todos os baús."
+      "O Lahap, que junta e separa joias, agora fica ao lado de todos os baús.",
+      "Mais spots em todos os mapas de caça e longe das cidades. O guia mostra só alguns: descubra os outros."
     ],
     "melhorou": [
       "A loja do jogo tem só duas moedas: Fenrir Coins e Pontos Goblin. Seus W Coin viram Fenrir Coins quando você entrar: 10 W Coin (C) ou 12 W Coin (P) valem 1.",
@@ -18,11 +19,15 @@
       "A Expansão do Baú é para quem já tem os 10 baús. Quem já comprou não perde nada.",
       "Toda caixa, menos a da Sorte, dá sempre um item excelente. Com muita sorte, ele vem com sorte e duas opções excelentes.",
       "As lojas de quem vende poções estão arrumadas: vida de um lado, mana do outro e flechas embaixo.",
-      "Novos preços na loja: os Pergaminhos de Batalha e de Força ficaram mais caros, a Joia da Vida ficou mais barata e a da Harmonia, mais cara."
+      "Novos preços na loja: os Pergaminhos de Batalha e de Força ficaram mais caros, a Joia da Vida ficou mais barata e a da Harmonia, mais cara.",
+      "Os monstros voltam em 6 segundos."
     ],
     "corrigido": [
       "Os guardas das cidades agora respondem quando você clica neles.",
-      "Na loja do Hanzo, uma espada ficava escondida embaixo da outra."
+      "Na loja do Hanzo, uma espada ficava escondida embaixo da outra.",
+      "Os itens sempre caem onde o monstro morreu, mesmo longe do ponto dele.",
+      "MU Helper: buffs que já estão ativos não são mais lançados sem parar. Acontecia com buffs de mestre do Lutador da Fúria e, em grupo, com buffs que só valem para quem lança.",
+      "A página Doar não mostra mais um código no lugar do nome de quem recebe."
     ]
   },
   {
