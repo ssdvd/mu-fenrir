@@ -271,6 +271,8 @@
   ["h", "PvP e PK"],
   ["p", "Odin e Thor permitem PvP. Segure *Ctrl* e clique para atacar outro jogador. Quem mata sem ser atacado vira *PK* e não entra na Devil Square, no Blood Castle e no Chaos Castle."],
   ["p", "O PK passa com o tempo. O *Confessor*, nas quatro cidades, limpa na hora por 10 milhões de Zen por morte. O VIP limpa de graça com */pkclear*. Defender-se, guerra de guildas e matar um PK não contam."],
+  ["h", "Duelo x1"],
+  ["p", "Desafie alguém pela tecla *D*. Se a pessoa aceitar, os dois vão para uma das *arenas de Lorencia*, ao lado da ponte sul, e quem quiser assiste da ponte. Vence quem fizer *10 mortes*. Pede nível 30 e 30 mil de Zen de cada um, não dá PK e ninguém perde item."],
   ["h", "Gens"],
   ["p", "No nível 50, escolha um lado: *Duprian*, em Lorencia, ou *Vanert*, em Noria. Em Vulcanus, os dois lados se enfrentam sem virar PK, e cada vitória rende contribuição. A tecla *B* mostra a sua posição."],
   ["aviso", "6-0", "Nunca passe a sua senha. A equipe não pede."]]}

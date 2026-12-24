@@ -297,7 +297,12 @@ def conferir(dados: bytes, chave: int) -> bytes:
 
 def habilidades(dados: bytes, nomes: dict[int, str]) -> bytes:
     """Nomes de habilidade em português: o número é a posição do registro. Registro de 88 bytes, nome nos 32 primeiros."""
-    return somado([campo(nomes.get(i, ""), 32) + r[32:] for i, r in enumerate(por_registro(conferir(dados, 0x5A18), 88))], 0x5A18)
+    registros = [campo(nomes.get(i, ""), 32) + r[32:] for i, r in enumerate(por_registro(conferir(dados, 0x5A18), 88))]
+    # No original, o nome em inglês da 380 (Expansão de Magia de mestre) não coube nos 32 bytes e o "er" do fim caiu em cima do nível
+    # exigido. O jogo pedia 138 mil de energia e nunca lançava o buff. O nível certo é o das outras duas versões, 233 e 383.
+    assert registros[380][32:34] == b"er" and registros[233][32:34] == registros[383][32:34] == struct.pack("<H", 220)
+    registros[380] = registros[380][:32] + registros[233][32:34] + registros[380][34:]
+    return somado(registros, 0x5A18)
 
 
 # Registro da árvore master: posição, classe, grupo, pontos, nível máximo, seta, dois requisitos, habilidade e valor inicial.

@@ -46,14 +46,20 @@ def emenda(cifrado: bytes, inicio: int, novo: list[int], sobra: range, folga: ra
 
 def piso(cifrado: bytes) -> list[tuple[int, int, bytes]]:
     """Segunda camada de piso e quanto ela cobre a primeira, que continua a água do fosso."""
-    trocas = []
+    trocas, aberto = [], abrir(cifrado)
+    camada, mistura = 2 + 65536, 2 + 131072
     for y0 in ARENAS.values():
         for y in range(y0 - 1, y0 + LADO + 1):
             linha = [BORDA if x in (X - 1, X, X + LADO - 1, X + LADO) or y in (y0 - 1, y0, y0 + LADO - 1, y0 + LADO) else PEDRA for x in range(X - 1, X + LADO + 1)]
-            trocas.append(emenda(cifrado, 2 + 65536 + y * 256 + X - 1, linha, range(256)))
+            # O byte da emenda cai na primeira casa em que esta camada não aparece.
+            x = X + LADO + 1
+            while any(aberto[mistura + (y + j) * 256 + x + i] for i in (0, 1) for j in (0, 1)):
+                linha.append(aberto[camada + y * 256 + x])
+                x += 1
+            trocas.append(emenda(cifrado, camada + y * 256 + X - 1, linha, range(256)))
         for y in range(y0, y0 + LADO + 1):
             # A casa antes e a borda do fim variam um pouco: ficam no declive e debaixo da mureta.
-            trocas.append(emenda(cifrado, 2 + 131072 + y * 256 + X - 1, [0] + [255] * LADO, range(170, 256), range(90)))
+            trocas.append(emenda(cifrado, mistura + y * 256 + X - 1, [0] + [255] * LADO, range(170, 256), range(90)))
     return sorted(trocas)
 
 
