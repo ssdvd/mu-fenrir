@@ -49,7 +49,7 @@ function navegar(foco) {
 }
 window.addEventListener("hashchange", () => navegar(true));
 
-/* ---------- capa: brasas do lado do Odin e faíscas azuis do lado do Thor ---------- */
+/* ---------- capa: brasas do lado do fogo e faíscas azuis do lado do raio ---------- */
 const ceu = (() => {
   const tela = $("#ceu"), botao = $("#parar"), g = tela.getContext("2d");
   const calmo = matchMedia("(prefers-reduced-motion: reduce)");
@@ -486,7 +486,7 @@ async function abrirConta() {
   if (conta) {
     preencher($("#personagens"), "personagens", conta.personagens);
     if (conta.personagens.length) recado($("#personagens-recado"));
-    else recado($("#personagens-recado"), "Nenhum personagem ainda", "O primeiro se cria dentro do jogo, em Odin ou em Thor.", atalho("Baixar o jogo", "#baixar"));
+    else recado($("#personagens-recado"), "Nenhum personagem ainda", "O primeiro se cria dentro do jogo.", atalho("Baixar o jogo", "#baixar"));
   }
 }
 $("#sair").addEventListener("click", async () => { await api("sair", {}).catch(() => {}); abrirConta(); });

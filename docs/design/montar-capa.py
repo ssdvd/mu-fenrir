@@ -1,6 +1,7 @@
 """Remonta as pinturas originais do jogo, que o cliente guarda cortadas em pedaços, e grava as imagens do site.
 
 Uso, na raiz do repo: python docs/design/montar-capa.py <pasta Data do cliente>   (precisa de Pillow)
+Use um cliente com a arte de fábrica: o gerar-telas.py troca essas mesmas telas pelas nossas no pacote do launcher.
 A tela de carregamento tem duas versões da mesma pintura, a do fogo e a do raio, deslocadas em 642 pixels.
 Juntas, elas dão a cena inteira: o cavaleiro no meio, o fogo de um lado e o raio do outro.
 """
@@ -8,7 +9,7 @@ import io
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 INTERFACE, LOGO = Path(sys.argv[1]) / "Interface", Path(sys.argv[1]) / "Logo"
 SAIDA = Path(__file__).resolve().parents[2] / "publico/site/app/estatico"
@@ -41,6 +42,16 @@ for x in range(inicio + JUNTA):
     passagem.putpixel((x, 0), max(0, (x - inicio) * 255 // JUNTA))
 capa.paste(raio, (DESLOCAMENTO, 0), passagem.resize((LARGURA, ALTURA)))
 capa.save(SAIDA / "cena.jpg", quality=86, optimize=True, progressive=True)
+
+# Imagem que aparece quando alguém manda o link: 1200 x 630, com o nome.
+previa = Image.new("RGB", (1200, 630), "#07090f")
+cena = capa.resize((1500, 1500 * ALTURA // capa.width), Image.LANCZOS)
+sombra = Image.new("L", (1, cena.height))
+for y in range(cena.height):
+    sombra.putpixel((0, y), 255 if y < 230 else max(0, 255 - (y - 230) * 255 // (cena.height - 250)))
+previa.paste(cena, (-150, 0), sombra.resize(cena.size))
+ImageDraw.Draw(previa).text((600, 505), "MU Fenrir", "#f1ede6", ImageFont.truetype(SAIDA / "fontes/grenze-gotisch.woff2", 170), "mm")
+previa.save(SAIDA / "capa.jpg", quality=88, optimize=True)
 
 pintura("lo_back_s5_im0{}.OZJ").save(SAIDA / "season6.jpg", quality=84, optimize=True, progressive=True)
 

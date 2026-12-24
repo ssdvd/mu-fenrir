@@ -2,7 +2,7 @@
 
 Dezembro de 2026. Em 22/12/2026 o David pediu trocar o visual nórdico claro por dark fantasy, junto com o nome MU Fenrir. As seções 4 e 6 já descrevem essa direção.
 
-As capturas em `docs/design/*.jpg` (`cadastro`, `capa-celular`, `capa-desktop` e `ranking`) ainda são do visual anterior e serão trocadas. As telas com ranking usam nomes fictícios do modo de desenvolvimento.
+Em 24/12/2026 ele achou o resultado amador e pediu um visual moderno. A amostra foi aprovada no mesmo dia, sem os nomes coloridos dos servidores na capa. As seções 4 a 7 descrevem essa versão; as capturas em `docs/design/*.jpg` são dela, com dados fictícios.
 
 ## 1. Diagnóstico da primeira versão
 
@@ -40,55 +40,41 @@ Só estrutura, densidade e acabamento. Nenhum texto, marca, arte ou código foi 
 
 O mudream.online também foi tentado, mas responde com verificação antirrobô e não foi avaliado.
 
-## 4. Direção: MU Fenrir, dark fantasy
+## 4. Direção: a pintura do jogo, e o resto quieto
 
-**Nome.** Fenrir é o lobo da mitologia nórdica que os deuses acorrentaram. Combina com os servidores Odin e Thor e já é conhecido de quem jogou MU. O domínio não muda.
+**Ideia central.** A capa é a pintura original da tela de carregamento do MU: o cavaleiro entre o fogo e o raio. O cliente a guarda cortada em pedaços e em duas versões de cor; `montar-capa.py` junta tudo de novo. A pintura da Season 6 aparece no meio da página inicial e em Baixar, e o céu da tela de login fica atrás dos títulos das outras páginas.
 
-**Ideia central.** O lobo domina a cena, com noite fechada atrás e uma fortaleza ao longe na névoa. A luz vem de dois lugares: lua fria em cima e brasa embaixo. Cada jogador online é um par de olhos em brasa no escuro da base. Com zero online a cena continua completa. É o único elemento de espetáculo; o resto é quieto.
+**O que saiu.** Molduras de metal, cantoneiras, letras em degradê, grão de pedra e o lobo ilustrado da capa. O lobo ficou no ícone ao lado do nome.
 
-**Materiais.** Pedra negra no fundo, aço envelhecido em títulos e molduras, névoa para separar os planos, brasa no que está vivo ou se aciona e dourado envelhecido em links e títulos de seção. A página é escura de ponta a ponta. O descanso da vista vem do espaço e do contraste entre planos, não de um bloco claro.
+**Paleta.** Variáveis no topo de `estilo.css`, que é a referência se algo divergir daqui. Fundo noturno (`--noite`), painel liso (`--painel`), texto cor de osso (`--osso`). Vermelho (`--fogo`) é ação, ouro é destaque e primeiro lugar, azul (`--raio`) é foco do teclado e conjunto antigo, verde (`--vivo`) é item excelente e servidor no ar.
 
-**Paleta.** Variáveis no topo de `estilo.css`, que é a referência se algo divergir daqui.
+**Tipografia.** Figtree em tudo, de 400 a 900. Grenze Gotisch só no nome MU Fenrir. Sem frases em maiúsculas.
 
-| Material | Variável e hex | Uso |
-|---|---|---|
-| Pedra negra | `--breu` `#08090c`, `--pedra` `#101217`, `--pedra-clara` `#1b1e25` | Fundo e painéis, com grão de pedra |
-| Aço envelhecido | `--junta` `#2b3039`, `--aco` `#6f7986`, `--prata` `#c3cad3` | Bordas, molduras, subtítulos |
-| Névoa | `--texto-cor` `#d9dde2`, `--texto-suave` `#a7afba` | Texto sobre a pedra |
-| Dourado envelhecido | `--ouro` `#c9a45c`, `--ouro-claro` `#e8cf98` | Links, títulos de seção |
-| Brasa | `--brasa` `#ff7a2a`, `--brasa-clara` `#ffb27a` | Faíscas, olhos, foco do teclado |
+**Mercado.** O item é o protagonista: imagem grande, brilho atrás na cor da raridade, nível no canto. O filtro de tipo usa itens do jogo como ícone. Os botões da vitrine só ficam vermelhos ao passar ou focar, para não brigar com os itens.
 
-Brasa e dourado são acento. Texto corrido fica na cor de névoa.
-
-**Tipografia.** Títulos em Palatino, do próprio sistema, com degradê de metal: prata no título da página, dourado nos de seção. Alegreya Sans 400 e 700 no texto: humanista, de traço caligráfico, clara em formulário e tabela. Corpo de 19 px no desktop. A Grenze Gotisch saiu do site e ficou no nome desenhado nas artes e no tema próprio do jogo. Sem frases em maiúsculas.
-
-**Grade.** Coluna de 72rem alinhada à esquerda, margem mínima de 20 px. Quebras em 64, 54 e 40rem.
-
-**Componentes.** A laje é um painel de pedra com moldura de aço e guarda o que é dado ou ação: fatos, ranking, formulários. O botão é uma chapa de aço com brasa por baixo.
+**Grade.** Coluna de 76rem alinhada à esquerda, margem mínima de 20 px. Quebras em 70, 54 e 40rem. No celular a vitrine tem duas colunas, e os tipos rolam de lado.
 
 **Voz.** Direta, na segunda pessoa, sem exagero de anúncio. Vazio é convite ("O primeiro lugar está livre"); erro diz o que houve e o que fazer.
 
-**Movimento.** Só na capa: brasas subindo e um par de olhos em brasa por jogador online. Tem botão para parar, pausa fora da tela ou com a aba escondida e não roda com movimento reduzido. Acima de 90 jogadores o desenho para de crescer; o texto traz sempre o número exato.
-
-**Cuidado com símbolos.** Runas, quando aparecem nas artes, são do futhark recente e escrevem só nomes (Fenrir, Odin, Thor). Ficam de fora sinais isolados e runas do futhark antigo apropriados por grupos extremistas.
+**Movimento.** Só na capa: brasas de um lado e faíscas azuis do outro. Tem botão para parar, pausa fora da tela ou com a aba escondida e não roda com movimento reduzido.
 
 ## 5. Arquitetura e fluxos
 
-Seis páginas num HTML só, com os mesmos endereços de antes: `#inicio`, `#cadastro`, `#baixar`, `#rankings`, `#conta`, `#informacoes`. No desktop, menu no topo com "Criar conta" em destaque. Até 54rem, barra fixa embaixo com as cinco tarefas, ao alcance do polegar, e "Informações" no topo.
+Seis páginas num HTML só, com os mesmos endereços de antes: `#inicio`, `#cadastro`, `#baixar`, `#rankings`, `#conta`, `#informacoes`. No desktop, menu no topo com "Criar conta" em destaque. Até 54rem, barra fixa embaixo com as cinco tarefas, ao alcance do polegar, e Baixar, Novidades e Doar no topo. "Informações" fica no rodapé.
 
-- **Visita:** promessa, botões e estado do servidor na primeira dobra; fatos; três passos; ranking e servidores; o que há e o que não há; aviso de projeto de testes.
+- **Visita:** promessa, botões e jogadores online na primeira dobra; fatos; itens à venda, que somem se não houver nenhum; ranking e última versão; Season 6; três passos; aviso de projeto de testes.
 - **Cadastro:** os avisos da senha ficam ao lado do formulário (abaixo, no celular). O erro aparece junto do campo. Ao terminar, o formulário dá lugar ao próximo passo, baixar o jogo. Cadastro fechado e servidor fora do ar avisam antes de a pessoa preencher.
 - **Download:** quatro marcos. No celular, um aviso diz que o jogo é só para Windows e oferece enviar o link para o computador.
-- **Jogo:** abrir pelo atalho que o launcher cria, depois escolher Odin ou Thor.
+- **Jogo:** abrir pelo atalho que o launcher cria, depois entrar no Thor, ou no Odin com VIP.
 - **Ranking:** no celular, classe, master e guilda descem para baixo do nome, sem rolagem lateral.
 
 Estados cobertos: carregando, vazio, erro com nova tentativa, fora do ar, cadastro fechado, conta sem personagens.
 
 ## 6. Arte, fontes e licenças
 
-- **Ilustrações:** a abertura com o lobo e a barra do jogo foram feitas pelo David no Gemini (`docs/design/origem`) e viram as peças do jogo, do site e do launcher em `adaptar-arte.py`. Logo, emblema e faixa das páginas internas são desenhados por código em `telas.html` e fotografados por `gerar-telas.py`.
+- **Ilustrações:** a capa, a Season 6, o céu e a prévia do link saem do cliente do jogo por `docs/design/montar-capa.py`. Use um cliente com a arte de fábrica, porque o pacote do launcher troca essas telas. O lobo do ícone, do jogo e do launcher continua saindo de `gerar-telas.py` e `adaptar-arte.py`.
 - **Itens do mercado:** `docs/design/gerar-itens.py` desenha cada item a partir do modelo 3D do cliente, na posição do inventário, e grava em `estatico/itens`, junto com os nomes em português do jogo (`itens.json`). Rodar de novo quando o pacote de dados do cliente mudar (uns 2 minutos).
-- **Fontes:** Palatino Linotype, que já vem no Windows, no logo, nos títulos do site, no jogo e no launcher. Em aparelhos sem ela o site usa Palatino, Book Antiqua ou Georgia. [Alegreya Sans](https://github.com/google/fonts/tree/main/ofl/alegreyasans) no texto do site, SIL Open Font License 1.1, servida pelo próprio site com a licença em `estatico/fontes/`.
+- **Fontes:** Figtree e Grenze Gotisch, as duas com SIL Open Font License 1.1, servidas pelo próprio site com as licenças em `estatico/fontes/`. A Alegreya Sans continua na pasta porque `telas.html` a usa nas artes do jogo.
 
 ## 7. Limites
 

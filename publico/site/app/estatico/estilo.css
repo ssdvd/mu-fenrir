@@ -1,4 +1,4 @@
-/* A pintura original do jogo manda no visual: vermelho de laca e fogo do lado do Odin, azul de raio do lado do Thor.
+/* A pintura original do jogo manda no visual: vermelho de laca e fogo de um lado, azul de raio do outro.
    O resto é quieto: fundo noturno, painéis lisos, uma família de letra. Vermelho é ação; azul é foco e informação; ouro é preço e primeiro lugar. */
 @font-face { font-family: "Figtree"; src: url("/fontes/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
 @font-face { font-family: "Grenze Gotisch"; src: url("/fontes/grenze-gotisch.woff2") format("woff2"); font-display: swap; }
@@ -20,7 +20,7 @@
   --vivo: #5fd49b;
   --alerta: #ff8d72;
   --letra: "Figtree", "Segoe UI", system-ui, sans-serif;
-  --nome: "Grenze Gotisch", "Figtree", serif; /* só no nome do servidor e dos reinos */
+  --nome: "Grenze Gotisch", "Figtree", serif; /* só no nome do servidor */
   --lateral: max(1.25rem, calc((100vw - 76rem) / 2));
 }
 * { box-sizing: border-box; }
@@ -61,7 +61,7 @@ b { color: var(--osso); font-weight: 700; }
 .menu .entrar { margin-left: auto; }
 .barra { display: none; }
 
-/* ---------- capa: o cavaleiro entre o fogo do Odin e o raio do Thor ---------- */
+/* ---------- capa: o cavaleiro entre o fogo e o raio ---------- */
 main { flex: 1; }
 #conteudo:focus { outline: none; } /* recebe o foco só para anunciar a troca de página */
 .capa { position: relative; isolation: isolate; overflow: hidden; height: calc(100vh - 4.25rem); min-height: 38rem; max-height: 60rem; display: flex; align-items: flex-end; justify-content: center; }
@@ -76,9 +76,6 @@ main { flex: 1; }
 .estado::before { content: ""; flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: var(--borda); }
 .estado[data-situacao="no-ar"]::before { background: var(--vivo); }
 .estado[data-situacao="fora"]::before { background: var(--alerta); border-radius: 0; }
-.reino { position: absolute; z-index: 2; bottom: 4rem; margin: 0; font: clamp(4rem, 8vw, 7.5rem)/.8 var(--nome); color: #fff; }
-.odin { left: var(--lateral); color: #ffd9b0; text-shadow: 0 0 2.5rem #ff6a1f, 0 0 .5rem rgb(120 30 0 / .9); }
-.thor { right: var(--lateral); color: #dbe8ff; text-shadow: 0 0 2.5rem #3f7dff, 0 0 .5rem rgb(0 20 90 / .9); }
 .parar { position: absolute; z-index: 2; right: 1rem; top: 1rem; font: 600 .9rem var(--letra); color: var(--osso); background: rgb(7 9 15 / .8); border: 1px solid var(--borda); border-radius: 4px; padding: .35rem .7rem; min-height: 2rem; cursor: pointer; }
 .parar:hover { border-color: var(--osso); }
 
@@ -88,7 +85,7 @@ main { flex: 1; }
 .laje { padding: 1.8rem; }
 .capa + .miolo { padding-top: 0; }
 .fatos { margin: 0; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 1rem 2rem; padding: 1.6rem 0; border-block: 1px solid var(--linha); }
-.fatos div { display: flex; flex-direction: column-reverse; }
+.fatos div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .fatos dt { color: var(--texto-suave); }
 .fatos dd { margin: 0; font-size: 1.75rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; color: var(--osso); }
 .fatos.sem-noticias dd { font-size: 1.05rem; color: var(--texto-suave); letter-spacing: 0; }
@@ -162,7 +159,10 @@ form .botao { margin-top: .9rem; }
 /* ---------- baixar ---------- */
 .no-celular { display: none; }
 [data-pagina] { position: relative; }
-.passos { list-style: none; counter-reset: p; margin: 1rem 0 0; padding: 0; max-width: 54rem; }
+/* O mago da pintura da Season 6, ao lado dos passos, onde a tela larga ficaria vazia. */
+.com-fenrir { position: relative; isolation: isolate; }
+.com-fenrir::after { content: ""; position: absolute; z-index: -1; top: 0; right: max(0rem, calc(var(--lateral) - 4rem)); width: 28rem; height: 44rem; background: url("/season6.jpg?v=10") 2% 0 / auto 100% no-repeat; -webkit-mask: radial-gradient(closest-side, #000 45%, transparent); mask: radial-gradient(closest-side, #000 45%, transparent); }
+.passos { list-style: none; counter-reset: p; margin: 1rem 0 0; padding: 0; max-width: 46rem; }
 .passos > li { counter-increment: p; position: relative; padding: 0 0 2.4rem 4.5rem; }
 .passos > li::before { content: counter(p); position: absolute; left: 0; top: -.35rem; font-size: 2.8rem; font-weight: 900; line-height: 1; color: var(--brasa); }
 .passos > li:not(:last-child)::after { content: ""; position: absolute; left: .8rem; top: 3.2rem; bottom: 1rem; width: 2px; background: var(--linha); }
@@ -320,11 +320,13 @@ dialog .peca .preco { margin: 0; }
 .conversao li { padding: 1.3rem 1.5rem 1.5rem; font-weight: 700; color: var(--osso); }
 .conversao b { font-size: 2.2rem; font-weight: 900; line-height: 1.1; color: var(--ouro); margin-right: .2rem; }
 .conversao small { display: block; font-weight: 400; }
+.miolo > h2 + p:not(.nota) { margin-top: .7rem; }
 #doar-minhas { margin-bottom: 2.5rem; }
 #doar-minhas h2 { margin-bottom: 1rem; }
 
 /* ---------- telas menores ---------- */
 @media (max-width: 70rem) {
+  .com-fenrir::after { content: none; }
   .topo { gap: 1.1rem; }
   .menu { gap: 1.15rem; margin-left: 0; font-size: 1rem; }
   .tipos { grid-template-columns: repeat(6, 1fr); }
@@ -333,7 +335,6 @@ dialog .peca .preco { margin: 0; }
   .dupla, .par { gap: 2rem 2.5rem; }
   .season > div { grid-template-columns: 1fr 1fr; }
   .season h2 { grid-column: 1 / -1; }
-  .reino { opacity: .9; bottom: 45%; }
 }
 @media (max-width: 54rem) {
   body { padding-bottom: calc(4.1rem + env(safe-area-inset-bottom)); }
@@ -350,7 +351,6 @@ dialog .peca .preco { margin: 0; }
   .cena, #ceu { height: min(112vw, 41rem); }
   .capa::before { content: none; }
   .convite { padding-bottom: 2.4rem; }
-  .reino { bottom: auto; top: min(58vw, 21rem); font-size: clamp(3rem, 14vw, 5rem); }
   .fatos { grid-template-columns: 1fr 1fr; justify-content: normal; }
   .filtros { grid-template-columns: 1fr 1fr; }
   .filtros .busca { grid-column: 1 / -1; }
