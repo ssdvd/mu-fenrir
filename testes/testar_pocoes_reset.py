@@ -66,8 +66,10 @@ def cidade(caso):
     nome, lugar, npc, mapa, x, y, casa = caso
     criar(nome)
     por(nome, mapa, x, y)
+    grande, de_tres = map(int, sql(f"""select i."ItemSlot" from data."Item" i join config."MonsterDefinition" m on m."MerchantStoreId" = i."ItemStorageId" and m."Number" = {npc}
+      join config."ItemDefinition" d on d."Id" = i."DefinitionId" and d."Group" = 14 and d."Number" = 3 where i."Level" = 0 order by i."Durability" desc""").split())
     # Vida grande em pacote de 255 e no de 3, o da combinação: 1.500 por unidade nos dois.
-    saida = jogar(nome, f"falar:{npc}", f"comprar:{casa + 3}", f"comprar:{casa + 4}", "fechar")
+    saida = jogar(nome, f"falar:{npc}", f"comprar:{grande}", f"comprar:{de_tres}", "fechar")
     assert mochila(nome) == {CASA: 255, CASA + 1: 3} and zen(nome) == 10_000_000 - 258 * 1500, (lugar, saida, mochila(nome), zen(nome))
     return "compra em " + lugar
 
@@ -93,7 +95,7 @@ def pilha():
     assert mochila(nome) == {CASA: 45, CASA + 3: 50} and zen(nome) - antes == 255 * 1500 // 3, (s, mochila(nome), zen(nome) - antes)
     # Pacote de 255 com pilha parcial: abre outra pilha e a parcial fica como estava. O preço de cada pacote vem por unidade.
     por(nome, 7, 25, 17, itens=[(CASA, 3, 100)])
-    jogar(nome, "falar:253", *(f"comprar:{c}" for c in (0, 1, 2, 3, 5, 6, 7, 13)), "fechar")
+    jogar(nome, "falar:253", *(f"comprar:{c}" for c in (0, 1, 2, 3, 5, 6, 7, 12)), "fechar")
     assert mochila(nome) == {CASA: 100, **{CASA + 1 + i: 255 for i in range(8)}}, mochila(nome)
     pago = 10_000_000 - zen(nome)
     # O mesmo total que o cliente mostra (PrecoDaPilha.cs): sem ele, a média sairia por 84.100.

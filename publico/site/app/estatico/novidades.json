@@ -1,5 +1,17 @@
 [
   {
+    "resumo": "Um vendedor para cada classe nas quatro cidades, com os sets, as armas e as magias do começo.",
+    "novo": [
+      "Vendedores por classe em Lorencia, Devias, Noria e Elvenland: cada um vende os primeiros sets, as armas e as magias ou orbes básicos da classe dele.",
+      "O bilhete do Chaos Castle entrou na loja do jogo (tecla X)."
+    ],
+    "melhorou": [
+      "Os convites de evento não são mais vendidos por NPC: caem dos monstros ou se compram na loja do jogo. A Armadura do Guarda, do Chaos Castle, agora também cai.",
+      "As lojas dos NPCs foram arrumadas, sem espaços vazios entre os itens.",
+      "Só um Lahap por cidade, ao lado do baú."
+    ]
+  },
+  {
     "versao": "1.3.0",
     "data": "2026-12-24",
     "resumo": "VIP de 30 dias, uma moeda só na loja, 5 resets e 1.500 pontos para todos, e caixas que sempre dão item excelente.",

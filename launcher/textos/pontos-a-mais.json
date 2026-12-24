@@ -1,10 +1,10 @@
 {
- "1": [[1, 150, 144, 0, "Lahap"], [1, 146, 113, 0, "Lahap"], [1, 133, 126, 0, "Confessor"], [1, 163, 117, 0, "Arena Azul"], [1, 163, 138, 0, "Arena Dourada"], [1, 158, 128, 0, "Mestre das Arenas"]],
- "3": [[1, 220, 66, 0, "Lahap"], [1, 214, 58, 0, "Leo"], [1, 218, 58, 0, "Confessor"]],
- "4": [[1, 172, 93, 0, "Lahap"], [1, 176, 103, 0, "Leo"], [1, 170, 104, 0, "Confessor"]],
+ "1": [[1, 146, 113, 0, "Lahap"], [1, 133, 126, 0, "Confessor"], [1, 163, 117, 0, "Arena Azul"], [1, 163, 138, 0, "Arena Dourada"], [1, 158, 128, 0, "Mestre das Arenas"], [1, 114, 131, 0, "Loja do Cavaleiro (BK)"], [1, 114, 121, 0, "Loja do Mago (SM)"], [1, 114, 119, 0, "Loja da Elfa (ME)"], [1, 114, 133, 0, "Loja do Gladiador (MG)"], [1, 114, 135, 0, "Loja do Lorde (DL)"], [1, 114, 117, 0, "Loja da Invocadora (SUM)"], [1, 114, 137, 0, "Loja do Lutador (RF)"]],
+ "3": [[1, 220, 66, 0, "Lahap"], [1, 214, 58, 0, "Leo"], [1, 218, 58, 0, "Confessor"], [1, 204, 23, 0, "Loja do Cavaleiro (BK)"], [1, 207, 30, 0, "Loja do Mago (SM)"], [1, 209, 30, 0, "Loja da Elfa (ME)"], [1, 204, 21, 0, "Loja do Gladiador (MG)"], [1, 204, 19, 0, "Loja do Lorde (DL)"], [1, 211, 30, 0, "Loja da Invocadora (SUM)"], [1, 204, 17, 0, "Loja do Lutador (RF)"]],
+ "4": [[1, 172, 93, 0, "Lahap"], [1, 176, 103, 0, "Leo"], [1, 170, 104, 0, "Confessor"], [1, 183, 104, 0, "Loja do Cavaleiro (BK)"], [1, 193, 113, 0, "Loja do Mago (SM)"], [1, 193, 115, 0, "Loja da Elfa (ME)"], [1, 184, 106, 0, "Loja do Gladiador (MG)"], [1, 185, 108, 0, "Loja do Lorde (DL)"], [1, 193, 117, 0, "Loja da Invocadora (SUM)"], [1, 187, 110, 0, "Loja do Lutador (RF)"]],
  "5": [[1, 202, 79, 0, "Lahap"]],
  "8": [[1, 20, 17, 0, "Lahap"]],
  "35": [[1, 110, 56, 0, "Lahap"]],
- "52": [[1, 48, 229, 0, "Lahap"], [1, 48, 222, 0, "Leo"], [1, 52, 222, 0, "Confessor"]],
- "81": [[1, 122, 93, 0, "Lahap"], [1, 120, 132, 0, "Lahap"], [1, 158, 123, 0, "Lahap"]]
+ "52": [[1, 48, 229, 0, "Lahap"], [1, 48, 222, 0, "Leo"], [1, 52, 222, 0, "Confessor"], [1, 39, 225, 0, "Loja do Cavaleiro (BK)"], [1, 39, 215, 0, "Loja do Mago (SM)"], [1, 39, 217, 0, "Loja da Elfa (ME)"], [1, 40, 223, 0, "Loja do Gladiador (MG)"], [1, 40, 221, 0, "Loja do Lorde (DL)"], [1, 39, 213, 0, "Loja da Invocadora (SUM)"], [1, 38, 227, 0, "Loja do Lutador (RF)"]],
+ "81": [[1, 122, 93, 0, "Lahap"]]
 }

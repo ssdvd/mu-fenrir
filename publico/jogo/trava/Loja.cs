@@ -296,7 +296,7 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
 
     private static readonly Dictionary<(byte, short), MiniGameType> Bilhetes = new()
     {
-        [(13, 46)] = MiniGameType.DevilSquare, [(13, 47)] = MiniGameType.BloodCastle,
+        [(13, 46)] = MiniGameType.DevilSquare, [(13, 47)] = MiniGameType.BloodCastle, [(13, 121)] = MiniGameType.ChaosCastle,
     };
 
     public ItemIdentifier Key => new(null, grupo);

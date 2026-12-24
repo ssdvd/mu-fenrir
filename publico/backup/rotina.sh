@@ -17,7 +17,7 @@ preparar() {
   # Na primeira subida o jogo ainda está criando o banco: tenta até as tabelas existirem.
   tentativas=0
   until psql -q -X -v ON_ERROR_STOP=1 --single-transaction -f /usr/local/share/preparo.sql -f /usr/local/share/mercado.sql \
-      -f /usr/local/share/loja.sql -f /usr/local/share/baus.sql -f /usr/local/share/spots.sql -f /usr/local/share/pocoes.sql -f /usr/local/share/npcs.sql -f /usr/local/share/vip.sql -f /usr/local/share/arenas.sql -f /usr/local/share/fases.sql 2>/tmp/erro; do
+      -f /usr/local/share/loja.sql -f /usr/local/share/baus.sql -f /usr/local/share/spots.sql -f /usr/local/share/pocoes.sql -f /usr/local/share/npcs.sql -f /usr/local/share/vip.sql -f /usr/local/share/cidades.sql -f /usr/local/share/arenas.sql -f /usr/local/share/fases.sql 2>/tmp/erro; do
     tentativas=$((tentativas + 1))
     [ $((tentativas % 12)) -eq 0 ] && { echo "preparo ainda não passou:"; tail -2 /tmp/erro; }
     tocar_api
