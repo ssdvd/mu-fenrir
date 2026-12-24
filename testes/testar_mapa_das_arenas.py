@@ -22,7 +22,7 @@ def mudar(nome, funcao):
     return antes, depois
 
 
-ilha = {(x, y) for y0 in arenas.ARENAS.values() for y in range(y0, y0 + arenas.LADO) for x in range(arenas.X, arenas.X + arenas.LADO)}
+ilha = {(x, y) for y0, fundo in arenas.ilhas() for y in range(y0, y0 + fundo) for x in range(arenas.X, arenas.X + arenas.LADO)}
 cantos = {(x + i, y + j) for x, y in ilha for i in (0, 1) for j in (0, 1)}
 
 a, d = mudar("EncTerrain1.map", arenas.piso)
@@ -49,6 +49,6 @@ antigos, novos = ler(a), ler(d)
 assert len(d) == 4 + 30 * len(novos) and novos[1:len(antigos)] == antigos[1:] and novos[0][0] == antigos[0][0]
 assert max(abs(x - y) for x, y in zip(antigos[0][1:], novos[0][1:])) < 0.1, "o primeiro objeto saiu do lugar"
 assert [(o[0], round(o[1]), round(o[2])) for o in novos[len(antigos):]] == [(p[0], round(p[1] * 100), round(p[2] * 100)) for p in arenas.pecas()]
-presos = {(int(p[1]), int(p[2])) for p in arenas.pecas() if p[0] != arenas.MURETA}
+presos = {(int(p[1]), int(p[2])) for p in arenas.pecas() if p[0] not in (arenas.MURETA, arenas.PONTA, arenas.GRADE)}
 assert not presos & arenas.casas_livres(), "dá para andar por cima de estátua, bandeira ou fogueira"
 print("ok mapa das arenas")

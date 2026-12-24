@@ -1,4 +1,4 @@
--- Arenas de x1 em Lorencia: as duas primeiras salas do duelo passam para as ilhas do fosso, ao lado da ponte sul. As outras duas continuam na
+-- Arenas de Lorencia: as duas primeiras salas do duelo passam para as ilhas do fosso, ao lado da ponte sul. As outras duas continuam na
 -- Arena de Duelo. Roda junto com o preparo.sql. As portas entram uma vez só: o que for mudado depois no painel fica. O chão é aberto por
 -- publico/jogo/trava/ArenasDeX1.cs, e o desenho é de launcher/arenas.py. Vale na próxima subida do jogo.
 create schema if not exists preparo;
@@ -23,6 +23,22 @@ update config."DuelArea" set
   "SpectatorsGateId" = ('f3e41701-0005-4000-8000-' || lpad(("Index" * 10 + 3)::text, 12, '0'))::uuid
 where "Index" in (0, 1);
 insert into preparo.aplicado (lote) values ('arenas-x1');
+\endif
+
+-- O Mestre das Arenas, na ponte sul (publico/jogo/trava/MestreDasArenas.cs). É o monstro 378, que o jogo não usava; no cliente, a aparência dele
+-- vem do Monsters.json (npcs_novos() em launcher/gerar-pacote.py).
+select not exists (select from preparo.aplicado where lote = 'mestre-das-arenas') as falta_mestre \gset
+\if :falta_mestre
+do $$ begin
+  if not exists (select from config."MonsterDefinition" where "Number" = 378 and "NpcWindow" = 0) then
+    raise exception 'arenas: falta o monstro 378 no banco';
+  end if;
+end $$;
+update config."MonsterDefinition" set "Designation" = 'Mestre das Arenas' where "Number" = 378;
+insert into config."MonsterSpawnArea" ("Id", "MonsterDefinitionId", "GameMapId", "X1", "Y1", "X2", "Y2", "Direction", "Quantity", "SpawnTrigger", "WaveNumber")
+select 'f3e41701-0006-4000-8000-000000000001', n."Id", m."Id", 158, 128, 158, 128, 2, 1, 0, 0
+from config."GameMapDefinition" m, config."MonsterDefinition" n where m."Number" = 0 and m."Discriminator" = 0 and n."Number" = 378;
+insert into preparo.aplicado (lote) values ('mestre-das-arenas');
 \endif
 
 -- A resposta original do duelo cancela a luta quando os dois já estão em Lorencia. Desligada, entra a de ArenasDeX1.cs.
