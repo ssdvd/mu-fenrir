@@ -6,7 +6,8 @@ Um servidor (o do ensaio) e um cliente, em área de trabalho invisível: nada na
 
 1. `ensaio-publico.sh subir` (compila tudo) e `ensaio-publico.sh testar` (inteiro). Olhar a CPU logo após ligar.
 2. `prova-unica.sh cliente`, `prova-unica.sh servidor`, `prova-unica.sh abrir`. Medir a entrada no jogo.
-3. Primeira foto, no login. Preta ou parada: tentar a foto do próprio jogo (Print Screen); se também falhar, parar.
+3. Carregar `testes/prova-unica/mouse.js` com o Frida no processo de `cliente/prova-unica/jogo.pid`: sem ele o jogo lê o mouse de verdade. Depois, `passos focar`.
+4. Primeira foto, no login. Preta ou parada: tentar a foto do próprio jogo (Print Screen); se também falhar, parar.
 
 ## No jogo
 

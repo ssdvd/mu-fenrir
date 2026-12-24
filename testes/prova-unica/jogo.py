@@ -1,8 +1,8 @@
 """Abre e usa o cliente da prova em uma área de trabalho invisível do Windows: nada aparece na tela, e o mouse e o teclado seguem livres.
 
 Uso: jogo.py <ip> <passo> [passo...], com os passos na ordem:
-  abrir  fechar  espera:SEG  foto:NOME  tecla:CÓDIGO  texto:ABC  clique:X,Y  direito:X,Y  arrastar:X,Y,X,Y  mouse:X,Y  tamanho:LARGURAxALTURA
-AINDA NÃO TESTADO com o jogo aberto. Tudo vai por mensagem direto para a janela do jogo da prova. As fotos ficam em cliente/prova-unica/fotos.
+  abrir  focar  fechar  espera:SEG  foto:NOME  tecla:CÓDIGO  texto:ABC  clique:X,Y  direito:X,Y  arrastar:X,Y,X,Y  mouse:X,Y  tamanho:LARGURAxALTURA
+Antes do primeiro clique: carregar o mouse.js no processo do jogo.pid com o Frida e rodar focar. Tudo vai por mensagem direto para a janela do jogo da prova. As fotos ficam em cliente/prova-unica/fotos.
 """
 import ctypes as c
 import subprocess
@@ -19,7 +19,7 @@ u, g, k = c.WinDLL("user32", use_last_error=True), c.WinDLL("gdi32"), c.WinDLL("
 P = c.c_void_p
 for funcao, volta, recebe in (
     (u.CreateDesktopW, P, [w.LPCWSTR, P, P, w.DWORD, w.DWORD, P]), (u.SetThreadDesktop, w.BOOL, [P]), (u.GetDC, P, [P]), (u.ReleaseDC, c.c_int, [P, P]),
-    (u.PostMessageW, w.BOOL, [P, w.UINT, c.c_size_t, c.c_ssize_t]), (u.PrintWindow, w.BOOL, [P, P, w.UINT]), (u.GetClientRect, w.BOOL, [P, P]),
+    (u.PostMessageW, w.BOOL, [P, w.UINT, c.c_size_t, c.c_ssize_t]), (u.SetPropW, w.BOOL, [P, w.LPCWSTR, P]), (u.PrintWindow, w.BOOL, [P, P, w.UINT]), (u.GetClientRect, w.BOOL, [P, P]),
     (u.GetWindowRect, w.BOOL, [P, P]), (u.SetWindowPos, w.BOOL, [P, P, c.c_int, c.c_int, c.c_int, c.c_int, w.UINT]),
     (u.GetWindowThreadProcessId, w.DWORD, [P, P]), (u.GetClassNameW, c.c_int, [P, w.LPWSTR, c.c_int]),
     (g.CreateCompatibleDC, P, [P]), (g.CreateCompatibleBitmap, P, [P, c.c_int, c.c_int]), (g.SelectObject, P, [P, P]), (g.DeleteObject, w.BOOL, [P]),
@@ -67,6 +67,17 @@ def abrir(ip):
     linha = c.create_unicode_buffer(f'"{JOGO / "Main.exe"}" connect /u{ip} /p44406')
     assert k.CreateProcessW(None, linha, None, None, False, 0, None, str(JOGO), c.byref(inicio), c.byref(processo)), c.WinError(c.get_last_error())
     PID.write_text(str(processo.pid))
+    # A área invisível some se este programa sair antes de o jogo criar a janela nela.
+    for _ in range(80):
+        time.sleep(.5)
+        try:
+            janela()
+            break
+        except AssertionError:
+            pass
+    else:
+        fechar()
+        raise SystemExit("o jogo da prova não abriu a janela em 40 segundos")
     print("jogo da prova aberto, processo", processo.pid)
 
 
@@ -115,25 +126,38 @@ def texto(t):
         time.sleep(.05)
 
 
-def mouse(x, y, botoes=0):
+def lugar(x, y, botoes=0):
+    """O jogo pergunta ao Windows onde está o mouse. O mouse.js, carregado nele com o Frida, responde com estas marcas da janela."""
+    h = janela()
+    for nome, valor in (("fx", x), ("fy", y), ("fb", 4 | botoes)):
+        u.SetPropW(h, nome, valor)
     mandar(0x200, botoes, y << 16 | x)
-    time.sleep(.2)
 
 
-def clique(x, y):
+def focar():
+    lugar(640, 600)
+    mandar(6, 1, 0)
+    mandar(7, 0, 0)
+    time.sleep(.3)
+
+
+def mouse(x, y):
+    lugar(x, y)
+    time.sleep(.3)
+
+
+def clique(x, y, desce=0x201, sobe=0x202, botao=1):
     mouse(x, y)
-    mandar(0x201, 1, y << 16 | x)
+    lugar(x, y, botao)
+    mandar(desce, botao, y << 16 | x)
     time.sleep(.15)
-    mandar(0x202, 0, y << 16 | x)
+    lugar(x, y)
+    mandar(sobe, 0, y << 16 | x)
     time.sleep(.3)
 
 
 def direito(x, y):
-    mouse(x, y)
-    mandar(0x204, 2, y << 16 | x)
-    time.sleep(.15)
-    mandar(0x205, 0, y << 16 | x)
-    time.sleep(.3)
+    clique(x, y, 0x204, 0x205, 2)
 
 
 def arrastar(x, y, ate_x, ate_y):
@@ -163,4 +187,4 @@ if __name__ == "__main__":
         elif nome == "espera":
             time.sleep(float(valor))
         else:
-            {"fechar": fechar, "foto": foto, "texto": texto}[nome](*[valor] if valor else [])
+            {"fechar": fechar, "focar": focar, "foto": foto, "texto": texto}[nome](*[valor] if valor else [])
