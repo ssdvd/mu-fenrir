@@ -14,6 +14,7 @@ import sys
 import tarfile
 from pathlib import Path
 
+import ajuda
 import derivar
 import descricoes
 import loja
@@ -32,10 +33,16 @@ VERTICAL = "left: -11.5dp; top: 11.5dp; width: 39dp; line-height: 16dp; font-siz
 TROCAS = {
     **{f"{n}.rml": [(">Quest<", ">Missões<")] for n in ("my_quest_info", "quest_progress", "quest_progress_etc")},
     "hud_status.rml": [("Macro Time", "Tempo de macro")],
+    # Tempo que falta no ícone de cada efeito. O Main.exe alterado (contador() em programa.py) entrega o fim desta marcação.
+    "buff_strip.rml": [('href="buff_strip.rcss"/>', 'href="buff_strip.rcss"/><link type="text/rcss" href="tempo_dos_efeitos.rcss"/>'),
+        ('<div class="buff-icon-art" data-style-decorator="buff.decorator"></div>',
+         """<div class="buff-tempo" data-rml="'&lt;i style=&quot;decorator:' + buff.decorator"></div>""")],
     "themes/legacy/char_info_balloon.rcss": [("font-family: Cousine;", "font-family: Palatino Linotype;")],
     # Criação de personagem: "Vitalidade" é mais comprido que o inglês e encostava no número.
     "themes/legacy/char_make.rcss": [("\tleft: 22px;\n}\n.stat-label", "\tleft: 12px;\n}\n.stat-label"),
         ("\tleft: 54px;\n\tcolor: #ffb400;", "\tleft: 68px;\n\tcolor: #ffb400;")],
+    # Teclado da senha do baú: o botão tem 18 de altura, mas herdava a linha de 30 dos botões grandes, e o número caía na borda de baixo.
+    "themes/legacy/generic_confirm_dialog.rcss": [("\twidth: 26dp;\n\theight: 18dp;\n\tmargin: 1dp;", "\twidth: 26dp;\n\theight: 18dp; line-height: 18dp;\n\tmargin: 1dp;")],
     # O logo original estica com a janela; o nosso mantém a proporção de 2 para 1.
     "themes/legacy/login_scene.rcss": [("left: 34%; top: 5.2083%; width: 32%; height: 21.3333%;", "left: 50%; margin-left: -26vh; top: 4%; width: 52vh; height: 26vh;"),
         # O crédito sai da tela de login; continua na tela de créditos do jogo e na página Informações do site.
@@ -79,6 +86,27 @@ def sons_parecidos(dados: bytes) -> bytes:
         dados = dados.replace(antes, f"{inicio}{parecido}.wav".encode())
     json.loads(dados.decode("utf-8-sig"))
     return dados
+
+
+# O que aparece em cada aba do baú, de 1 a 10. Para usar números comuns: [str(n) for n in range(1, 11)].
+ABAS_DO_BAU = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+
+
+def janela_do_bau() -> list[tuple[str, str]]:
+    """Abas de 1 a 10, título com o número e botão do saldo. O clique usa o do botão de baú expandido, com um número (abas() em programa.py)."""
+    abas = "".join(f"""<div class="aba aba-{chr(96 + n)}" data-event-click="storage_expand_click({n})"><div class="aba-luz"></div>"""
+                   f"""<span class="sharp-text sharp-centre t-aba">{nome}</span>"""
+                   f"""<div class="aba-cadeado" data-hint="Baú {nome} trancado. O Baú Extra, na loja do jogo (X), libera o próximo."><div></div></div></div>"""
+                   for n, nome in enumerate(ABAS_DO_BAU, 1))
+    titulos = "".join(f"""<div class="titulo-bau titulo-{chr(96 + n)}"><span class="sharp-text sharp-centre t-titulo-bau" data-class-trancado="title_locked">"""
+                      f"""Baú {n} ({{{{title_locked ? 'Trancado' : 'Aberto'}}}})</span></div>""" for n in range(1, 11))
+    saldo = """<div id="btn_saldo" class="stor-btn stor-btn-saldo" data-event-click="storage_expand_click(11)" data-hint="Saldo de joias e caixas"></div>"""
+    return [
+        ('href="storage.rcss"/>', 'href="storage.rcss"/><link type="text/rcss" href="baus.rcss"/>'),
+        ("""data-style---text-px="text_px + 'px'">""", """data-style---text-px="text_px + 'px'" data-class-com-parte="expand_visible">"""),
+        ("<!-- The item_grid grid", f'<div id="abas">{abas}</div>{titulos}<!-- The item_grid grid'),
+        ('<div id="btn_expand"', saldo + '<div id="btn_expand"'),
+    ]
 
 
 def somar_pontos() -> list[tuple[str, str]]:
@@ -423,7 +451,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
         lista.append(r)
         prontos[destino] = depois
 
-    for nome, mudancas in {**TROCAS, **loja.telas(), "character_info.rml": somar_pontos()}.items():
+    for nome, mudancas in {**TROCAS, **loja.telas(), "character_info.rml": somar_pontos(), "themes/legacy/storage.rml": janela_do_bau()}.items():
         antes = depois = (ORIGINAIS / TELAS / nome).read_bytes()
         for a, b in mudancas:
             assert depois.count(a.encode()) == 1, (nome, a)
@@ -511,6 +539,7 @@ def main() -> None:
     painel = "Data/Interface/RmlUi/themes/fenrir/chat_command.rml"
     arquivos[painel] = painel_de_comandos(arquivos[painel])
     arquivos |= loja.arquivos()
+    arquivos |= ajuda.arquivos()
     arquivos["fenrir/receitas.json"] = json.dumps(lista, separators=(",", ":")).encode()
 
     # Datas fixas: o mesmo conteúdo gera sempre o mesmo pacote.

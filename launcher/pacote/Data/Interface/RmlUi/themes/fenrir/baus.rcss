@@ -1,0 +1,56 @@
+/* Janela do baú: abas, título com o número, uma linha só de Zen e o botão do saldo. As classes vêm do servidor pelo Main.exe alterado
+   (aviso_do_bau em launcher/programa.py): bau-a a bau-j é o baú aberto, de 1 a 10; tem-b a tem-j é quantos estão liberados.
+   Medidas em unidades da janela; o texto (.sharp-text) é desenhado no tamanho final, por isso o tamanho da letra leva --root-scale. */
+
+@spritesheet aba-sheet { src: "../../../newui_guild_tab02.tga"; aba-fundo: 0px 0px 56px 22px; }
+@spritesheet bau-sheet {
+	src: "../../../fenrir_bau.tga";
+	bau-cadeado: 0px 0px 28px 34px;
+	bau-saldo: 32px 0px 72px 58px;
+	bau-saldo-aperta: 32px 58px 72px 58px;
+}
+@spritesheet bau-zen-sheet { src: "../../../newui_item_money3.tga"; bau-zen: 0px 0px 170px 23px; }
+
+/* A grade desce 21 para caber a faixa das abas. A "taxa do baú" sai: o cliente a calculava sozinho e o servidor nunca cobrou. */
+#item_grid, #item_grid_counts { top: 57px; }
+#money_bg { top: 365px; height: 23px; decorator: image(bau-zen); }
+#zen_text { top: 370px; }
+#fee_label, #fee_value { display: none; }
+
+/* As liberadas dividem o espaço que sobra; as trancadas são estreitas e mostram só o cadeado. */
+#abas { display: none; position: absolute; left: 15px; top: 34px; width: 160px; height: 20px; }
+.tem-b #abas, .tem-c #abas, .tem-d #abas, .tem-e #abas, .tem-f #abas, .tem-g #abas, .tem-h #abas, .tem-i #abas, .tem-j #abas { display: flex; }
+.aba { display: block; position: relative; flex: 1 1 0px; height: 20px; decorator: image(aba-fundo); pointer-events: auto; cursor: pointer; }
+.aba-luz { position: absolute; left: 1px; right: 1px; top: 1px; bottom: 0; border-width: 1px 1px 0 1px; border-color: #5b554c; border-radius: 3px 3px 0 0; pointer-events: none; }
+.aba:hover .aba-luz { border-color: #c88230; decorator: linear-gradient(0deg, #f07a2870, #f07a2800 75%); }
+.t-aba { top: 3.5px; font-size: calc(10px * var(--root-scale)); font-weight: bold; color: #9a8d76; font-effect: outline(1px #000000c0); }
+.aba:hover .t-aba { color: #fff0c8; }
+.aba-cadeado { display: none; position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: auto; }
+.aba-cadeado div { position: absolute; left: 50%; top: 5px; width: 9px; height: 11px; margin-left: -4.5px; decorator: image(bau-cadeado); opacity: 0.55; pointer-events: none; }
+.aba-cadeado:hover div { opacity: 1; }
+.tem-b .aba-c, .tem-b .aba-d, .tem-b .aba-e, .tem-b .aba-f, .tem-b .aba-g, .tem-b .aba-h, .tem-b .aba-i, .tem-b .aba-j, .tem-c .aba-d, .tem-c .aba-e, .tem-c .aba-f, .tem-c .aba-g, .tem-c .aba-h, .tem-c .aba-i, .tem-c .aba-j, .tem-d .aba-e, .tem-d .aba-f, .tem-d .aba-g, .tem-d .aba-h, .tem-d .aba-i, .tem-d .aba-j, .tem-e .aba-f, .tem-e .aba-g, .tem-e .aba-h, .tem-e .aba-i, .tem-e .aba-j, .tem-f .aba-g, .tem-f .aba-h, .tem-f .aba-i, .tem-f .aba-j, .tem-g .aba-h, .tem-g .aba-i, .tem-g .aba-j, .tem-h .aba-i, .tem-h .aba-j, .tem-i .aba-j { flex: 0 0 13px; }
+.tem-b .aba-c .aba-cadeado, .tem-b .aba-d .aba-cadeado, .tem-b .aba-e .aba-cadeado, .tem-b .aba-f .aba-cadeado, .tem-b .aba-g .aba-cadeado, .tem-b .aba-h .aba-cadeado, .tem-b .aba-i .aba-cadeado, .tem-b .aba-j .aba-cadeado, .tem-c .aba-d .aba-cadeado, .tem-c .aba-e .aba-cadeado, .tem-c .aba-f .aba-cadeado, .tem-c .aba-g .aba-cadeado, .tem-c .aba-h .aba-cadeado, .tem-c .aba-i .aba-cadeado, .tem-c .aba-j .aba-cadeado, .tem-d .aba-e .aba-cadeado, .tem-d .aba-f .aba-cadeado, .tem-d .aba-g .aba-cadeado, .tem-d .aba-h .aba-cadeado, .tem-d .aba-i .aba-cadeado, .tem-d .aba-j .aba-cadeado, .tem-e .aba-f .aba-cadeado, .tem-e .aba-g .aba-cadeado, .tem-e .aba-h .aba-cadeado, .tem-e .aba-i .aba-cadeado, .tem-e .aba-j .aba-cadeado, .tem-f .aba-g .aba-cadeado, .tem-f .aba-h .aba-cadeado, .tem-f .aba-i .aba-cadeado, .tem-f .aba-j .aba-cadeado, .tem-g .aba-h .aba-cadeado, .tem-g .aba-i .aba-cadeado, .tem-g .aba-j .aba-cadeado, .tem-h .aba-i .aba-cadeado, .tem-h .aba-j .aba-cadeado, .tem-i .aba-j .aba-cadeado { display: block; }
+.tem-b .aba-c .t-aba, .tem-b .aba-d .t-aba, .tem-b .aba-e .t-aba, .tem-b .aba-f .t-aba, .tem-b .aba-g .t-aba, .tem-b .aba-h .t-aba, .tem-b .aba-i .t-aba, .tem-b .aba-j .t-aba, .tem-c .aba-d .t-aba, .tem-c .aba-e .t-aba, .tem-c .aba-f .t-aba, .tem-c .aba-g .t-aba, .tem-c .aba-h .t-aba, .tem-c .aba-i .t-aba, .tem-c .aba-j .t-aba, .tem-d .aba-e .t-aba, .tem-d .aba-f .t-aba, .tem-d .aba-g .t-aba, .tem-d .aba-h .t-aba, .tem-d .aba-i .t-aba, .tem-d .aba-j .t-aba, .tem-e .aba-f .t-aba, .tem-e .aba-g .t-aba, .tem-e .aba-h .t-aba, .tem-e .aba-i .t-aba, .tem-e .aba-j .t-aba, .tem-f .aba-g .t-aba, .tem-f .aba-h .t-aba, .tem-f .aba-i .t-aba, .tem-f .aba-j .t-aba, .tem-g .aba-h .t-aba, .tem-g .aba-i .t-aba, .tem-g .aba-j .t-aba, .tem-h .aba-i .t-aba, .tem-h .aba-j .t-aba, .tem-i .aba-j .t-aba { display: none; }
+
+.bau-a .aba-a .aba-luz, .bau-b .aba-b .aba-luz, .bau-c .aba-c .aba-luz, .bau-d .aba-d .aba-luz, .bau-e .aba-e .aba-luz, .bau-f .aba-f .aba-luz, .bau-g .aba-g .aba-luz, .bau-h .aba-h .aba-luz, .bau-i .aba-i .aba-luz, .bau-j .aba-j .aba-luz { border-color: #e8dcc0; decorator: linear-gradient(0deg, #d2520cc0, #5a1c0490 45%, #1a0e0660); }
+.bau-a .aba-a .t-aba, .bau-b .aba-b .t-aba, .bau-c .aba-c .t-aba, .bau-d .aba-d .t-aba, .bau-e .aba-e .t-aba, .bau-f .aba-f .t-aba, .bau-g .aba-g .t-aba, .bau-h .aba-h .t-aba, .bau-i .aba-i .t-aba, .bau-j .aba-j .t-aba { top: 2px; font-size: calc(12px * var(--root-scale)); color: #ffdc78; font-effect: glow(2px #ff7a1890), outline(1px #000000c0); }
+/* Com muitas liberadas a aba estreita e a letra acompanha. O VIII é o mais largo de todos. */
+.tem-e .t-aba, .tem-f .t-aba, .tem-g .t-aba { top: 4px; font-size: calc(9px * var(--root-scale)); }
+.tem-h .t-aba, .tem-i .t-aba, .tem-j .t-aba { top: 5px; font-size: calc(7.6px * var(--root-scale)); }
+.tem-h .aba-h .t-aba, .tem-i .aba-h .t-aba, .tem-j .aba-h .t-aba { top: 5.5px; font-size: calc(6.6px * var(--root-scale)); }
+
+/* "Baú 3 (Aberto)" no lugar de "Baú (Aberto)". */
+.titulo-bau { display: none; position: absolute; left: 0; right: 0; top: 11px; height: 14px; }
+.t-titulo-bau { font-size: calc(10px * var(--root-scale)); font-weight: bold; color: #d8d8d8; }
+.t-titulo-bau.trancado { color: #f02020; }
+.bau-a .titulo-a, .bau-b .titulo-b, .bau-c .titulo-c, .bau-d .titulo-d, .bau-e .titulo-e, .bau-f .titulo-f, .bau-g .titulo-g, .bau-h .titulo-h, .bau-i .titulo-i, .bau-j .titulo-j { display: block; }
+.bau-a #title, .bau-b #title, .bau-c #title, .bau-d #title, .bau-e #title, .bau-f #title, .bau-g #title, .bau-h #title, .bau-i #title, .bau-j #title { display: none; }
+
+/* Botões: com a parte de baixo liberada entra o quinto, e todos se apertam um pouco. */
+.stor-btn-saldo { left: 124px; decorator: image(bau-saldo); }
+.stor-btn-saldo:active { decorator: image(bau-saldo-aperta); }
+#panel.com-parte #btn_insert { left: 10px; }
+#panel.com-parte #btn_take { left: 44px; }
+#panel.com-parte #btn_lock { left: 78px; }
+#panel.com-parte #btn_expand { left: 112px; }
+#panel.com-parte #btn_saldo { left: 146px; }

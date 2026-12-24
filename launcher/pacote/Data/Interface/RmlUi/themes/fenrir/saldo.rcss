@@ -1,0 +1,81 @@
+/* Janela de saldo. É a de comandos (tecla J) mostrando a linha "/#saldo", que o servidor manda no fim da lista com um campo por joia ou caixa
+   (SaldoPlugIn em publico/jogo/trava/Baus.cs). Ícones: docs/design/baus/gerar-texturas.py. */
+
+@spritesheet saldo-sheet {
+	src: "../../../fenrir_saldo.tga";
+	saldo-14-13: 0px 0px 48px 48px;
+	saldo-14-14: 48px 0px 48px 48px;
+	saldo-14-16: 96px 0px 48px 48px;
+	saldo-14-22: 144px 0px 48px 48px;
+	saldo-12-15: 192px 0px 48px 48px;
+	saldo-14-31: 240px 0px 48px 48px;
+	saldo-14-42: 288px 0px 48px 48px;
+	saldo-14-41: 336px 0px 48px 48px;
+	saldo-14-43: 0px 48px 48px 48px;
+	saldo-14-44: 48px 48px 48px 48px;
+	saldo-14-11: 96px 48px 48px 48px;
+	saldo-12-32: 144px 48px 48px 48px;
+	saldo-12-33: 192px 48px 48px 48px;
+	saldo-12-34: 240px 48px 48px 48px;
+	saldo-14-32: 288px 48px 48px 48px;
+	saldo-14-33: 336px 48px 48px 48px;
+	saldo-14-34: 0px 96px 48px 48px;
+	saldo-14-45: 48px 96px 48px 48px;
+	saldo-14-51: 96px 96px 48px 48px;
+	saldo-14-52: 144px 96px 48px 48px;
+	saldo-14-63: 192px 96px 48px 48px;
+	saldo-14-84: 240px 96px 48px 48px;
+	saldo-14-99: 288px 96px 48px 48px;
+	saldo-14-141: 336px 96px 48px 48px;
+	saldo-14-142: 0px 144px 48px 48px;
+	saldo-14-143: 48px 144px 48px 48px;
+	saldo-14-144: 96px 144px 48px 48px;
+}
+
+/* A linha não é um comando: some da lista. */
+.linha[cmd^="/#"] { display: none; }
+/* O fundo vai até a moldura de baixo: não há botões nesta janela, e a faixa que sobraria ficava mais clara. */
+#panel.no-saldo .fundo { left: 11px; right: 11px; top: 31px; bottom: 12px; border-radius: 4px; }
+#panel.no-saldo .botao, #panel.no-saldo #btn_exit { display: none; }
+
+.saldo { display: block; position: absolute; left: 12px; top: 35px; width: 166px; height: 355px; }
+.saldo-item { display: block; position: relative; height: 17.4px; box-sizing: border-box; border-left: 2px #00000000; pointer-events: auto; }
+.saldo-item:hover { border-left-color: #f07a28; decorator: linear-gradient(90deg, #f07a2870, #f07a2800); }
+.saldo-icone { position: absolute; left: 3px; top: 0.7px; width: 16px; height: 16px; decorator: image(saldo-14-11); }
+.saldo-item[item="Bênção"] .saldo-icone { decorator: image(saldo-14-13); }
+.saldo-item[item="Alma"] .saldo-icone { decorator: image(saldo-14-14); }
+.saldo-item[item="Vida"] .saldo-icone { decorator: image(saldo-14-16); }
+.saldo-item[item="Criação"] .saldo-icone { decorator: image(saldo-14-22); }
+.saldo-item[item="Caos"] .saldo-icone { decorator: image(saldo-12-15); }
+.saldo-item[item="Guardião"] .saldo-icone { decorator: image(saldo-14-31); }
+.saldo-item[item="Harmonia"] .saldo-icone { decorator: image(saldo-14-42); }
+.saldo-item[item="Pedra Preciosa"] .saldo-icone { decorator: image(saldo-14-41); }
+.saldo-item[item="Refino Inferior"] .saldo-icone { decorator: image(saldo-14-43); }
+.saldo-item[item="Refino Superior"] .saldo-icone { decorator: image(saldo-14-44); }
+.saldo-item[item="Caixa da Sorte"] .saldo-icone { decorator: image(saldo-14-11); }
+.saldo-item[item="Fita Vermelha"] .saldo-icone { decorator: image(saldo-12-32); }
+.saldo-item[item="Fita Verde"] .saldo-icone { decorator: image(saldo-12-33); }
+.saldo-item[item="Fita Azul"] .saldo-icone { decorator: image(saldo-12-34); }
+.saldo-item[item="Chocolate Rosa"] .saldo-icone { decorator: image(saldo-14-32); }
+.saldo-item[item="Chocolate Vermelha"] .saldo-icone { decorator: image(saldo-14-33); }
+.saldo-item[item="Chocolate Azul"] .saldo-icone { decorator: image(saldo-14-34); }
+.saldo-item[item="Abóbora da Sorte"] .saldo-icone { decorator: image(saldo-14-45); }
+.saldo-item[item="Estrela de Natal"] .saldo-icone { decorator: image(saldo-14-51); }
+.saldo-item[item="Presente do GM"] .saldo-icone { decorator: image(saldo-14-52); }
+.saldo-item[item="Fogos de Festa"] .saldo-icone { decorator: image(saldo-14-63); }
+.saldo-item[item="Flor de Cerejeira"] .saldo-icone { decorator: image(saldo-14-84); }
+.saldo-item[item="Fogos de Natal"] .saldo-icone { decorator: image(saldo-14-99); }
+.saldo-item[item="Estojo Brilhante"] .saldo-icone { decorator: image(saldo-14-141); }
+.saldo-item[item="Estojo Elegante"] .saldo-icone { decorator: image(saldo-14-142); }
+.saldo-item[item="Estojo de Aço"] .saldo-icone { decorator: image(saldo-14-143); }
+.saldo-item[item="Estojo Antigo"] .saldo-icone { decorator: image(saldo-14-144); }
+.t-saldo { left: 25px; top: 2px; font-size: calc(10.5px * var(--root-scale)); color: #e4dccb; }
+.t-quantos { right: 5px; top: 2px; font-size: calc(10.5px * var(--root-scale)); font-weight: bold; color: #ffdc78; }
+.saldo-item.nenhum { opacity: 0.42; }
+.saldo-item.nenhum .t-quantos { color: #9a907e; }
+.saldo-item.titulo-saldo { height: 16px; pointer-events: none; }
+.titulo-saldo .saldo-icone, .titulo-saldo .t-saldo, .titulo-saldo .t-quantos, .saldo-titulo { display: none; }
+.titulo-saldo .saldo-titulo { display: block; position: absolute; left: 0; top: 0; width: 162px; height: 14px; }
+.saldo-titulo .t-grupo { top: 0; }
+.saldo-titulo .fio { top: 7px; width: 52px; }
+.saldo-nota { position: absolute; left: 12px; top: 396px; width: 166px; height: 12px; }

@@ -16,7 +16,7 @@ from pathlib import Path
 
 BANCO, SEGUNDOS = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "35"
 IP, REDE = os.environ["IP_BOT"], os.environ.get("REDE_BOT", "").split()
-BOT = os.environ.get("COMANDO_BOT", "").split() or ["mu-online-carga"]
+BOT = os.environ.get("COMANDO_BOT", "").split() or [os.environ.get("IMAGEM_BOT", "mu-online-carga")]
 manifesto = Path(__file__).parent.parent / "publico/site/app/estatico/atualizacao/versao.json"
 SERIAL = json.loads(base64.b64decode(json.loads(manifesto.read_text())["dados"]))["serial"]
 sufixo, SENHA = secrets.token_hex(2), secrets.token_hex(8)
