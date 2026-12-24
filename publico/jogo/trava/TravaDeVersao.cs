@@ -36,6 +36,7 @@ public class TravaDeVersao : ISubPacketHandlerPlugIn
     {
         if (packet.Length >= TamanhoMinimo && Confere(packet))
         {
+            SoParaVip.Exigir(player.GameContext);
             await Fila.EntrarAsync(player, () => this._original.HandlePacketAsync(player, packet)).ConfigureAwait(false);
             return;
         }

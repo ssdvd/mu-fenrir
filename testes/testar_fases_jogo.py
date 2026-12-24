@@ -37,7 +37,7 @@ def docker(*args):
 def bot(modo, conta, *passos):
     ip = docker("inspect", "-f", '{{(index .NetworkSettings.Networks "' + REDE[1] + '").IPAddress}}', JOGO)
     for _ in range(15):
-        r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, BOT, ip, "45902", modo, conta, SENHA, conta, *passos],
+        r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, BOT, ip, "45904", modo, conta, SENHA, conta, *passos],
                            capture_output=True, text=True, encoding="utf-8", timeout=180)
         if "login recusado (3)" not in r.stderr:  # 3: a saída anterior ainda não acabou de salvar
             break

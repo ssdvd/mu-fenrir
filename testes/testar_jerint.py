@@ -29,7 +29,7 @@ def sql(texto):
 
 def jogar(*passos):
     r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, os.environ.get("IMAGEM_BOT", "mu-online-carga"),
-                        IP, "45902", "roteiro", nome, SENHA, nome, *passos], capture_output=True, text=True, encoding="utf-8", timeout=90)
+                        IP, "45904", "roteiro", nome, SENHA, nome, *passos], capture_output=True, text=True, encoding="utf-8", timeout=90)
     assert r.returncode == 0, (r.stdout + r.stderr)[-900:]
     assert "morreu" not in r.stdout, "o personagem morreu, o teste não vale:\n" + r.stdout
     return r.stdout

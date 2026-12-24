@@ -432,10 +432,11 @@ def nomes_em_portugues(dados: bytes) -> bytes:
     return (b"\xef\xbb\xbf" if dados.startswith(b"\xef\xbb\xbf") else b"") + texto.encode()
 
 
-# Chance de cada combinação para o jogador normal, em %. É a mesma do servidor (chances-1, em publico/backup/vip.sql). A do +10 ao +15
-# (APRIMORAR) muda com o tipo do item: cada receita perde os mesmos 10 pontos, na chance e na máxima, que já conta os 25 da sorte.
+# Chance de cada combinação para o jogador normal, em %. É a mesma do servidor (chances-1, em publico/backup/vip.sql). O que o VIP tem a mais
+# chega do servidor (MaquinaDoCaos.cs), e a janela mostra ao lado. Em APRIMORAR estão as do +10 ao +15, iguais para todo tipo de item. Nelas o
+# programa soma 25 quando há sorte, mas a máxima corta em 10 a mais, que é o que a sorte vale.
 CHANCES = {5: 60, 6: 80, 7: 80, 13: 50, 14: 50, 24: 80, 25: 60, 26: 40, 27: 20, 38: 50, 39: 30}
-APRIMORAR = {3, 4, 22, 23, 49, 50}
+APRIMORAR = {3: 50, 4: 45, 22: 40, 23: 30, 49: 25, 50: 20}
 
 
 def chances_da_maquina(dados: bytes) -> bytes:
@@ -452,12 +453,12 @@ def chances_da_maquina(dados: bytes) -> bytes:
             conta, base = struct.unpack_from("<if", r, 68)  # o primeiro termo da conta: "número", e o número
             maxima, = struct.unpack_from("<i", r, 324)
             assert conta == 0 and maxima == base + 25, "o mix.bmd mudou"
-            struct.pack_into("<f", r, 72, base - 10)
-            struct.pack_into("<i", r, 324, maxima - 10)
+            struct.pack_into("<f", r, 72, APRIMORAR[numero])
+            struct.pack_into("<i", r, 324, APRIMORAR[numero] + 10)
             achadas.add(numero)
         saida += cifrar(bytes(r))
         inicio += 656
-    assert inicio <= len(dados) and achadas == set(CHANCES) | APRIMORAR, "o mix.bmd mudou"
+    assert inicio <= len(dados) and achadas == set(CHANCES) | set(APRIMORAR), "o mix.bmd mudou"
     return saida + dados[inicio:]
 
 

@@ -130,7 +130,7 @@
     "bau-extra": {"item": [14, 144], "nome": "Baú Extra", "opcoes": [[199]],
       "texto": "Libera o próximo baú da conta, na hora e para sempre.#Toda conta tem 2 e pode chegar a 10. Troque de baú pelas abas, sem fechar a janela."},
     "vip": {"item": [13, 124], "nome": "VIP 30 dias", "opcoes": [[500, 30]],
-      "texto": "Reset no nível 380 e por /reset, com +10% de pontos.#+15% de chance na máquina do caos.#MU Helper por 16 horas ao dia, e não 8.#3 baús a mais. Quando vence, eles só devolvem.#/post, /world, /pkclear e /resetstats liberados."}
+      "texto": "Entra no Odin. 500x de XP, 40% de drop e mais chance nas joias e na máquina do caos.#Reset no nível 380, com +10% de pontos.#MU Helper 16 horas ao dia e poção automática.#3 baús a mais e 20 anúncios no mercado.#A lista completa está no guia (F1), em Mercado e loja."}
   },
   "textos": {
     "@enviar": "Clique em Presente e digite o nome do personagem.#O valor sai das suas Fenrir Coins na hora.#Quem recebe abre a loja, vai em Presentes e clica em Usar para o saldo entrar.#O envio não pode ser desfeito.",
