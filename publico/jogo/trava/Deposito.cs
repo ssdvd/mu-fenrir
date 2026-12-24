@@ -41,7 +41,7 @@ public static class Deposito
         }
 
         var antes = partes.ConvertAll(p => ((Item?[])p.Itens.Clone(), (bool[,])p.Usadas.Clone()));
-        var mudam = plano.ToDictionary(m => m.Item, m => m.Para);
+        var mudam = new Dictionary<object, byte>(plano.Select(m => KeyValuePair.Create<object, byte>(m.Item, m.Para)), ReferenceEqualityComparer.Instance);
         var todos = partes.SelectMany(p => p.Itens.Skip(p.Corpo)).OfType<Item>().ToList();
         foreach (var (_, itens, usadas, corpo, _) in partes)
         {

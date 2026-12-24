@@ -9,6 +9,7 @@ using MUnique.OpenMU.GameLogic;
 var sorteios = args.Length > 0 ? int.Parse(args[0]) : 20000;
 var sorte = new Random(20261224);
 var (falhas, organizados, semLugar, outraOrdem, itensVistos) = (new List<string>(), 0, 0, 0, 0L);
+var lotados = 0;
 
 for (var n = 0; n < sorteios && falhas.Count < 20; n++)
 {
@@ -18,7 +19,17 @@ for (var n = 0; n < sorteios && falhas.Count < 20; n++)
     var grades = ehBau
         ? Enumerable.Range(0, 1 + (n / 2 % 2)).Select(i => new Grade(i * 120, 15)).ToList()
         : [new Grade(12, 8), .. Enumerable.Range(0, extensoes).Select(i => new Grade(76 + (i * 32), 4))];
-    Encher(deposito, grades, cheio);
+    var lotado = n % 5 == 0;
+    if (lotado)
+    {
+        lotados++;
+        Lotar(deposito, grades, sorte.Next(4)); // sem casa livre, ou com até 3 itens a menos
+    }
+    else
+    {
+        Encher(deposito, grades, cheio);
+    }
+
     if (!ehBau)
     {
         for (byte corpo = 0; corpo < 12; corpo += 3)
@@ -50,6 +61,7 @@ for (var n = 0; n < sorteios && falhas.Count < 20; n++)
     if (plano is null)
     {
         semLugar++;
+        Confere(lotado, "não coube com espaço de sobra");
         continue;
     }
 
@@ -105,8 +117,8 @@ for (var n = 0; n < sorteios && falhas.Count < 20; n++)
 }
 
 Falha(outraOrdem == 0, $"{outraOrdem} desenhos dependem da bagunça de antes");
-Falha(organizados > sorteios / 2 && semLugar > 0, "os sorteios não passaram pelos dois casos (organizar e não caber)");
-Console.WriteLine($"{sorteios} sorteios, {itensVistos} itens: {organizados} organizados, {semLugar} mantidos como estavam por não caber.");
+Falha(organizados > sorteios / 2 && semLugar > 0 && semLugar < lotados, "os sorteios não passaram pelos dois casos (organizar e não caber)");
+Console.WriteLine($"{sorteios} sorteios, {itensVistos} itens: {organizados} organizados, {semLugar} mantidos como estavam por não caber, todos entre os {lotados} lotados.");
 falhas.ForEach(f => Console.WriteLine($"FALHA {f}"));
 Console.WriteLine(falhas.Count == 0 ? "ORGANIZAR OK" : "ORGANIZAR COM FALHAS");
 return falhas.Count == 0 ? 0 : 1;
@@ -142,6 +154,34 @@ void Encher(Guarda deposito, List<Grade> grades, double cheio)
             item.ItemSlot = (byte)minhas[0];
             deposito.Items.Add(item);
         }
+    }
+}
+
+// A primeira casa livre recebe um item que caiba nela, até não sobrar nenhuma. Depois saem alguns.
+void Lotar(Guarda deposito, List<Grade> grades, int sobra)
+{
+    var casas = new HashSet<int>();
+    foreach (var grade in grades)
+    {
+        for (var casa = 0; casa < grade.Linhas * 8; casa++)
+        {
+            while (!casas.Contains(grade.Inicio + casa))
+            {
+                var item = Sortear((byte)(grade.Inicio + casa));
+                var (l, a) = (item.Definition!.Width, item.Definition.Height);
+                var minhas = Enumerable.Range(0, l * a).Select(c => grade.Inicio + casa + (c / l * 8) + (c % l)).ToList();
+                if ((casa / 8) + a <= grade.Linhas && (casa % 8) + l <= 8 && !minhas.Exists(casas.Contains))
+                {
+                    casas.UnionWith(minhas);
+                    deposito.Items.Add(item);
+                }
+            }
+        }
+    }
+
+    for (; sobra > 0; sobra--)
+    {
+        deposito.Items.Remove(deposito.Items.ElementAt(sorte.Next(deposito.Items.Count)));
     }
 }
 

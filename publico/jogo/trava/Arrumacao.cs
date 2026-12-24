@@ -55,6 +55,7 @@ public static class Arrumacao
     {
         var ordem = indices as IOrderedEnumerable<int> ?? indices.OrderBy(_ => 0);
         return ordem.ThenBy(i => Tipo(pecas[i]))
+            .ThenByDescending(i => Tipo(pecas[i]) == 0 ? pecas[i].Altura : 0) // armas da maior para a menor: a borda de baixo fica mais reta
             .ThenBy(i => Tipo(pecas[i]) == 2 ? pecas[i].Numero : pecas[i].Grupo) // elmo, armadura, calça, luvas e botas do mesmo conjunto juntos
             .ThenBy(i => Tipo(pecas[i]) == 2 ? pecas[i].Grupo : pecas[i].Numero)
             .ThenByDescending(i => pecas[i].Nivel)
