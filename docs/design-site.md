@@ -24,7 +24,7 @@ Jogador brasileiro que jogou MU há anos, muitas vezes chegando pelo celular por
 3. Baixar e configurar no computador, a etapa em que mais se desiste.
 4. Voltar para ver o ranking e quem está online.
 
-Ele também precisa saber, sem letra miúda, que o servidor está em fase de testes e que a senha deve ser só deste jogo.
+Ele também precisa saber, sem letra miúda, que a senha deve ser só deste jogo. O aviso de fase de testes saiu em 24/12/2026, quando o David decidiu que o progresso vale de vez.
 
 ## 3. Referências
 
@@ -62,7 +62,7 @@ O mudream.online também foi tentado, mas responde com verificação antirrobô 
 
 Seis páginas num HTML só, com os mesmos endereços de antes: `#inicio`, `#cadastro`, `#baixar`, `#rankings`, `#conta`, `#informacoes`. No desktop, menu no topo com "Criar conta" em destaque. Até 54rem, barra fixa embaixo com as cinco tarefas, ao alcance do polegar, e Baixar, Novidades e Doar no topo. "Informações" fica no rodapé.
 
-- **Visita:** promessa, botões e jogadores online na primeira dobra; fatos; itens à venda, que somem se não houver nenhum; ranking e última versão; Season 6; três passos; aviso de projeto de testes.
+- **Visita:** promessa, botões e jogadores online na primeira dobra; fatos; itens à venda, que somem se não houver nenhum; ranking e última versão; Season 6; três passos; link para as regras.
 - **Cadastro:** os avisos da senha ficam ao lado do formulário (abaixo, no celular). O erro aparece junto do campo. Ao terminar, o formulário dá lugar ao próximo passo, baixar o jogo. Cadastro fechado e servidor fora do ar avisam antes de a pessoa preencher.
 - **Download:** quatro marcos. No celular, um aviso diz que o jogo é só para Windows e oferece enviar o link para o computador.
 - **Jogo:** abrir pelo atalho que o launcher cria, depois entrar no Thor, ou no Odin com VIP.
