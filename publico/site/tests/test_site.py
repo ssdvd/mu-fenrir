@@ -330,9 +330,12 @@ def mp(site, monkeypatch):
     site.pedido = {"id": "ORD01ABC", "status": "action_required", "status_detail": "waiting_transfer", "external_reference": "mufenrir-7",
                    "total_paid_amount": None, "transactions": {"payments": [{"payment_method": {"id": "pix", "qr_code": PIX_MP}}]}}
     site.enviados, site.aplicados, site.ligados, site.api, site.doacao = [], [], [], 200, "aberta"
+    site.conta = {"id": 1, "tags": ["normal"]}
     antes = p.consultar
 
     def api(metodo, url, **kw):
+        if url.endswith("/users/me"):
+            return Resposta(200, site.conta) if site.conta else Resposta(500, {})
         site.enviados.append((metodo, url, kw))
         return Resposta(site.api if site.api != 200 or metodo == "GET" else 201, site.pedido)
 
@@ -355,10 +358,10 @@ def mp(site, monkeypatch):
     return site
 
 
-def avisar(site, codigo="ORD01ABC", segredo="assinatura", tipo="order", **cabecalhos):
+def avisar(site, codigo="ORD01ABC", segredo="assinatura", tipo="order", corpo=None, **cabecalhos):
     manifesto = f"id:{codigo.lower()};request-id:pedido-1;ts:1742505638683;"
     v1 = hmac.new(segredo.encode(), manifesto.encode(), hashlib.sha256).hexdigest()
-    return site.post(f"/api/doacao/aviso?data.id={codigo}&type={tipo}", json={"data": {"status": "processed"}},
+    return site.post(f"/api/doacao/aviso?data.id={codigo}&type={tipo}", json=corpo or {"live_mode": True, "data": {"status": "processed"}},
                      headers={"origin": "", "x-request-id": "pedido-1", "x-signature": f"ts=1742505638683,v1={v1}", **cabecalhos})
 
 
@@ -458,3 +461,34 @@ def test_mp_so_liga_com_as_duas_credenciais(mp, monkeypatch):
     assert mp.get("/api/doacao").json() | {"faixas": 0} == {"aberta": True, "automatica": False, "faixas": 0}
     # Só o aviso dispensa a origem; o resto continua fechado.
     assert mp.post("/api/doacao", json={"reais": 5}, headers={"origin": "https://outro.site"}).status_code == 403
+
+
+def marcar_teste(mp, sinal):
+    meio = mp.pedido["transactions"]["payments"][0]["payment_method"]
+    if sinal == "endereco":
+        meio["ticket_url"] = "https://www.mercadopago.com.br/sandbox/payments/1/ticket"
+    elif sinal == "nome":
+        meio["qr_code"] = PIX_MP.replace("5912Loja Exemplo", "5918TESTUSER2054376092")
+    else:
+        mp.conta = {"id": 2, "tags": ["normal", "test_user"]}
+
+
+@pytest.mark.parametrize("sinal", ["endereco", "nome", "conta"])
+def test_mp_de_teste_nao_mostra_pix_nem_credita(mp, sinal, capsys):
+    marcar_teste(mp, sinal)
+    mp.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
+    assert mp.post("/api/doacao", json={"reais": 25, "email": "doador@exemplo.com"}).status_code == 503
+    pagar(mp)
+    assert avisar(mp).status_code == 200
+    p._cache.pop("mp-ORD01ABC", None)
+    assert mp.get("/api/doacao/situacao/7").json() == {"situacao": "aberta"}
+    saida = capsys.readouterr().out
+    assert mp.ligados == [] and mp.aplicados == [] and "de teste" in saida and "token-de-mentira" not in saida
+
+
+def test_mp_aviso_de_teste_e_ignorado(mp):
+    pagar(mp)
+    assert avisar(mp, corpo={"live_mode": False}).status_code == 200 and mp.aplicados == []
+    mp.conta = None  # sem saber da conta, um pedido sem sinal de teste segue valendo
+    mp.pedido["transactions"]["payments"][0]["payment_method"]["ticket_url"] = "https://www.mercadopago.com.br/payments/1/ticket"
+    assert avisar(mp).status_code == 200 and len(mp.aplicados) == 1
