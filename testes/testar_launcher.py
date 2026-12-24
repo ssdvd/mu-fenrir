@@ -92,7 +92,7 @@ with open(PASTA / "Main.exe", "r+b") as f:
     f.write(b"k1Pk2jcET48mxL3b")
 codigo, log = rodar()
 conferir("arquivo e serial mexidos voltam ao certo", codigo == 0 and "Baixando" not in log and serial_no_exe() == dados()["serial"]
-         and "Odin" in (PASTA / "Data/Local/ServerList.json").read_text(encoding="utf-8"), log)
+         and "Odin (VIP)" in (PASTA / "Data/Local/ServerList.json").read_text(encoding="utf-8"), log)
 
 antigo, serial_antigo = MANIFESTO.read_text(), serial_no_exe()
 novo_env = {**os.environ, "FENRIR_PUBLICO": str(SITE)}

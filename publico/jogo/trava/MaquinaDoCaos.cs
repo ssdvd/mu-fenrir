@@ -4,7 +4,7 @@
 // com o valor daquela combinação.
 //
 // A janela calcula a chance no cliente, pelo mix.bmd, que traz a do jogador normal. A diferença até a chance do servidor vai no pacote em que
-// o jogo já recebia o bônus de Crywolf, e a janela mostra "50% + 25%". O original só o mostrava nos convites; soma_na_janela(), em
+// o jogo já recebia o bônus de Crywolf, e a janela mostra "60% + 15%". O original só o mostrava nos convites; soma_na_janela(), em
 // launcher/programa.py, tira essa condição.
 namespace Fenrir.Trava;
 
@@ -31,13 +31,12 @@ internal static class MaquinaDoCaos
     // Os convites da Devil Square, do Blood Castle e do Illusion Temple: os únicos em que o bônus de Crywolf vale.
     private static readonly HashSet<byte> Convites = [2, 8, 37];
 
-    /// <summary>Pontos que o VIP ganha em cada combinação, pelo número dela. Do +10 ao +15: 75, 65, 55, 50, 45 e 40, contra 50, 45, 40, 30, 25 e 20.</summary>
+    /// <summary>Pontos que o VIP ganha em cada combinação, pelo número dela. Do +10 ao +15: 75, 65, 55, 50, 45 e 40, contra 60, 55, 50, 45, 40 e 35.</summary>
     public static int DoVip(byte combinacao) => combinacao switch
     {
-        3 => 25, // +10
-        4 => 20, // +11
-        22 => 15, // +12
-        23 or 49 or 50 => 20, // +13, +14 e +15
+        3 => 15, // +10
+        4 => 10, // +11
+        22 or 23 or 49 or 50 => 5, // +12 ao +15
         _ => 15,
     };
 

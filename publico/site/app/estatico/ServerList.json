@@ -33,7 +33,8 @@
   "groups": [
     {
       "id": 0,
-      "name": "Odin VIP",
+      "name": "Odin (VIP)",
+      "description": "Só para contas VIP. Se a sua não é VIP, escolha o Thor.",
       "channels": {
         "1": {
           "pvp": true
@@ -46,6 +47,7 @@
     {
       "id": 1,
       "name": "Thor",
+      "description": "Aberto a todos, com ou sem VIP.",
       "channels": {
         "1": {
           "pvp": true
