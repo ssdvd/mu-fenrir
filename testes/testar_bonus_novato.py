@@ -20,7 +20,7 @@ BOT = os.environ.get("COMANDO_BOT", "").split() or ["mu-online-carga"]
 manifesto = Path(__file__).parent.parent / "publico/site/app/estatico/atualizacao/versao.json"
 SERIAL = json.loads(base64.b64decode(json.loads(manifesto.read_text())["dados"]))["serial"]
 sufixo, SENHA = secrets.token_hex(2), secrets.token_hex(8)
-ATRIBUTO, HORAS = "7c0c1e52-54d3-4c0b-9e9e-4d5552424e30", 8
+ATRIBUTO, HORAS = "7c0c1e52-54d3-4c0b-9e9e-4d5552424e30", 24
 # Dois spots do mesmo monstro (Hound) para comparar a XP sem um roubar o monstro do outro; o terceiro se compara consigo mesmo.
 NOVO, ANTIGO, FIM = casos = ("nov" + sufixo, "ant" + sufixo, "fim" + sufixo)
 LUGAR = {NOVO: (0, 1, 125, 175), ANTIGO: (0, 1, 174, 138), FIM: (2, 19, 159, 42)}  # mapa, monstro, x, y (spots.sql)

@@ -68,7 +68,7 @@ select '7c0c1e52-54d3-4c0b-9e9e-4d5552424e30', "Id", 'Bônus de novato (segundos
   from config."GameConfiguration" limit 1
 on conflict ("Id") do nothing;
 insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId", "IsActive", "ExternalAssemblyName", "CustomConfiguration")
-select '7c0c1e52-54d3-4c0b-9e9e-4d5552424e31', "Id", '7c0c1e52-54d3-4c0b-9e9e-4d5552424e31', true, 'Fenrir.Trava.dll', '{"Multiplicador": 2, "Horas": 8}'
+select '7c0c1e52-54d3-4c0b-9e9e-4d5552424e31', "Id", '7c0c1e52-54d3-4c0b-9e9e-4d5552424e31', true, 'Fenrir.Trava.dll', '{"Multiplicador": 2, "Horas": 24}'
   from config."GameConfiguration" where not exists (select from config."PlugInConfiguration" where "TypeId" = '7c0c1e52-54d3-4c0b-9e9e-4d5552424e31') limit 1;
 
 -- 2e. Português. O OpenMU guarda as traduções no próprio texto ("Texto||pt=Tradução||...") e lê a primeira parte como

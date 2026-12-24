@@ -24,7 +24,7 @@ public class ConfiguracaoDoBonus
     public double Multiplicador { get; set; } = 2;
 
     [Display(Name = "Horas de jogo", Description = "Quanto dura, só com o personagem conectado. Vale para os criados depois da mudança.")]
-    public double Horas { get; set; } = 8;
+    public double Horas { get; set; } = 24;
 }
 
 [PlugIn]
@@ -93,8 +93,9 @@ public class BonusDeNovato : ICharacterCreatedPlugIn, IExperienceCalculationPlug
 
     private static AttributeDefinition? Definicao(GameConfiguration configuracao) => configuracao.Attributes.FirstOrDefault(a => a.Id == Atributo);
 
+    /// <summary>Menos de um segundo já é fim: o atributo do OpenMU ignora mudanças de até 0,01, e um resto assim nunca chegaria a zero.</summary>
     private static float Falta(Player player)
-        => player.Attributes is { } atributos && Definicao(player.GameContext.Configuration) is { } definicao ? atributos[definicao] : 0;
+        => player.Attributes is { } atributos && Definicao(player.GameContext.Configuration) is { } definicao && atributos[definicao] is >= 1 and var falta ? falta : 0;
 
     private static string Tempo(float segundos)
     {
@@ -118,7 +119,8 @@ public class BonusDeNovato : ICharacterCreatedPlugIn, IExperienceCalculationPlug
             return;
         }
 
-        var resto = Math.Max(0, falta - (float)Stopwatch.GetElapsedTime(contagem.Ultima, agora).TotalSeconds);
+        var resto = falta - (float)Stopwatch.GetElapsedTime(contagem.Ultima, agora).TotalSeconds;
+        resto = resto < 1 ? 0 : resto;
         contagem.Ultima = agora;
         atributos[Definicao(player.GameContext.Configuration)] = resto;
         if (resto == 0)
