@@ -1,5 +1,7 @@
 [
   {
+    "versao": "1.2.0",
+    "data": "2026-12-23",
     "resumo": "Loja do jogo renovada, poções em toda cidade, presets de gráficos e descrição de cada habilidade.",
     "novo": [
       "Guia completo do jogo na tecla F1: classes, evoluções, itens, joias, combinações, mapas com os spots, monstros, eventos e NPCs.",
@@ -7,7 +9,7 @@
       "Envie W Coin (C) a outro jogador e troque Fenrir Coins por W Coin ou Pontos Goblin, tudo na loja.",
       "Personagem novo ganha XP em dobro nas primeiras 24 horas de jogo. O tempo só corre com ele conectado.",
       "Pontos Goblin por tempo de jogo: 100 a cada hora online.",
-      "Página Doar no site: escolha o valor, pague por Pix e receba Fenrir Coins.",
+      "Página Doar no site: escolha o valor, pague por Pix e as Fenrir Coins entram sozinhas na sua conta.",
       "Toda conta tem 2 baús e pode chegar a 10, trocados pelas abas na própria janela do baú. O Baú Extra da loja libera o próximo.",
       "Saldo de joias e caixas: um botão no baú soma o que há no inventário e em todos os baús.",
       "Toda cidade com NPC tem quem venda poções, em pacotes de até 255.",
