@@ -1,6 +1,6 @@
 // Arenas de Lorencia: duas ilhas no fosso, uma de cada lado da ponte sul. A azul é a primeira sala do duelo do OpenMU (publico/backup/arenas.sql);
 // as outras três continuam na Arena de Duelo. O fosso em volta dela é bloqueado, então só entra quem o duelo leva. Na dourada se entra andando,
-// pela passagem que sai da margem, e lá dentro o PvP é livre e sem PK. O desenho é do cliente (launcher/arenas.py), com as mesmas casas daqui:
+// por um portão na muralha, de dentro da cidade, e lá dentro o PvP é livre e sem PK. O desenho é do cliente (launcher/arenas.py), com as mesmas casas daqui:
 // testes/testar_arenas.py confere.
 namespace Fenrir.Trava;
 
@@ -35,11 +35,11 @@ public class ArenasDeX1 : IObjectAddedToMapPlugIn
     [
         (158, 113, 167, 120), (159, 121, 166, 121), (159, 112, 161, 112), (164, 112, 166, 112), // azul
         (158, 134, 167, 141), (159, 133, 166, 133), (159, 142, 161, 142), (164, 142, 166, 142), // dourada
-        (168, 137, 171, 139), // passagem da dourada até a margem
+        (154, 133, 157, 136), // passagem da cidade para a dourada
     ];
 
-    // Zona segura: monstro não pisa nela, então os do spot ali perto não entram na dourada, e ninguém é atacado na porta.
-    private static readonly (byte StartX, byte StartY, byte EndX, byte EndY)[] Passagem = [(168, 137, 171, 139)];
+    // Zona segura, como o resto da cidade: ninguém é atacado na porta, e monstro não passa.
+    private static readonly (byte StartX, byte StartY, byte EndX, byte EndY)[] Passagem = [(154, 133, 157, 136)];
 
     /// <summary>Na azul, a do duelo.</summary>
     internal static bool Dentro(Point p) => p.X is >= 158 and <= 167 && p.Y is >= 112 and <= 121;

@@ -286,10 +286,10 @@
    ["p", "Fique na *ponte sul* de Lorencia, em zona segura, ao lado da arena."]]},
   {"nome": "Arena livre", "blocos": [
    ["titulo", "Arena livre", "A arena dourada de Lorencia: todos contra todos, sem convite."],
-   ["passos", ["Saia de Lorencia pela *ponte sul*.", "Vire para o lado da arena das bandeiras douradas e entre pela *grade*, em 172, 138.", "Lá dentro, o chat avisa que o PvP é livre.", "Segure *Ctrl* e clique para atacar."]],
+   ["passos", ["Dentro de Lorencia, vá até o *portão da arena*, na muralha sul, em 153, 134. É o do lado da saída para a ponte sul.", "Passe pelo portão. Até ali é zona segura.", "Lá dentro, o chat avisa que o PvP é livre.", "Segure *Ctrl* e clique para atacar."]],
    ["h", "Regras"],
    ["p", "Lá dentro, matar não dá *PK*, e ninguém perde item nem experiência. Quem morre volta para a cidade."],
-   ["p", "Quem está fora não acerta quem está dentro, e o contrário também não. Na margem, do lado de fora, valem as regras normais de PK."]]}]}
+   ["p", "Quem está fora não acerta quem está dentro, e o contrário também não."]]}]}
 ]},
 {"grupo": "Itens", "categorias": [
  {"nome": "Tipos de itens", "item": "0-19", "blocos": [

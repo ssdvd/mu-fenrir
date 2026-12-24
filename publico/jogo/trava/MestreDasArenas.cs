@@ -52,7 +52,7 @@ public class MestreDasArenas : IPlayerTalkToNpcPlugIn
             Explicados.Add(player, new(DateTime.UtcNow));
             await player.ShowBlueMessageAsync($"Arena Azul: x1. Vence quem fizer {regras?.MaximumScore} mortes. Nível {regras?.MinimumCharacterLevel} e {zen} de Zen de cada um.").ConfigureAwait(false);
             await player.ShowBlueMessageAsync("Para chamar alguém: tecla D, Duelo e botão direito na pessoa.").ConfigureAwait(false);
-            await player.ShowBlueMessageAsync("Arena Dourada: livre para entrar. Passe a ponte e entre pela grade. PvP sem PK.").ConfigureAwait(false);
+            await player.ShowBlueMessageAsync("Arena Dourada: livre para entrar. O portão fica na muralha, dentro da cidade, em 153, 134. PvP sem PK.").ConfigureAwait(false);
             await PerguntasDeReset.FalarAsync(player, npc, fila.Quantos(this.Vale) > 0
                 ? "Tem gente esperando um x1. Clique de novo para lutar."
                 : "Quer um x1? Clique de novo para entrar na fila.").ConfigureAwait(false);

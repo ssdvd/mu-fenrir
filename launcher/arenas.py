@@ -1,5 +1,5 @@
 """Arenas de Lorencia: duas ilhas de pedra no fosso, uma de cada lado da ponte sul. A azul é de duelo; na dourada se entra andando,
-por uma passagem que sai da margem de fora.
+por um portão na muralha, de dentro da cidade.
 
 Muda três arquivos do cliente: o relevo (sobe o chão), o piso e os objetos. Quem libera o passo é o servidor
 (publico/jogo/trava/ArenasDeX1.cs), com as mesmas casas de casas_livres(). Os arquivos do mapa têm uma cifra em que cada byte depende
@@ -12,7 +12,8 @@ CHAVE = bytes((0xD1, 0x73, 0x52, 0xF6, 0xD2, 0x9A, 0xCB, 0x27, 0x3E, 0xAF, 0x59,
 LADO = 10  # casas
 X = 158
 ARENAS = {"azul": 112, "dourada": 133}  # menor Y de cada uma; a ponte fica entre as duas
-PASSAGEM = [(x, y) for x in range(168, 172) for y in range(137, 140)]  # da dourada até a margem
+PASSAGEM = [(x, y) for x in range(154, 158) for y in range(133, 137)]  # do pátio da cidade, pela muralha, até a dourada
+PONTE = [(x, y) for x, y in PASSAGEM if x == X - 1]  # a parte dela que era fosso; o resto já é chão da cidade
 ALTURA = 110  # a mesma da ponte
 PEDRA, BORDA = 9, 3  # TileRock03 e TileGround02
 MURETA, PONTA, FOGUEIRA, ANJO, GRADE, BANDEIRA = 83, 84, 52, 42, 75, {"azul": 95, "dourada": 72}
@@ -70,7 +71,7 @@ def piso(cifrado: bytes) -> list[tuple[int, int, bytes]]:
     trocas, aberto = [], abrir(cifrado)
     camada, mistura = 2 + 65536, 2 + 131072
     ilha = ilhas()
-    pedra = ilha | set(PASSAGEM)
+    pedra = ilha | set(PONTE)
     miolo = {(x, y) for x, y in ilha if all((x + i, y + j) in ilha for i in (-1, 0, 1) for j in (-1, 0, 1))}
     volta = {(x + i, y + j) for x, y in pedra for i in (-1, 0, 1) for j in (-1, 0, 1)}
     for y, x0, x1 in linhas(volta):
@@ -89,7 +90,7 @@ def piso(cifrado: bytes) -> list[tuple[int, int, bytes]]:
 
 def relevo(bmp: bytes) -> list[tuple[int, int, bytes]]:
     base = len(bmp) - 65536
-    return [(base + y * 256 + x0, x1 - x0 + 1, bytes([ALTURA]) * (x1 - x0 + 1)) for y, x0, x1 in linhas(cantos(ilhas() | set(PASSAGEM)))]
+    return [(base + y * 256 + x0, x1 - x0 + 1, bytes([ALTURA]) * (x1 - x0 + 1)) for y, x0, x1 in linhas(cantos(ilhas() | set(PONTE)))]
 
 
 def pecas() -> list[tuple]:
@@ -98,26 +99,51 @@ def pecas() -> list[tuple]:
     for nome, y0 in ARENAS.items():
         x1, y1 = X + LADO, y0 + LADO
         for i in range(1, LADO, 2):
-            lista += [(MURETA, X + i, y0 + .13, 1.65, 0, 1), (MURETA, X + i, y1 - .13, 1.65, 180, 1), (MURETA, X + .13, y0 + i, 1.65, 270, 1)]
-        lista += [(PONTA, x1 - .13, y + .5, 1.65, 90, 1) for y in range(y0, y1) if (x1, y) not in PASSAGEM]
+            lista += [(MURETA, X + i, y0 + .13, 1.65, 0, 1), (MURETA, X + i, y1 - .13, 1.65, 180, 1), (MURETA, x1 - .13, y0 + i, 1.65, 90, 1)]
+        lista += [(PONTA, X + .13, y + .5, 1.65, 270, 1) for y in range(y0, y1) if (X - 1, y) not in PASSAGEM]
         perto, longe = (y1 - .5, y0 + .5) if nome == "azul" else (y0 + .5, y1 - .5)
         for x in (X + .5, x1 - .5):
             lista += [(BANDEIRA[nome], x, perto, 1.65, 90, 1 if nome == "azul" else 1.8), (ANJO, x, longe, 1.65, 0 if nome == "azul" else 180, 1)]
         lista += [(FOGUEIRA, X + LADO / 2, longe, 1.65, 0, 1)]
-    # A entrada da dourada: uma grade levantada, como as dos portões da cidade, e mureta dos dois lados da passagem.
-    lista += [(GRADE, X + LADO + .5, 138.5, 1.65, 90, 1)]
-    lista += [(PONTA, x + .5, y, 1.65, giro, 1) for x in range(X + LADO, X + LADO + 4) for y, giro in ((137.13, 0), (139.87, 180))]
     return lista
+
+
+# O portão da dourada, igual aos da cidade, entra no lugar de dois pedaços da muralha e de uma tocha: (tipo, x, y) de antes e a peça de agora.
+TROCADAS = [
+    ((51, 155.8, 135.4), (PONTA, X - .5, 133.13, 1.65, 0, 1)),
+    ((78, 155.5, 133.5), (GRADE, 155, 135, 1.65, 90, 1)),
+    ((77, 155.5, 136.5), (PONTA, X - .5, 136.87, 1.65, 180, 1)),
+]
+
+
+def registro(tipo, x, y, z, giro, tamanho) -> bytes:
+    return struct.pack("<h7f", tipo, x * 100, y * 100, z * 100, 0, 0, giro, tamanho)
 
 
 def objetos(cifrado: bytes) -> list[tuple[int, int, bytes]]:
     aberto = abrir(cifrado)
     quantos, = struct.unpack_from("<h", aberto, 2)
     assert aberto[0] == 0 and len(aberto) == 4 + 30 * quantos, "arenas: o arquivo de objetos de Lorencia mudou de formato"
-    novos = b"".join(struct.pack("<h7f", t, x * 100, y * 100, z * 100, 0, 0, giro, tamanho) for t, x, y, z, giro, tamanho in pecas())
+    novos = b"".join(registro(*p) for p in pecas())
+    lidos = [struct.unpack_from("<h2f", aberto, 4 + 30 * i) for i in range(quantos)]
+    troca = {}
+    for (tipo, x, y), peca in TROCADAS:
+        achados = [i for i, o in enumerate(lidos) if o[0] == tipo and abs(o[1] - x * 100) < 10 and abs(o[2] - y * 100) < 10]
+        assert len(achados) == 1, f"arenas: a muralha de Lorencia mudou, não achei {tipo} em {x}, {y}"
+        troca[achados[0]] = peca
+    trechos = []
+    for i in sorted(troca):
+        if i - 1 in troca:
+            continue
+        fim = i
+        while fim in troca:
+            fim += 1
+        # O byte da emenda é o menor da posição do objeto seguinte.
+        dados = b"".join(registro(*troca[j]) for j in range(i, fim)) + aberto[4 + 30 * fim:6 + 30 * fim]
+        trechos.append(emenda(cifrado, 4 + 30 * i, [*dados], range(256)))
     # A emenda da contagem cai no tipo do primeiro objeto, que não pode mudar: segue até o último byte menor da posição dele.
     contagem = struct.pack("<h", quantos + len(pecas()))
-    return [emenda(cifrado, 2, [*contagem, *aberto[4:6]], range(256)), (len(cifrado), 0, cifrar(novos, len(cifrado), cifrado[-1]))]
+    return [emenda(cifrado, 2, [*contagem, *aberto[4:6]], range(256)), *trechos, (len(cifrado), 0, cifrar(novos, len(cifrado), cifrado[-1]))]
 
 
 def casas_livres() -> set[tuple[int, int]]:

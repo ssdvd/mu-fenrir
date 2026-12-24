@@ -200,7 +200,7 @@ td.lugar { width: 3.4rem; color: var(--texto-suave); }
 .espera { height: 1.1rem; margin: 1.3rem 0; border-radius: 3px; background: linear-gradient(90deg, var(--painel-alto) 30%, #2a3347 50%, var(--painel-alto) 70%) 0 0 / 300% 100%; animation: espera 1.4s linear infinite; }
 @keyframes espera { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .nota { color: var(--texto-suave); margin-top: 1.4rem; }
-.testes { margin: 3rem 0 0; max-width: 75ch; }
+.antes { margin: 3rem 0 0; max-width: 75ch; }
 #conta-dentro > h2 { margin-bottom: 1rem; }
 
 .informes { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 4rem; }
