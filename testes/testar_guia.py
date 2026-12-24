@@ -4,6 +4,7 @@
 2. O programa: roda a função original da janela no Main.exe alterado, com as funções que ela chama trocadas por outras de mentira.
 """
 import ctypes as c
+import json
 import re
 import struct
 import sys
@@ -37,6 +38,13 @@ for imagem in re.findall(r'src: "\.\./\.\./\.\./(guia_\w+)\.(tga|jpg)"', estilo)
 # Os spots do guia são os do servidor.
 sql = (RAIZ / "publico/backup/spots.sql").read_text(encoding="utf-8")
 assert ajuda.dados["spots"] == [list(map(int, x)) for x in re.findall(r"^\s+\((\d+), (\d+), (\d+), (\d+), (\d+)\)", sql, re.M)], "spots mudaram: rode launcher/extrair-ajuda.py"
+# E as chances e os limites que o texto cita, também.
+fases = json.loads((RAIZ / "publico/backup/fases.json").read_text(encoding="utf-8"))
+assert fases["joias-dos-monstros"]["chance-por-morte"] == 0.005 and [i.split()[0] for i in fases["joias-dos-monstros"]["itens"]] == [j for j, _ in ajuda.JOIAS]
+assert fases["limite-de-opcoes-excelentes"] == {"itens": 2, "aneis-e-pendentes": 3}
+assert {d["item"].split()[0]: d["chance"] for d in fases["drops-por-mapa"]} == {"14-41": 0.002, "13-38": 0.001}
+preparo = (RAIZ / "publico/backup/preparo.sql").read_text(encoding="utf-8")
+assert re.findall(r'"PointsGranted": (\d+)', preparo) == ["200", "250", "300", "400", "470"] and '"ResetLimit": 500, "RequiredLevel": 400, "LevelAfterReset": 10' in preparo
 print(f"ok tela: {sum(len(t.findall('panel')) for t in conjuntos) - len(conjuntos) + 1} páginas, {len(pacote)} arquivos")
 
 antes = Path(sys.argv[1]).read_bytes()

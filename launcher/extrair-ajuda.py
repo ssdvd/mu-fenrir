@@ -4,7 +4,6 @@ Os nomes em português saem do preparo.sql, e os spots, do spots.sql.
 """
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -21,7 +20,7 @@ for mapa, nome, n, _, _, _, _, tipo, gatilho in linhas("monstros.txt"):
     nomes[int(mapa)] = MAPAS.get(int(mapa), nome)
     if tipo == gatilho == "0":  # monstro de verdade, sempre no mapa
         monstros[int(n)]["mapas"].append(int(mapa))
-sql = subprocess.run(["git", "show", "HEAD:publico/backup/spots.sql"], capture_output=True, text=True, encoding="utf-8", cwd=raiz, check=True).stdout
+sql = (raiz / "publico/backup/spots.sql").read_text(encoding="utf-8")
 spots = [list(map(int, x)) for x in re.findall(r"^\s+\((\d+), (\d+), (\d+), (\d+), (\d+)\)", sql, re.M)]
 for mapa, n, *_ in spots:
     if mapa not in monstros[n]["mapas"]:
@@ -31,7 +30,7 @@ viagens = [[re.match(r"[^|]+", linha.split("|", 1)[1])[0], *map(int, re.search(r
 monstros = {n: m for n, m in monstros.items() if m["mapas"]}
 
 # Sets que já podem cair (fase 1), pelo peito, que toda classe tem: nome e nível do monstro.
-fases = json.loads(subprocess.run(["git", "show", "itens-por-fases:publico/backup/fases.json"], capture_output=True, text=True, encoding="utf-8", cwd=raiz, check=True).stdout)
+fases = json.loads((raiz / "publico/backup/fases.json").read_text(encoding="utf-8"))
 liberados = {i.split(" ")[0] for c in fases["fases"][0]["categorias"] for i in fases["categorias"][c]["itens"]}
 itens = json.loads((raiz / "publico/site/app/estatico/itens/itens.json").read_text(encoding="utf-8"))
 sets = {}
