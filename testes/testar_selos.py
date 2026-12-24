@@ -160,7 +160,7 @@ def troca():
     return "ícone, tempo e bônus continuam em toda troca de mapa, na morte e ao trocar de personagem"
 
 
-def spots(quantos, minimo, maximo):
+def spots(quantos, minimo, maximo, ordem="desc"):
     linhas = sql(f"""select mapa, monstro, x, y from (
         select m."Number" mapa, d."Number" monstro, a."X1" x, a."Y1" y, row_number() over (partition by m."Number", d."Number" order by a."Id") n, l."Value" nivel
         from config."MonsterSpawnArea" a join config."GameMapDefinition" m on m."Id" = a."GameMapId" and m."Discriminator" = 0
@@ -168,7 +168,7 @@ def spots(quantos, minimo, maximo):
         join config."AttributeDefinition" t on t."Id" = l."AttributeDefinitionId" and split_part(t."Designation", '||', 1) = 'Level'
         where a."X1" = a."X2" and a."Y1" = a."Y2" and a."SpawnTrigger" = 0 and a."Quantity" between 5 and 12 and m."Number" in (0, 1, 2, 3, 4, 7, 8, 33, 37, 38, 56, 57)
           and l."Value" between {minimo} and {maximo} and (d."Number" < 200 or d."Number" between 301 and 359)) s
-      where n = 1 order by nivel desc, mapa, monstro limit {quantos}""").splitlines()
+      where n = 1 order by nivel {ordem}, mapa, monstro limit {quantos}""").splitlines()
     assert len(linhas) >= quantos, f"só achei {len(linhas)} spots de nível {minimo} a {maximo}"
     return [tuple(map(int, linha.split("|"))) for linha in linhas]
 
@@ -198,7 +198,7 @@ CASOS_XP = {
 
 def xp():
     comuns, mestres = sum(not c[3] for c in CASOS_XP.values()), sum(c[3] for c in CASOS_XP.values())
-    lugares = {False: iter(spots(comuns, 9, 80)), True: iter(spots(mestres, 95, 130))}
+    lugares = {False: iter(spots(comuns, 9, 80)), True: iter(spots(mestres, 95, 130, "asc"))}
     casos = [(n, f"x{i:02}{sufixo}", *c, next(lugares[c[3]])) for i, (n, c) in enumerate(CASOS_XP.items())]
 
     def medir(caso):
@@ -209,7 +209,7 @@ def xp():
             if com:
                 ligar(conta, *efeitos, vip=vip, novato=novato)
             lugar(conta, mapa, x, y)
-            saida = jogar(conta, "esperar:2", *([f"diz:/espia drop {monstro} 4000"] if not com else []), f"cacar:{monstro}:25", "esperar:2", "contas")
+            saida = jogar(conta, "esperar:2", *([f"diz:/espia drop {monstro} 4000"] if not com else []), f"cacar:{monstro}:{75 if mestre else 30}", "esperar:2", "contas")  # monstro de mestre tem muito mais vida
             valores = [int(v) for v in re.findall(rf"xp: {monstro} (\d+)", saida)]
             assert len(valores) >= 20, f"{nome}: só {len(valores)} mortes no mapa {mapa}, monstro {monstro}: {saida[-600:]}"
             ganhos.append([v for v in valores if v > median(valores) * .75])  # ao subir de nível de mestre, a XP do golpe vem cortada

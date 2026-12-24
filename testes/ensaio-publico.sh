@@ -20,6 +20,9 @@ case "${1:-}" in
          # Plugin de teste (/espia), só dentro deste contêiner; o jogo o carrega na subida de baixo.
          docker build -q --output "type=local,dest=testes/espia/saida" testes/espia
          docker cp testes/espia/saida/Fenrir.Espia.dll "$(compor ps -q mu-online):/app/plugins/"
+         docker exec -i "$(compor ps -q mu-online-db)" psql -qX -v ON_ERROR_STOP=1 -U postgres -d openmu -c "
+           insert into config.\"PlugInConfiguration\" (\"Id\", \"GameConfigurationId\", \"TypeId\", \"IsActive\", \"ExternalAssemblyName\")
+           select t, \"Id\", t, true, 'Fenrir.Espia.dll' from config.\"GameConfiguration\", (select '7c0c1e52-54d3-4c0b-9e9e-455350494131'::uuid t) x on conflict do nothing"
          # O preparo.sql muda servidores e limites no banco; o jogo só lê na subida.
          compor restart mu-online && compor up -d --wait --wait-timeout 300 ;;
   testar) docker build -q -t "$IMAGEM_BOT" testes/carga >/dev/null
