@@ -82,7 +82,7 @@ roteiros = {
     FICA: ["esperar:11", f"aceitar:{FOGE}", "esperar:7", "onde", "esperar:12", "onde"],
     PEDE: ["esperar:14", f"desafiar:{MUDO}", "esperar:66"],
     MUDO: ["esperar:82"],
-    CAIU: ["onde", "esperar:6", "onde"],
+    CAIU: ["esperar:6", "onde"],
 }
 with ThreadPoolExecutor(7) as p:
     saidas = dict(zip(roteiros, p.map(lambda n: jogar(n, *roteiros[n]), roteiros)))
@@ -105,8 +105,9 @@ assert duelo(FOGE, 3) and duelo(FICA, 3) and qual(fim_c) is None and qual(fim_d)
 print(f"segundo duelo ao mesmo tempo na arena {qual(c)}, encerrado por teleporte")
 
 assert any(r[0] == 15 for r in duelo(PEDE, 1)), "o pedido sem resposta não venceu"
-antes, depois = lugares(CAIU)
-assert qual(antes) and qual(depois) is None, f"quem entrou no jogo dentro da arena ficou lá: {antes} e {depois}"
+# Ele entra no jogo em 163, 117 e sai de lá em um segundo, antes do primeiro passo do roteiro: duas entradas no mapa.
+fim_e = lugares(CAIU)[-1]
+assert saidas[CAIU].count("terreno: ") == 2 and qual(fim_e) is None, f"quem entrou no jogo dentro da arena devia ir para a cidade: {fim_e}"
 
 for n in (FORTE, FRACO, FOGE, FICA, PEDE):
     zen, mortes, estado = map(int, sql(f"""select i."Money", c."PlayerKillCount", c."State" from data."Character" c join data."ItemStorage" i on i."Id" = c."InventoryId" where c."Name" = '{n}'""").split("|"))
