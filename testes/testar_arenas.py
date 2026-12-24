@@ -1,0 +1,116 @@
+"""Testa as arenas de x1 de Lorencia com duelos de verdade. Uso: testar_arenas.py <container do banco>
+
+As contas são criadas direto no banco. Só rodar em cópia de teste. Precisa da imagem do bot (testes/carga).
+Ao mesmo tempo: um duelo até o fim, um que acaba porque alguém sai por teleporte, um pedido sem resposta e alguém que entra no jogo dentro da arena.
+"""
+import base64
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+RAIZ = Path(__file__).parent.parent
+sys.path.insert(0, str(RAIZ / "launcher"))
+import arenas  # noqa: E402
+
+# O chão que o servidor abre é o que o cliente desenha.
+fonte = (RAIZ / "publico/jogo/trava/ArenasDeX1.cs").read_text(encoding="utf-8").split("Livres =")[1].split("];")[0]
+servidor = {(x, y) for x1, y1, x2, y2 in ([int(n) for n in r] for r in re.findall(r"\((\d+), (\d+), (\d+), (\d+)\)", fonte))
+            for x in range(x1, x2 + 1) for y in range(y1, y2 + 1)}
+assert servidor == arenas.casas_livres(), "o servidor e o desenho das arenas não têm as mesmas casas"
+
+BANCO = sys.argv[1]
+IP, REDE = os.environ["IP_BOT"], os.environ.get("REDE_BOT", "").split()
+BOT = [os.environ.get("IMAGEM_BOT", "mu-online-carga")]
+SERIAL = json.loads(base64.b64decode(json.loads((RAIZ / "publico/site/app/estatico/atualizacao/versao.json").read_text())["dados"]))["serial"]
+sufixo, SENHA, ZEN = secrets.token_hex(2), secrets.token_hex(8), 1_000_000
+FORTE, FRACO, FOGE, FICA, PEDE, MUDO, CAIU = todos = [n + sufixo for n in ("for", "fra", "fog", "fic", "ped", "mud", "cai")]
+
+
+def sql(texto):
+    r = subprocess.run(["docker", "exec", "-i", BANCO, "psql", "-qXAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "openmu"],
+                       input=texto, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip()
+
+
+def jogar(nome, *passos):
+    r = subprocess.run(["docker", "run", "--rm", *REDE, "-e", "SERIAL=" + SERIAL, *BOT, IP, "45902", "roteiro", nome, SENHA, nome, *passos],
+                       capture_output=True, text=True, encoding="utf-8", timeout=170)
+    assert r.returncode == 0, (r.stdout + r.stderr)[-900:]
+    return r.stdout
+
+
+def lugares(nome):
+    return [tuple(map(int, l.split()[1:])) for l in saidas[nome].splitlines() if l.startswith("lugar: ")]
+
+
+def duelo(nome, sub):
+    return [bytes.fromhex(l.split()[2]) for l in saidas[nome].splitlines() if l.startswith(f"duelo: {sub} ")]
+
+
+def qual(lugar):
+    """A arena em que o lugar fica, ou None."""
+    return next((n for n, y in arenas.ARENAS.items() if arenas.X <= lugar[0] < arenas.X + arenas.LADO and y <= lugar[1] < y + arenas.LADO), None)
+
+
+sql("".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
+  values (gen_random_uuid(), '{n}', public.crypt('{SENHA}', public.gen_salt('bf', 8)), '', '', now(), 0, 0, '', false);""" for n in todos))
+with ThreadPoolExecutor(7) as p:  # a primeira entrada cria o personagem, com o nome da conta
+    list(p.map(lambda n: jogar(n, "esperar:2"), todos))
+time.sleep(3)  # a saída grava o personagem
+
+for i, n in enumerate(todos):
+    x, y = (163, 117) if n == CAIU else (136 + i, 120)
+    sql(f"""update data."StatAttribute" s set "Value" = case when split_part(d."Designation", '||', 1) = 'Level' then 300 else {30000 if n == FORTE else 100} end
+        from config."AttributeDefinition" d, data."Character" c where d."Id" = s."DefinitionId" and c."Id" = s."CharacterId" and c."Name" = '{n}'
+          and split_part(d."Designation", '||', 1) in ('Level', 'Base Strength', 'Base Agility', 'Current Health');
+      update data."Character" set "CurrentMapId" = (select "Id" from config."GameMapDefinition" where "Number" = 0 and "Discriminator" = 0), "PositionX" = {x}, "PositionY" = {y}
+        where "Name" = '{n}';
+      update data."ItemStorage" i set "Money" = {ZEN} from data."Character" c where c."InventoryId" = i."Id" and c."Name" = '{n}';""")
+
+roteiros = {
+    # A contagem dura 5 s: o forte já bate nela, e não pode valer.
+    FORTE: ["esperar:4", f"desafiar:{FRACO}", "esperar:3", "onde", f"bater:{FRACO}:50", "esperar:14", "onde"],
+    FRACO: ["esperar:5", f"aceitar:{FORTE}", "esperar:2", "onde", "esperar:62", "onde"],
+    FOGE: ["esperar:9", f"desafiar:{FICA}", "esperar:11", "onde", "teleporte:2", "esperar:8", "onde"],
+    FICA: ["esperar:11", f"aceitar:{FOGE}", "esperar:7", "onde", "esperar:12", "onde"],
+    PEDE: ["esperar:14", f"desafiar:{MUDO}", "esperar:66"],
+    MUDO: ["esperar:82"],
+    CAIU: ["onde", "esperar:6", "onde"],
+}
+with ThreadPoolExecutor(7) as p:
+    saidas = dict(zip(roteiros, p.map(lambda n: jogar(n, *roteiros[n]), roteiros)))
+time.sleep(3)
+if os.environ.get("MOSTRAR"):
+    for n, s in saidas.items():
+        print(f"--- {n}\n{s}")
+
+(a, fim_a), (b, fim_b) = lugares(FORTE), lugares(FRACO)
+assert qual(a) == qual(b) is not None and a != b, f"os dois não foram para a mesma arena: {a} e {b}"
+assert qual(fim_a) is None and qual(fim_b) is None, f"depois do duelo, alguém ficou na arena: {fim_a} e {fim_b}"
+mortes = saidas[FRACO].count("morreu")
+assert mortes == 10 and "morreu" not in saidas[FORTE], f"o fraco morreu {mortes} vezes"
+assert len(duelo(FORTE, 12)) == len(duelo(FRACO, 12)) == 1, "faltou o aviso de fim do duelo"
+print(f"duelo até o fim na arena {qual(a)}: 10 a 0, e os dois de volta à cidade em {fim_a} e {fim_b}")
+
+(c, fim_c), (d, fim_d) = lugares(FOGE), lugares(FICA)
+assert qual(c) == qual(d) is not None and qual(c) != qual(a), f"o segundo duelo devia estar na outra arena: {c} e {d}"
+assert duelo(FOGE, 3) and duelo(FICA, 3) and qual(fim_c) is None and qual(fim_d) is None, f"sair por teleporte não encerrou o duelo: {fim_c} e {fim_d}"
+print(f"segundo duelo ao mesmo tempo na arena {qual(c)}, encerrado por teleporte")
+
+assert any(r[0] == 15 for r in duelo(PEDE, 1)), "o pedido sem resposta não venceu"
+antes, depois = lugares(CAIU)
+assert qual(antes) and qual(depois) is None, f"quem entrou no jogo dentro da arena ficou lá: {antes} e {depois}"
+
+for n in (FORTE, FRACO, FOGE, FICA, PEDE):
+    zen, mortes, estado = map(int, sql(f"""select i."Money", c."PlayerKillCount", c."State" from data."Character" c join data."ItemStorage" i on i."Id" = c."InventoryId" where c."Name" = '{n}'""").split("|"))
+    assert mortes == 0 and estado == 3, f"{n} ficou com PK: {mortes} mortes, estado {estado}"
+    gasto = ZEN - zen - (0 if n != FOGE else 2000)  # o teleporte para Lorencia custa 2.000
+    assert gasto == (0 if n == PEDE else 30000), f"{n} gastou {gasto} de Zen"
+print("ok arenas de x1: dois duelos ao mesmo tempo, sem PK, 30.000 de Zen de cada um, pedido vencido e arena vazia no fim")

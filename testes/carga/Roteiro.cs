@@ -7,6 +7,7 @@
 //         diz:<texto ou comando>  helper:ligar|desligar  maquina:<casa da mochila>:<casa da máquina do caos>
 //         medir:<número do monstro>:<segundos>:<x>:<y> (só bate nos que estão a 4 casas ou mais desse ponto, e mostra onde cada um
 //         morreu, onde caiu o que ele deixou e onde e quando renasceu)
+//         desafiar:<personagem>  aceitar:<personagem>  recusar:<personagem>  bater:<personagem>:<segundos>  teleporte:<número na lista>  onde (mostra o lugar)
 //         sim  sim3 (três de uma vez)  andar:<direção>  esperar:<segundos>  entrar (botão da janela do Jerint)
 using System.Collections.Concurrent;
 using System.Net;
@@ -24,7 +25,7 @@ sealed partial class Bot
     public async Task RoteiroAsync(IPAddress ip, int porta, string[] passos)
     {
         _roteiro = true;
-        _party = passos.Any(p => p.StartsWith("convidar:")); // só assim guarda quem está na tela
+        _party = passos.Any(p => p.Split(':')[0] is "convidar" or "desafiar" or "aceitar" or "bater"); // só assim guarda quem está na tela
         using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         await EntrarAsync(ip, porta, prazo.Token);
         if (!NoJogo)
@@ -96,6 +97,22 @@ sealed partial class Bot
                 case "entrar": await c.SendEnterEmpireGuardianEventAsync(1); break;
                 case "andar": await AndarAsync(N(1)); await Pausa(1500); break;
                 case "convidar": await c.SendPartyInviteRequestAsync(_vistos[p[1]]); break;
+                case "desafiar": await c.SendDuelStartRequestAsync(_vistos[p[1]], p[1]); break;
+                case "aceitar" or "recusar": await c.SendDuelStartResponseAsync(p[0] == "aceitar", _vistos[p[1]], p[1]); break;
+                case "bater": // no outro personagem, enquanto o tempo não acaba
+                    for (var ate = Environment.TickCount64 + (1000 * N(2)); NoJogo && Environment.TickCount64 < ate;)
+                    {
+                        if (_vistos.TryGetValue(p[1], out var alvo))
+                        {
+                            await c.SendHitRequestAsync(alvo, 120, 0);
+                        }
+
+                        await Task.Delay(250);
+                    }
+
+                    break;
+                case "teleporte": await c.SendWarpCommandRequestAsync(0, N(1)); break; // da lista do M
+                case "onde": Console.WriteLine($"lugar: {_x} {_y}"); break;
                 case "esperar": await Pausa(1000 * N(1)); break;
                 default: throw new ArgumentException(passo);
             }
@@ -145,6 +162,8 @@ sealed partial class Bot
             case 0x16 when p.Length >= 14: // monstro morto: tipo dele e XP ganha
                 Console.WriteLine($"xp: {_tipos.GetValueOrDefault((ushort)(p[12] | ((p[13] & 0x7F) << 8)), -1)} {BitConverter.ToUInt32(p, 4)}");
                 break;
+            case 0xAA: Console.WriteLine($"duelo: {sub} {Convert.ToHexString(p, 4, p.Length - 4)}"); break;
+            case 0x46 when p[1] > 4 && !longo: Console.WriteLine("terreno: " + Convert.ToHexString(p)); break;
             case 0x32: Console.WriteLine(p[3] == 0xFF ? "compra: recusada" : $"compra: casa {p[3]}"); break;
             case 0x33: Console.WriteLine($"venda: {p[3]}"); break;
             case 0x20: Console.WriteLine("chão: " + Convert.ToHexString(p)); break;
