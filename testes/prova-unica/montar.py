@@ -35,6 +35,7 @@ for chave, valor in (("Name", "fenrir-prova"), ("ServerIP", ip), ("ServerPort", 
     assert len(linhas) == 1, chave
     ajustes = ajustes.replace(linhas[0], f"{chave}={valor}")
 novos["config.ini.template"] = ajustes.encode()
+novos["Data/Local/ServerList.json"] = (raiz / "publico/site/app/estatico/ServerList.json").read_bytes()  # o launcher baixa do site
 
 existentes = {n.lower() for n in novos}
 for pasta, _, arquivos in os.walk(origem):
