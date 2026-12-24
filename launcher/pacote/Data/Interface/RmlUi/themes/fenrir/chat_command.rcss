@@ -88,3 +88,52 @@
 #btn_left { left: 52px; }
 #btn_right { left: 115px; }
 .t-botao { font-size: calc(10.5px * var(--root-scale)); color: #ffffff; }
+
+/* Janela de eventos (tecla H): a mesma moldura, com a tela que o servidor manda no lugar da lista. */
+#eventos, .titulo-eventos, .nota { display: none; }
+.eventos #eventos, .eventos .titulo-eventos, .eventos .nota { display: block; }
+.eventos .titulo, .eventos .vazio, .eventos .lista, .eventos .pagina, .eventos .botao { display: none; }
+.titulo-eventos { position: absolute; left: 0; right: 0; top: 11px; height: 14px; }
+#eventos { position: absolute; left: 13px; top: 32px; width: 164px; height: 356px; }
+.nota { position: absolute; left: 52px; right: 10px; top: 397px; height: 11px; }
+.nota2 { top: 408px; }
+
+.destaque { display: block; position: relative; height: 40px; border-top: 1px #c88230; border-bottom: 1px #c88230; box-sizing: border-box; decorator: linear-gradient(90deg, #f07a2800, #f07a2850, #f07a2800); }
+.d1, .d2, .d3 { position: absolute; left: 0; right: 0; height: 12px; }
+.d1 { top: 1px; } .d2 { top: 10px; } .d3 { top: 26px; }
+.t-proximo { font-size: calc(8.5px * var(--root-scale)); color: #e4dccb; }
+.t-evento { font-size: calc(13px * var(--root-scale)); font-weight: bold; color: #ffdc78; font-effect: outline(1px #000000c0); }
+.t-quando { font-size: calc(8.5px * var(--root-scale)); color: #ffb060; }
+
+.assunto { display: block; position: relative; height: 13px; }
+.t-assunto { top: 0; font-size: calc(9.5px * var(--root-scale)); font-weight: bold; color: #f0a850; }
+.assunto .fio { top: 7px; }
+
+/* Três linhas por evento: nome, local e horários. Com poucos horários o local vai junto deles, e são duas. */
+.ev { display: block; position: relative; height: 32px; box-sizing: border-box; border-left: 2px #00000000; pointer-events: auto; }
+.ev.curta { height: 23px; }
+.ev .marca { left: 4px; top: 5px; }
+.ev .t-nome { left: 13px; top: 0; font-size: calc(10.5px * var(--root-scale)); }
+.t-falta { right: 3px; top: 1px; font-size: calc(9px * var(--root-scale)); color: #b8a888; }
+.t-local { left: 13px; top: 11.5px; font-size: calc(8.4px * var(--root-scale)); color: #c9a56a; }
+.t-horas { left: 13px; top: 20.5px; font-size: calc(8.4px * var(--root-scale)); color: #8f8573; }
+.curta .t-horas { top: 11.5px; }
+.t-horas .p { color: #ffdc78; }
+.t-horas .l { color: #c9a56a; }
+.ev.perto, .ev.agora { border-left-color: #f07a28; decorator: linear-gradient(90deg, #f07a2850, #f07a2800); }
+.perto .t-nome, .agora .t-nome { color: #ffffff; }
+.perto .t-falta, .agora .t-falta { color: #ffb060; }
+.ev.perto .marca, .ev.agora .marca { background-color: #ffb060; }
+.ev:hover { border-left-color: #ffdc78; decorator: linear-gradient(90deg, #f07a2870, #f07a2810); }
+.ev:hover .t-nome { color: #ffffff; }
+
+/* Ficha do evento com o mouse em cima: fica à esquerda da janela. */
+.ficha { display: none; position: absolute; left: -196px; top: 0; width: 176px; box-sizing: border-box; background-color: #0c0806f4; border: 1px #8a6a3a; padding: 6px 8px 7px 8px; pointer-events: none; }
+.ficha.cima { top: auto; bottom: 0; }
+.ev:hover .ficha { display: block; }
+.ficha .nome { display: block; position: relative; height: 16px; border-bottom: 1px #c88230; }
+.t-titulo-ficha { left: 0; top: 0; font-size: calc(11.5px * var(--root-scale)); font-weight: bold; color: #ffdc78; }
+.lr { display: block; position: relative; height: 12px; margin-top: 4px; }
+.lt { display: block; position: relative; height: 11px; }
+.t-rotulo-ficha { left: 0; top: 0; font-size: calc(9px * var(--root-scale)); font-weight: bold; color: #f0a850; }
+.t-ficha { left: 0; top: 0; font-size: calc(9px * var(--root-scale)); color: #e4dccb; }
