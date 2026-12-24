@@ -27,6 +27,7 @@ using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.CashShop;
+using MUnique.OpenMU.GameLogic.Views.Inventory;
 using MUnique.OpenMU.GameLogic.Views.NPC;
 using MUnique.OpenMU.GameLogic.Views.Vault;
 using MUnique.OpenMU.GameServer;
@@ -172,7 +173,7 @@ internal static class Baus
         => (int)(await PerguntarAsync("select count(*)::int from baus.expandidos where conta = $1", player.Account!.GetId()).ConfigureAwait(false))!;
 
     /// <summary>Diz ao jogador e à janela dele qual baú está aberto, quantos estão liberados e se este tem a parte de baixo.</summary>
-    public static async ValueTask AvisarAsync(Player player, int numero)
+    public static async ValueTask AvisarAsync(Player player, int numero, bool noChat = true)
     {
         var liberados = numero;
         var expandido = false;
@@ -188,6 +189,11 @@ internal static class Baus
         }
 
         await MandarATelaAsync(player, (byte)numero, (byte)liberados, (byte)(expandido ? 1 : 0)).ConfigureAwait(false);
+        if (!noChat)
+        {
+            return;
+        }
+
         await player.ShowBlueMessageAsync($"Baú {numero} de {liberados}. Para trocar, digite /bau e o número.").ConfigureAwait(false);
         if (SoRetirada(player))
         {
@@ -235,6 +241,9 @@ internal static class Baus
 
         /// <summary>Gets or sets a troca que espera o cliente fechar a janela.</summary>
         public (int Numero, IStorage Bau)? Troca { get; set; }
+
+        /// <summary>Gets or sets o que organizar quando a janela fechar: verdadeiro para o baú, falso para a mochila (Organizar.cs).</summary>
+        public bool? Organizar { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether falta o segundo aviso de fechamento. O cliente manda dois a cada vez que fecha o baú, um da
@@ -317,6 +326,7 @@ public partial class BauPlugIn : IChatCommandPlugIn
 
         var esperando = estado.Troca is not null;
         estado.Troca = (numero, bau);
+        estado.Organizar = null;
         player.Vault = null;
         if (!esperando)
         {
@@ -351,7 +361,9 @@ public class FechamentoDoBau : IPacketHandlerPlugIn
         }
 
         var troca = estado.Troca;
+        var organizar = estado.Organizar;
         estado.Troca = null;
+        estado.Organizar = null;
         if (troca is not { } nova || !Baus.JanelaAberta(player))
         {
             await this._fechar.CloseNpcDialogAsync(player).ConfigureAwait(false);
@@ -362,10 +374,15 @@ public class FechamentoDoBau : IPacketHandlerPlugIn
         estado.FaltaOSegundo = true;
         estado.Atual = nova.Numero;
         player.Vault = nova.Bau;
+        if (organizar is { } oBau)
+        {
+            await Organizacao.OrganizarAsync(player, oBau).ConfigureAwait(false);
+        }
+
         await player.InvokeViewPlugInAsync<IShowMerchantStoreItemListPlugIn>(p => p.ShowMerchantStoreItemListAsync(nova.Bau.ItemStorage.Items, StoreKind.Normal)).ConfigureAwait(false);
         await player.InvokeViewPlugInAsync<IUpdateVaultMoneyPlugIn>(p => p.UpdateVaultMoneyAsync(true)).ConfigureAwait(false);
         await player.InvokeViewPlugInAsync<IUpdateVaultStatePlugIn>(p => p.UpdateStateAsync()).ConfigureAwait(false);
-        await Baus.AvisarAsync(player, nova.Numero).ConfigureAwait(false);
+        await Baus.AvisarAsync(player, nova.Numero, organizar is null).ConfigureAwait(false);
     }
 }
 
@@ -383,9 +400,17 @@ public class MovimentoNaTroca : IPacketHandlerPlugIn
 
     public async ValueTask HandlePacketAsync(Player player, Memory<byte> packet)
     {
-        // Igual ao ItemMoveExtendedHandlerPlugIn do OpenMU 0.10.1.
-        ItemMoveRequestExtended pedido = packet;
-        await this._mover.MoveItemAsync(player, pedido.FromSlot, pedido.FromStorage.Convert(), pedido.ToSlot, pedido.ToStorage.Convert()).ConfigureAwait(false);
+        if (Organizacao.Esperando(player))
+        {
+            // O cliente ainda fala dos lugares de antes do /organizar.
+            await player.InvokeViewPlugInAsync<IItemMoveFailedPlugIn>(p => p.ItemMoveFailedAsync(null)).ConfigureAwait(false);
+        }
+        else
+        {
+            // Igual ao ItemMoveExtendedHandlerPlugIn do OpenMU 0.10.1.
+            ItemMoveRequestExtended pedido = packet;
+            await this._mover.MoveItemAsync(player, pedido.FromSlot, pedido.FromStorage.Convert(), pedido.ToSlot, pedido.ToStorage.Convert()).ConfigureAwait(false);
+        }
 
         // Com um movimento sem resposta o cliente se recusa a fechar a janela. Este pedido saiu antes de ele ver a troca, então ela foi
         // recusada; agora que ele já tem a resposta, pede de novo.
@@ -460,6 +485,7 @@ public class AberturaDoBau(RemotePlayer player) : IShowVaultPlugIn
     {
         var estado = Baus.De(player);
         estado.Troca = null;
+        estado.Organizar = null;
         estado.FaltaOSegundo = false;
         try
         {
