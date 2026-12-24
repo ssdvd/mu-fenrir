@@ -476,6 +476,17 @@ NPCS_NOVOS = [
 
 
 """),
+    ("""      "name": {"en": "GameMaster", "es": "Amo del Juego", "pt": "Mestre do jogo"},
+      "kind": "monster",
+      "model": "player",
+      "scale": 1,
+      "subType": 194,
+""", """      "name": {"en": "Arena Master", "es": "Maestro de las Arenas", "pt": "Mestre das Arenas"},
+      "kind": "npc",
+      "model": "MODEL_DUEL_NPC_TITUS",
+      "scale": 1.1,
+
+"""),
 ]
 
 

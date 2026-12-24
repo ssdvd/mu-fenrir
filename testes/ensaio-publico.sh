@@ -23,6 +23,7 @@ case "${1:-}" in
           jogo=$(compor ps -q mu-online) banco=$(compor ps -q mu-online-db)
           ip_jogo=$(docker inspect -f "{{(index .NetworkSettings.Networks \"${P}_default\").IPAddress}}" "$jogo")
           MOSTRAR=1 com_robo testar_arenas "$banco"
+          MOSTRAR=1 com_robo testar_arena_aberta "$banco"
           docker stats --no-stream --format 'memória e CPU do jogo: {{.MemUsage}} {{.CPUPerc}}' "$jogo"
           # Por último: muda a fase de itens e reinicia o jogo.
           [ -z "$falhas" ] || { echo "FALHARAM:$falhas"; exit 1; }
