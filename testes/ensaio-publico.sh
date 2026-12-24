@@ -36,6 +36,7 @@ case "${1:-}" in
           com_robo testar_jerint "$banco"
           com_robo testar_zen_party "$banco"
           com_robo testar_bonus_novato "$banco"
+          com_robo testar_bonus_party "$banco"
           # Por último: muda a fase de itens e reinicia o jogo.
           com_robo testar_fases_jogo "$banco" "$jogo" "$(compor ps -q mu-online-backup)"
           [ -z "$falhas" ] || { echo "FALHARAM:$falhas"; exit 1; }

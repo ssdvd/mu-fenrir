@@ -6,6 +6,8 @@ update data."Account" set "VaultPassword" = '1234' where "LoginName" = 'BauB';
 insert into baus.contas select "Id", case "LoginName" when 'BauB' then 5 else 10 end from data."Account" where "LoginName" in ('BauB', 'BauC')
   on conflict (conta) do update set liberados = excluded.liberados;
 insert into baus.expandidos select a."Id", n from data."Account" a, generate_series(1, 10) n where a."LoginName" = 'BauC' or a."LoginName" = 'BauB' and n <= 2 on conflict do nothing;
+update data."Account" set "State" = 2 where "LoginName" = 'Equipe';
+update data."Character" set "CharacterStatus" = 32 where "Name" = 'Equipe';
 -- Ao lado do guardião de Lorencia; Efeito, Amigo e Equipe um pouco afastados.
 update data."Character" set "PositionX" = case when "Name" like 'Bau%' then 146 else 140 end, "PositionY" = case when "Name" like 'Bau%' then 113 else 125 end,
   "CurrentMapId" = (select "Id" from config."GameMapDefinition" where "Number" = 0 order by "Discriminator" limit 1)

@@ -26,7 +26,7 @@ case "${1:-}" in
     docker run -d --rm --name mu-prova-sdk --memory 2g mcr.microsoft.com/dotnet/sdk:10.0 sleep 600 >/dev/null
     trap 'docker stop -t 1 mu-prova-sdk >/dev/null 2>&1 || true' EXIT
     docker exec mu-prova-sdk mkdir -p /openmu /src
-    docker exec "$jogo" sh -c 'cd /app && tar c MUnique.OpenMU.*.dll Nito*.dll' | docker exec -i mu-prova-sdk tar x -C /openmu
+    docker exec "$jogo" sh -c 'cd /app && tar c *.dll' | docker exec -i mu-prova-sdk tar x -C /openmu
     tar c -C publico/jogo/trava $(cd publico/jogo/trava && ls *.cs) trava.csproj | docker exec -i mu-prova-sdk tar x -C /src
     tar c -C testes/prova-unica Prova.cs | docker exec -i mu-prova-sdk tar x -C /src
     docker exec -w /src mu-prova-sdk dotnet build -c Release -o /saida trava.csproj | grep -E "error|Elapsed"
