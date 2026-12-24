@@ -1,5 +1,5 @@
 // Loja do jogo (tecla X). O OpenMU só entrega o que cabe no inventário e não tem prazo; aqui entram os selos, pergaminhos, frutas,
-// bilhetes, poções de elite o W Coin enviado e a troca de Fenrir Coins. Nomes, preços e descrições ficam em launcher/textos/loja.json: se um
+// bilhetes, poções de elite, o VIP, as Fenrir Coins enviadas e a troca por Pontos Goblin. Nomes, preços e descrições ficam em launcher/textos/loja.json: se um
 // efeito mudar aqui, mude o texto lá.
 namespace Fenrir.Trava;
 
@@ -27,11 +27,16 @@ using MUnique.OpenMU.GameLogic.Views.Inventory;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.GameServer.MessageHandler;
 using MUnique.OpenMU.GameServer.RemoteView;
+using MUnique.OpenMU.GameServer.RemoteView.CashShop;
 using MUnique.OpenMU.Network;
+using MUnique.OpenMU.Network.Packets.ServerToClient;
 using MUnique.OpenMU.Network.PlugIns;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 using Npgsql;
+using CashShopBuyResult = MUnique.OpenMU.GameLogic.Views.CashShop.CashShopBuyResult;
+using CashShopGiftResult = MUnique.OpenMU.GameLogic.Views.CashShop.CashShopGiftResult;
+using CashShopStorageItem = MUnique.OpenMU.DataModel.Entities.CashShopStorageItem;
 
 /// <summary>Os efeitos com prazo. Contam em dias corridos e ficam no banco, então sobrevivem a sair do jogo e a reiniciar o servidor.</summary>
 internal static class EfeitosDaLoja
@@ -202,6 +207,15 @@ public class EfeitosNaEntrada : IPlayerStateChangedPlugIn
     {
         try
         {
+            await FenrirCoins.ConverterAntigasAsync(player).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            player.Logger.LogError(e, "Loja: falha ao converter os W Coin de {Conta}. Fica para a próxima entrada.", player.Account?.LoginName);
+        }
+
+        try
+        {
             await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
             await EfeitosDaLoja.ReativarAsync(player, personagem).ConfigureAwait(false);
         }
@@ -263,6 +277,8 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
 
     private static readonly (byte Grupo, short Item) Expansao = (14, 163);
 
+    private static readonly (byte Grupo, short Item) Passe = (13, 124);
+
     private static readonly Dictionary<(byte, short), AttributeDefinition> Frutas = new()
     {
         [(13, 54)] = Stats.BaseStrength, [(13, 55)] = Stats.BaseAgility, [(13, 56)] = Stats.BaseVitality,
@@ -277,10 +293,24 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
     public ItemIdentifier Key => new(null, grupo);
 
     public bool CanDeliver(CashShopProduct product)
-        => Chave(product) is { } chave && (EfeitosDaLoja.Todos.ContainsKey(chave) ? product.Duration > TimeSpan.Zero : product.Duration == TimeSpan.Zero);
+        => Chave(product) is { } chave && (chave == Passe || EfeitosDaLoja.Todos.ContainsKey(chave) ? product.Duration > TimeSpan.Zero : product.Duration == TimeSpan.Zero);
 
-    public ValueTask DeliveredAsync(Player player, CashShopProduct product)
-        => Chave(product) == Expansao ? UsoDaExpansao.AvisarAsync(player) : ValueTask.CompletedTask;
+    public async ValueTask DeliveredAsync(Player player, CashShopProduct product)
+    {
+        var chave = Chave(product);
+        if (chave == Expansao)
+        {
+            await UsoDaExpansao.AvisarAsync(player).ConfigureAwait(false);
+        }
+        else if (chave == Passe && Vip.Ate(player) is { } ate)
+        {
+            await player.ShowBlueMessageAsync($"Sua conta é VIP até {Vip.Data(ate)}. Digite /vip para conferir.").ConfigureAwait(false);
+        }
+        else if (chave == Moeda && player.Account is { } conta)
+        {
+            await player.InvokeViewPlugInAsync<ICashShopViewPlugIn>(p => p.ShowPointsAsync(conta)).ConfigureAwait(false);
+        }
+    }
 
     public async ValueTask<CashShopUseResult> DeliverAsync(Player player, CashShopProduct product)
     {
@@ -292,6 +322,12 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
         if (chave == Expansao)
         {
             return await UsoDaExpansao.UsarAsync(player).ConfigureAwait(false);
+        }
+
+        if (chave == Passe)
+        {
+            Vip.Estender(player, product.Duration);
+            return CashShopUseResult.Success;
         }
 
         if (EfeitosDaLoja.Todos.TryGetValue(chave, out var efeito))
@@ -307,10 +343,14 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
 
         if (chave == Moeda)
         {
-            // O nível do item diz a moeda: 0 é W Coin (C), 1 é W Coin (P) e 2 são os Pontos Goblin.
-            var tipo = (CashShopCoinType)product.ItemLevel;
-            conta.SetCashShopCoins(tipo, (int)Math.Min((long)conta.GetCashShopCoins(tipo) + product.Quantity, int.MaxValue));
-            return CashShopUseResult.Success;
+            // O nível do item diz a moeda: 2 são os Pontos Goblin e 3 as Fenrir Coins, que entram pelo gatilho loja.usar_moeda, na mesma
+            // gravação em que o OpenMU apaga o item usado.
+            if (product.ItemLevel == 2)
+            {
+                conta.GoblinPoints = (int)Math.Min((long)conta.GoblinPoints + product.Quantity, int.MaxValue);
+            }
+
+            return product.ItemLevel is 2 or 3 ? CashShopUseResult.Success : CashShopUseResult.CannotUse;
         }
 
         if (Frutas.TryGetValue(chave, out var atributo))
@@ -419,12 +459,12 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
 }
 
 [PlugIn]
-[Display(Name = "Loja: entrega do grupo 13", Description = "Selos, auras, frutas, bilhetes, mascotes e anéis da loja.")]
+[Display(Name = "Loja: entrega do grupo 13", Description = "Selos, auras, frutas, bilhetes, mascotes, anéis e VIP da loja.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410003")]
 public class EntregaDoGrupo13() : EntregaDaLoja(13);
 
 [PlugIn]
-[Display(Name = "Loja: entrega do grupo 14", Description = "Pergaminhos, poções, caixas e W Coin da loja.")]
+[Display(Name = "Loja: entrega do grupo 14", Description = "Pergaminhos, poções, caixas e moedas da loja.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410004")]
 public class EntregaDoGrupo14() : EntregaDaLoja(14);
 
@@ -470,44 +510,119 @@ public class PresenteDoClienteNovo : ISubPacketHandlerPlugIn
     }
 }
 
-/// <summary>Regras de compra das abas Enviar (série 6000) e Converter (série 7000) do loja.json.</summary>
-[PlugIn]
-[Display(Name = "Loja: enviar e converter", Description = "Enviar só vale como presente; converter cobra em Fenrir Coins.")]
-[Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410005")]
-public class EnviarEConverter : ICashShopPackageBuyingPlugIn
+/// <summary>
+/// A loja cobra em Fenrir Coins, que ficam no banco do mercado (mercado.contas) porque o site também mexe nelas. O OpenMU só sabe cobrar
+/// de uma das moedas dele, então a W Coin (C) da conta serve de passagem: aqui o preço sai das Fenrir Coins e entra nela, e logo em seguida
+/// o OpenMU o tira. Fora desse instante ela é sempre zero. Se a compra falhar no caminho, o que sobrou nela volta (<see cref="SaldoDaLoja"/>).
+/// </summary>
+internal static class FenrirCoins
 {
-    // Quanto vale uma Fenrir Coin em cada moeda, na ordem do nível do item: W Coin (C), W Coin (P) e Pontos Goblin. A (P) rende mais
-    // porque só compra para a própria conta; os Pontos Goblin rendem menos porque compram joias e saem do tempo de jogo.
-    private static readonly int[] ValorDaFenrirCoin = [10, 12, 5];
+    public static async Task<int> SaldoAsync(Account conta)
+        => await BancoDaLoja.LerAsync("select coins from mercado.contas where conta = $1", conta.GetId()).ConfigureAwait(false) as int? ?? 0;
 
+    public static async Task DevolverAsync(Player player)
+    {
+        if (player.Account is not { WCoinC: > 0 } conta)
+        {
+            return;
+        }
+
+        var sobra = conta.WCoinC;
+        conta.WCoinC = 0;
+        await BancoDaLoja.LerAsync("select loja.creditar($1, $2, $3)", conta.GetId(), sobra, "Compra não concluída").ConfigureAwait(false);
+    }
+
+    /// <summary>Os W Coin que a conta tinha antes viram Fenrir Coins, uma vez só por conta (loja.convertidas).</summary>
+    public static async Task ConverterAntigasAsync(Player player)
+    {
+        if (player.Account is not { } conta || (conta.WCoinC == 0 && conta.WCoinP == 0))
+        {
+            return;
+        }
+
+        var ganhou = await BancoDaLoja.LerAsync("select loja.converter_w_coin($1, $2, $3)", conta.GetId(), conta.WCoinC, conta.WCoinP).ConfigureAwait(false) as int? ?? 0;
+        (conta.WCoinC, conta.WCoinP) = (0, 0);
+        if (ganhou > 0)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(3)).ConfigureAwait(false);
+            await player.ShowBlueMessageAsync($"Seus W Coin viraram {ganhou} Fenrir Coins, a moeda única da loja agora.").ConfigureAwait(false);
+        }
+    }
+}
+
+/// <summary>Mostra as Fenrir Coins no lugar da W Coin (C), que é como o cliente conhece a primeira moeda.</summary>
+[PlugIn]
+[Display(Name = "Loja: saldo", Description = "Mostra as Fenrir Coins e os Pontos Goblin na loja do jogo.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A41000A")]
+[MinimumClient(106, 3, ClientLanguage.English)]
+public class SaldoDaLoja(RemotePlayer player) : ICashShopViewPlugIn
+{
+    private readonly CashShopViewPlugIn _original = new(player);
+
+    public ValueTask ShowVersionsAsync(CashShopConfiguration configuration) => this._original.ShowVersionsAsync(configuration);
+
+    public ValueTask ShowOpenResultAsync(bool isAllowed) => this._original.ShowOpenResultAsync(isAllowed);
+
+    public async ValueTask ShowPointsAsync(Account account)
+    {
+        double coins = await FenrirCoins.SaldoAsync(account).ConfigureAwait(false), goblin = account.GoblinPoints;
+        await Pontos.Conexao(player).SendCashShopPointInfoAsync(0, coins, coins, 0, coins + goblin, goblin).ConfigureAwait(false);
+    }
+
+    public async ValueTask ShowBuyResultAsync(CashShopBuyResult result)
+    {
+        await FenrirCoins.DevolverAsync(player).ConfigureAwait(false);
+        await this._original.ShowBuyResultAsync(result).ConfigureAwait(false);
+    }
+
+    public async ValueTask ShowGiftResultAsync(CashShopGiftResult result)
+    {
+        await FenrirCoins.DevolverAsync(player).ConfigureAwait(false);
+        await this._original.ShowGiftResultAsync(result).ConfigureAwait(false);
+    }
+
+    public ValueTask ShowUseResultAsync(CashShopUseResult result) => this._original.ShowUseResultAsync(result);
+
+    public ValueTask ShowStorageAsync(IReadOnlyList<CashShopStorageItem> items, int pageNumber, bool isGiftStorage)
+        => this._original.ShowStorageAsync(items, pageNumber, isGiftStorage);
+}
+
+/// <summary>Cobra as Fenrir Coins. Os pacotes da aba Enviar (série 6000 do loja.json) só valem como presente.</summary>
+[PlugIn]
+[Display(Name = "Loja: cobrança", Description = "Cobra as compras em Fenrir Coins. A aba Enviar só vale como presente.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410005")]
+public class CobrancaDaLoja : ICashShopPackageBuyingPlugIn
+{
     public async ValueTask PackageBuyingAsync(Player player, CashShopPackage package, IReadOnlyCollection<CashShopProduct> products, string? giftRecipientName, CancelEventArgs eventArgs)
     {
-        var serie = package.PackageSequence / 1000;
-        if (serie == 6 && giftRecipientName is null)
+        if (package.CoinType != CashShopCoinType.WCoinC || eventArgs.Cancel || player.Account is not { } conta)
+        {
+            return;
+        }
+
+        if (package.PackageSequence / 1000 == 6 && giftRecipientName is null)
         {
             eventArgs.Cancel = true;
-            await player.ShowBlueMessageAsync("Para enviar W Coin, clique em Presente e digite o personagem.").ConfigureAwait(false);
+            await player.ShowBlueMessageAsync("Para enviar Fenrir Coins, clique em Presente e digite o personagem.").ConfigureAwait(false);
+            return;
         }
-        else if (serie == 7)
+
+        try
         {
-            var moedas = products.Sum(p => p.Quantity / ValorDaFenrirCoin[p.ItemLevel]);
-            try
-            {
-                var resta = giftRecipientName is null
-                    ? await BancoDaLoja.LerAsync("select loja.cobrar_fenrir_coins($1, $2, $3)", player.Account!.LoginName, moedas, package.Name.ToString() ?? string.Empty).ConfigureAwait(false)
-                    : null;
-                await player.ShowBlueMessageAsync($"Troca feita: saíram {moedas} Fenrir Coins e restam {resta}.").ConfigureAwait(false);
-            }
-            catch (PostgresException e) when (e.SqlState == "P0001")
-            {
-                eventArgs.Cancel = true;
-                await player.ShowBlueMessageAsync(e.MessageText).ConfigureAwait(false);
-            }
-            catch (Exception e)
-            {
-                eventArgs.Cancel = true;
-                player.Logger.LogError(e, "Loja: falha ao cobrar Fenrir Coins de {Conta}.", player.Account?.LoginName);
-            }
+            await FenrirCoins.ConverterAntigasAsync(player).ConfigureAwait(false);
+            var preco = package.IsBundle ? package.Price : products.Sum(p => p.Price);
+            await BancoDaLoja.LerAsync("select loja.cobrar_fenrir_coins($1, $2, $3)", conta.LoginName, preco, package.Name.ToString() ?? string.Empty).ConfigureAwait(false);
+            conta.WCoinC = preco;
+        }
+        catch (PostgresException e) when (e.SqlState == "P0001")
+        {
+            eventArgs.Cancel = true;
+            await player.ShowBlueMessageAsync(e.MessageText).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            eventArgs.Cancel = true;
+            player.Logger.LogError(e, "Loja: falha ao cobrar Fenrir Coins de {Conta}.", conta.LoginName);
         }
     }
 }

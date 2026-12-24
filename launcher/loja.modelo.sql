@@ -28,12 +28,49 @@ alter table loja.doacoes add constraint doacoes_situacao_check
   check (situacao in ('aberta', 'aguardando', 'confirmada', 'recusada', 'vencida', 'estornada'));
 delete from loja.doacoes where (situacao = 'aberta' and pedido is null or situacao = 'vencida') and criado < now() - interval '7 days';
 
--- Conversão na loja. Devolve quanto sobrou, ou recusa com o texto que o jogador vê.
+-- Põe Fenrir Coins numa conta, criando a linha dela no mercado se faltar. Não recusa conta nenhuma: roda dentro da gravação do jogador, e
+-- um erro o impediria de salvar.
+create or replace function loja.creditar(c uuid, qtd int, detalhe text) returns void language plpgsql set search_path = pg_catalog as $$
+declare novo uuid; begin
+  if qtd is null or qtd < 1 or not exists (select from data."Account" where "Id" = c) then return; end if;
+  perform pg_advisory_xact_lock(hashtextextended(c::text, 0));
+  if not exists (select from mercado.contas where conta = c) then
+    novo := gen_random_uuid();
+    insert into data."ItemStorage" ("Id", "Money") values (novo, 0);
+    insert into mercado.contas (conta, deposito) values (c, novo);
+  end if;
+  perform mercado.lancar(c, 'troca', 0, 0, qtd, null, detalhe, null, null);
+end $$;
+
+-- Os W Coin de antes da moeda única, uma vez só por conta. Cada Fenrir Coin comprava 10 W Coin (C) ou 12 W Coin (P); a fração sobe.
+-- O jogo chama na primeira entrada e depois zera os dois saldos: se ele cair antes de gravar, a conta volta com o saldo antigo, mas a linha
+-- daqui impede converter de novo.
+create table if not exists loja.convertidas (conta uuid primary key, w_coin_c int not null, w_coin_p int not null, coins int not null, quando timestamptz not null default now());
+create or replace function loja.converter_w_coin(conta_id uuid, c int, p int) returns int language plpgsql set search_path = pg_catalog as $$
+declare ganho int := ceil(greatest(c, 0) / 10.0 + greatest(p, 0) / 12.0)::int; begin
+  insert into loja.convertidas (conta, w_coin_c, w_coin_p, coins) values (conta_id, c, p, ganho) on conflict do nothing;
+  if not found then return 0; end if;
+  perform loja.creditar(conta_id, ganho, 'W Coin convertidos');
+  return ganho;
+end $$;
+
+-- Usar um pacote de Fenrir Coins (item 14, 120, nível 3) é apagar a linha dele: o saldo entra nessa mesma exclusão, então os dois valem
+-- juntos ou nenhum vale. Mesmo desenho do Baú Extra (baus.sql).
+create or replace function loja.usar_moeda() returns trigger language plpgsql security definer set search_path = pg_catalog as $$
+declare qtd int; begin
+  select p."Quantity" into qtd from config."CashShopProduct" p join config."ItemDefinition" d on d."Id" = p."ItemDefinitionId"
+    where p."PriceSequence" = old."PriceSequence" and p."ProductSequence" = old."ProductSequence" and d."Group" = 14 and d."Number" = 120 and p."ItemLevel" = 3 limit 1;
+  if qtd is not null then perform loja.creditar(old."AccountId", qtd, case when old."IsGift" then 'Enviadas por ' || coalesce(old."GiftSenderName", '?') else 'Pacote da loja' end); end if;
+  return null;
+end $$;
+create or replace trigger usar_moeda after delete on data."CashShopStorageItem" for each row execute function loja.usar_moeda();
+
+-- Cobrança da loja do jogo. Devolve quanto sobrou, ou recusa com o texto que o jogador vê.
 create or replace function loja.cobrar_fenrir_coins(u text, qtd int, detalhe text) returns int language plpgsql set search_path = pg_catalog as $$
 declare c mercado.contas; begin
   c := mercado.abrir(u);
   if qtd is null or qtd < 1 then perform mercado.erro('Quantidade inválida.'); end if;
-  if c.coins < qtd then perform mercado.erro('Esta troca custa ' || qtd || ' Fenrir Coins e você tem ' || c.coins || '.'); end if;
+  if c.coins < qtd then perform mercado.erro('Isto custa ' || qtd || ' Fenrir Coins e você tem ' || c.coins || '.'); end if;
   perform mercado.lancar(c.conta, 'troca', 0, 0, -qtd, null, detalhe, null, null);
   return c.coins - qtd;
 end $$;
@@ -175,7 +212,7 @@ insert into loja_produto values
 @PRODUTOS@;
 
 insert into config."CashShopPackage" ("Id", "CashShopConfigurationId", "PackageSequence", "Name", "Price", "CoinType", "IsForSale", "IsGiftable", "IsBundle")
-select ('f3e41701-0001-4000-8000-' || lpad(p.seq::text, 12, '0'))::uuid, c."Id", p.seq, p.nome, (select min(preco) from loja_produto where pacote = p.seq), p.moeda, true, p.presente, false
+select ('f3e41701-0001-4000-8000-' || lpad(p.seq::text, 12, '0'))::uuid, c."Id", p.seq, p.nome, (select min(preco) from loja_produto where pacote = p.seq), p.moeda, p.seq < 9000, p.presente, false
 from loja_pacote p cross join config."CashShopConfiguration" c;
 insert into config."CashShopProduct" ("Id", "ItemDefinitionId", "CashShopPackageId", "ProductSequence", "PriceSequence", "Price", "ItemLevel", "Quantity", "Duration")
 select ('f3e41702-' || lpad(p.pacote::text, 4, '0') || '-4000-8000-' || lpad(p.opcao::text, 12, '0'))::uuid, i."Id",

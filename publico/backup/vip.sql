@@ -1,0 +1,62 @@
+-- VIP, bônus inicial, chances da máquina do caos e os NPCs de reset e de PK. Roda junto com o preparo.sql, na mesma transação, depois do
+-- pocoes.sql, que cria preparo.aplicado. O que mexe no que o painel edita entra uma vez só. Vale na próxima subida do jogo.
+set client_min_messages = warning;
+
+-- 1. Horas de MU Helper usadas no dia, por conta (publico/jogo/trava/HorasDoHelper.cs). O VIP em si é do OpenMU: data."AccountAttributeGrant".
+create schema if not exists vip;
+revoke all on schema vip from public;
+create table if not exists vip.helper (
+  conta uuid primary key references data."Account" ("Id") on delete cascade, dia date not null, segundos int not null check (segundos >= 0));
+
+-- 2. O atributo com os pontos que o personagem tem além da tabela de resets (publico/jogo/trava/Reset.cs). O jogo cria a linha de cada
+--    personagem na primeira entrada dele, junto com o bônus: ninguém recebe duas vezes, e nenhuma conta é mudada por aqui.
+insert into config."AttributeDefinition" ("Id", "GameConfigurationId", "Designation", "Description")
+select '7c0c1e52-54d3-4c0b-9e9e-4d5552505045', "Id", 'Pontos a mais no reset', 'Bônus inicial e pontos do VIP, devolvidos a cada reset.'
+  from config."GameConfiguration" limit 1
+on conflict ("Id") do nothing;
+
+-- 3. Chances da máquina do caos para o jogador normal: 10 pontos a menos que as de fábrica. O VIP soma 15 (PontosDeCriacao, no Vip.cs).
+--    "teto" é para as asas, em que a chance cresce com o valor dos itens. Só muda o que ainda está de fábrica.
+select not exists (select from preparo.aplicado where lote = 'chances-1') as faltam_chances \gset
+\if :faltam_chances
+create temp table chance (numero int, npc int, teto boolean, de int, para int) on commit drop;
+insert into chance values
+  (3, 238, false, 60, 50), (4, 238, false, 60, 50), (22, 238, false, 55, 45), (23, 238, false, 55, 45), (49, 238, false, 50, 40), (50, 238, false, 50, 40), -- +10 a +15
+  (5, 238, false, 70, 60), (6, 238, false, 90, 80),                              -- Dinorant e frutas
+  (25, 238, false, 70, 60), (26, 238, false, 50, 40), (27, 238, false, 30, 20),  -- Fenrir, etapas 1 a 3
+  (7, 238, true, 90, 80), (24, 238, true, 90, 80), (38, 238, true, 60, 50), (39, 238, true, 40, 30), -- asas nível 2, capa e asas nível 3
+  (13, 226, false, 60, 50), (14, 226, false, 60, 50);                            -- cavalo e corvo
+do $$ declare n int; begin
+  update config."SimpleCraftingSettings" s
+    set "SuccessPercent" = case when c.teto then s."SuccessPercent" else c.para end, "MaximumSuccessPercent" = case when c.teto then c.para else s."MaximumSuccessPercent" end
+    from chance c join config."MonsterDefinition" m on m."Number" = c.npc join config."ItemCrafting" i on i."MonsterDefinitionId" = m."Id" and i."Number" = c.numero
+    where s."Id" = i."SimpleCraftingSettingsId" and case when c.teto then s."MaximumSuccessPercent" else s."SuccessPercent" end = c.de;
+  get diagnostics n = row_count;
+  if n = 0 then raise exception 'vip: o jogo ainda não criou as combinações'; end if;
+end $$;
+insert into preparo.aplicado (lote) values ('chances-1');
+\endif
+
+-- 4. Leo, do reset, também em Devias, Noria e Elvenland, e o Confessor, que limpa PK por Zen (publico/jogo/trava/Confessor.cs), nas quatro
+--    cidades. O Confessor é o monstro 372, que o jogo não usava; no cliente, a aparência dele e o Leo fora de Lorencia vêm do
+--    Monsters.json (npcs_novos() em launcher/gerar-pacote.py).
+select not exists (select from preparo.aplicado where lote = 'npcs-de-reset-e-pk') as faltam_npcs \gset
+\if :faltam_npcs
+do $$ begin
+  if (select count(*) from config."GameMapDefinition" where "Number" in (0, 2, 3, 51)) < 4 or (select count(*) from config."MonsterDefinition" where "Number" in (371, 372)) < 2 then
+    raise exception 'vip: falta uma cidade, o Leo ou o monstro 372 no banco';
+  end if;
+end $$;
+update config."MonsterDefinition" set "Designation" = 'Confessor' where "Number" = 372;
+insert into config."MonsterSpawnArea" ("Id", "MonsterDefinitionId", "GameMapId", "X1", "Y1", "X2", "Y2", "Direction", "Quantity", "SpawnTrigger", "WaveNumber")
+select ('f3e41701-0003-4000-8000-' || lpad((p.npc * 1000 + p.mapa)::text, 12, '0'))::uuid, n."Id", m."Id", p.x, p.y, p.x, p.y, 3, 1, 0, 0
+from (values
+  (372, 0, 133, 126),                      -- Lorencia, ao lado do Leo que já existe
+  (371, 2, 214, 58), (372, 2, 218, 58),    -- Devias
+  (371, 3, 176, 103), (372, 3, 170, 104),  -- Noria
+  (371, 51, 48, 222), (372, 51, 52, 222)   -- Elvenland
+) p(npc, mapa, x, y)
+join config."GameMapDefinition" m on m."Number" = p.mapa and m."Discriminator" = 0
+join config."MonsterDefinition" n on n."Number" = p.npc;
+insert into preparo.aplicado (lote) values ('npcs-de-reset-e-pk');
+\endif

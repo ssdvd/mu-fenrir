@@ -47,7 +47,7 @@ using VaultClosed = MUnique.OpenMU.Network.Packets.ClientToServer.VaultClosed;
 
 internal static class Baus
 {
-    /// <summary>O máximo por conta, contando o original. Toda conta começa com 2 e libera os outros com o Baú Extra da loja (baus.sql).</summary>
+    /// <summary>O máximo por conta, contando o original. Toda conta começa com 2 e libera os outros com o Baú Extra da loja; o VIP tem 3 a mais (baus.sql).</summary>
     public const int Maximo = 10;
 
     /// <summary>Valor do pacote 0x82 que manda o cliente abrir a janela de saldo. De 1 a 10 é o número do baú aberto.</summary>
@@ -143,6 +143,24 @@ internal static class Baus
     public static async ValueTask<int> LiberadosAsync(Player player)
         => (int)(await PerguntarAsync("select baus.liberados($1)", player.Account!.GetId()).ConfigureAwait(false))!;
 
+    /// <summary>Os baús que são da conta para sempre, sem contar os do VIP.</summary>
+    public static async ValueTask<int> CompradosAsync(Player player)
+        => (int)(await PerguntarAsync("select baus.comprados($1)", player.Account!.GetId()).ConfigureAwait(false))!;
+
+    /// <summary>Vê se o baú abre agora e guarda se é só para retirar, o que vale enquanto ele estiver aberto.</summary>
+    public static async ValueTask<bool> AbreAsync(Player player, int numero)
+    {
+        var situacao = (string)(await PerguntarAsync("select baus.situacao($1, $2)", player.Account!.GetId(), numero).ConfigureAwait(false))!;
+        De(player).Retiradas[numero] = situacao == "retirada";
+        return situacao != "trancado";
+    }
+
+    /// <summary>Se o baú aberto é um do VIP que venceu.</summary>
+    public static bool SoRetirada(Player player) => De(player) is var estado && estado.Retiradas.GetValueOrDefault(estado.Atual);
+
+    public static ValueTask AvisarRetiradaAsync(Player player)
+        => player.ShowBlueMessageAsync("Este baú era do VIP, que venceu: dá só para retirar.");
+
     public static async ValueTask<bool> ExpandidoAsync(Player player, int numero)
         => (bool)(await PerguntarAsync("select exists (select from baus.expandidos where conta = $1 and numero = $2)", player.Account!.GetId(), numero).ConfigureAwait(false))!;
 
@@ -160,7 +178,7 @@ internal static class Baus
         var expandido = false;
         try
         {
-            liberados = await LiberadosAsync(player).ConfigureAwait(false);
+            liberados = (int)(await PerguntarAsync("select baus.a_mostrar($1)", player.Account!.GetId()).ConfigureAwait(false))!;
             expandido = await ExpandidoAsync(player, numero).ConfigureAwait(false);
         }
         catch (Exception e)
@@ -171,10 +189,14 @@ internal static class Baus
 
         await MandarATelaAsync(player, (byte)numero, (byte)liberados, (byte)(expandido ? 1 : 0)).ConfigureAwait(false);
         await player.ShowBlueMessageAsync($"Baú {numero} de {liberados}. Para trocar, digite /bau e o número.").ConfigureAwait(false);
+        if (SoRetirada(player))
+        {
+            await AvisarRetiradaAsync(player).ConfigureAwait(false);
+        }
     }
 
     public static ValueTask TrancadoAsync(Player player, int numero)
-        => player.ShowBlueMessageAsync($"O baú {numero} está trancado. O Baú Extra, na loja do jogo (tecla X), libera o próximo.");
+        => player.ShowBlueMessageAsync($"O baú {numero} está trancado. O Baú Extra ou o VIP, na loja do jogo (tecla X), liberam mais.");
 
     /// <summary>O pacote 0x82 do jogo com bytes a mais. O cliente original ignora; o nosso lê (aviso_do_bau em launcher/programa.py).</summary>
     public static async ValueTask MandarATelaAsync(Player player, params byte[] corpo)
@@ -221,6 +243,9 @@ internal static class Baus
         public bool FaltaOSegundo { get; set; }
 
         public Dictionary<int, ItemStorage> Carregados { get; } = [];
+
+        /// <summary>Gets quais baús, ao abrir, eram só para retirada.</summary>
+        public Dictionary<int, bool> Retiradas { get; } = [];
     }
 }
 
@@ -251,7 +276,7 @@ public partial class BauPlugIn : IChatCommandPlugIn
 
         try
         {
-            if (numero > await Baus.LiberadosAsync(player).ConfigureAwait(false))
+            if (!await Baus.AbreAsync(player, numero).ConfigureAwait(false))
             {
                 await Baus.TrancadoAsync(player, numero).ConfigureAwait(false);
                 return;
@@ -372,6 +397,58 @@ public class MovimentoNaTroca : IPacketHandlerPlugIn
 }
 
 [PlugIn]
+[Display(Name = "Baú só de retirada", Description = "Não deixa guardar nada no baú do VIP que venceu.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB8")]
+public class BauSoDeRetirada : IItemMovingPlugIn
+{
+    public void ItemMoving(Player player, Item item, Storages targetStorage, int slot, CancelEventArgs eventArgs)
+    {
+        // Mudar de lugar dentro do próprio baú continua valendo.
+        if (targetStorage == Storages.Vault && Baus.SoRetirada(player) && player.Vault?.Items.Contains(item) is not true)
+        {
+            eventArgs.Cancel = true;
+            _ = Baus.AvisarRetiradaAsync(player).AsTask();
+        }
+    }
+}
+
+[PlugIn]
+[Display(Name = "Zen no baú só de retirada", Description = "Não deixa guardar Zen no baú do VIP que venceu.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB9")]
+[MinimumClient(106, 3, ClientLanguage.English)]
+public class ZenNoBau : IPacketHandlerPlugIn
+{
+    public bool IsEncryptionExpected => false;
+
+    public byte Key => VaultMoveMoneyRequest.Code;
+
+    public async ValueTask HandlePacketAsync(Player player, Memory<byte> packet)
+    {
+        // Igual ao VaultMoneyHandlerPlugIn do OpenMU 0.10.1, mais a retirada.
+        VaultMoveMoneyRequest pedido = packet;
+        var guardar = pedido.Direction == VaultMoveMoneyRequest.VaultMoneyMoveDirection.InventoryToVault;
+        if (guardar && Baus.SoRetirada(player))
+        {
+            await Baus.AvisarRetiradaAsync(player).ConfigureAwait(false);
+        }
+        else if (guardar)
+        {
+            player.TryDepositVaultMoney(pedido.Amount);
+        }
+        else if (player.IsVaultLocked)
+        {
+            await player.ShowLocalizedBlueMessageAsync("TheVaultIsLocked").ConfigureAwait(false);
+        }
+        else
+        {
+            player.TryTakeVaultMoney(pedido.Amount);
+        }
+
+        await player.InvokeViewPlugInAsync<IUpdateVaultMoneyPlugIn>(p => p.UpdateVaultMoneyAsync(true)).ConfigureAwait(false);
+    }
+}
+
+[PlugIn]
 [Display(Name = "Abertura do baú", Description = "Abre o último baú que o jogador escolheu com /bau.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414CB3")]
 [MinimumClient(106, 3, ClientLanguage.English)]
@@ -386,6 +463,11 @@ public class AberturaDoBau(RemotePlayer player) : IShowVaultPlugIn
         estado.FaltaOSegundo = false;
         try
         {
+            if (!await Baus.AbreAsync(player, estado.Atual).ConfigureAwait(false))
+            {
+                estado.Atual = 1; // o VIP venceu e este já está vazio
+            }
+
             player.Vault = await Baus.CarregarAsync(player, estado.Atual).ConfigureAwait(false);
         }
         catch (Exception e)
@@ -471,7 +553,7 @@ public class UsoDoBauExtra : ICashShopProductDeliveryPlugIn
 
     public async ValueTask<CashShopUseResult> DeliverAsync(Player player, CashShopProduct product)
     {
-        if (player.Account is null || await Baus.LiberadosAsync(player).ConfigureAwait(false) is not (< Baus.Maximo and var liberados))
+        if (player.Account is null || await Baus.CompradosAsync(player).ConfigureAwait(false) is not (< Baus.Maximo and var liberados))
         {
             return CashShopUseResult.CannotUse;
         }
@@ -482,10 +564,12 @@ public class UsoDoBauExtra : ICashShopProductDeliveryPlugIn
 
     public async ValueTask DeliveredAsync(Player player, CashShopProduct product)
     {
+        var comprados = await Baus.CompradosAsync(player).ConfigureAwait(false);
         var liberados = await Baus.LiberadosAsync(player).ConfigureAwait(false);
-        await player.ShowBlueMessageAsync(Antes.TryGetValue(player, out var antes) && antes.Value < liberados
-            ? $"Baú {liberados} liberado! Fale com o guardião e digite /bau {liberados}."
-            : "Baú Extra usado. O baú novo aparece assim que o jogo salvar, em instantes.").ConfigureAwait(false);
+        await player.ShowBlueMessageAsync(!Antes.TryGetValue(player, out var antes) || antes.Value >= comprados
+            ? "Baú Extra usado. O baú novo aparece assim que o jogo salvar, em instantes."
+            : Vip.Ativo(player) ? $"Baú Extra usado: {comprados} baús são seus para sempre, e com o VIP você usa {liberados}."
+            : $"Baú {liberados} liberado! Fale com o guardião e digite /bau {liberados}.").ConfigureAwait(false);
     }
 }
 
@@ -512,7 +596,7 @@ public class CompraDosBaus : ICashShopPackageBuyingPlugIn
         {
             // Contam também os comprados e ainda não usados: senão alguém pagaria por um que nunca poderia usar.
             var guardados = await player.PersistenceContext.GetCashShopStorageItemsAsync(player.Account!.GetId()).ConfigureAwait(false);
-            var liberados = await Baus.LiberadosAsync(player).ConfigureAwait(false);
+            var liberados = await Baus.CompradosAsync(player).ConfigureAwait(false);
             if (extras > 0)
             {
                 var semUsar = Guardados(player, guardados, UsoDoBauExtra.BauExtra);
@@ -522,7 +606,11 @@ public class CompraDosBaus : ICashShopPackageBuyingPlugIn
                 }
             }
 
-            if (recusa is null && expansoes > 0)
+            if (recusa is null && expansoes > 0 && liberados < Baus.Maximo)
+            {
+                recusa = $"A Expansão do Baú é para quem já tem os {Baus.Maximo} baús. Você tem {liberados}: libere os outros com o Baú Extra.";
+            }
+            else if (recusa is null && expansoes > 0)
             {
                 var semUsar = Guardados(player, guardados, UsoDaExpansao.Expansao);
                 if (await Baus.ExpandidosAsync(player).ConfigureAwait(false) + semUsar + expansoes > liberados)

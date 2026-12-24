@@ -18,8 +18,14 @@ create table if not exists baus.contas (
   conta uuid primary key references data."Account" ("Id") on delete cascade,
   liberados int not null check (liberados between 2 and 10));
 
-create or replace function baus.liberados(c uuid) returns int language sql stable set search_path = pg_catalog as $$
+-- Os que são da conta para sempre.
+create or replace function baus.comprados(c uuid) returns int language sql stable set search_path = pg_catalog as $$
   select coalesce((select liberados from baus.contas where conta = c), 2) $$;
+
+-- Os que ela pode usar agora: com VIP, 3 a mais que os dela, até 10. O VIP é do OpenMU (atributo "Is VIP" com validade).
+create or replace function baus.liberados(c uuid) returns int language sql stable set search_path = pg_catalog as $$
+  select least(10, baus.comprados(c) + case when exists (select from data."AccountAttributeGrant" g where g."AccountId" = c
+    and g."AttributeId" = '195474d6-59a2-4033-9c30-8628ecc0097e' and g."Value" >= 1 and (g."ValidUntil" is null or g."ValidUntil" > now())) then 3 else 0 end) $$;
 
 -- Libera o próximo baú e devolve quantos ficaram. No limite, recusa.
 create or replace function baus.liberar(c uuid) returns int language plpgsql set search_path = pg_catalog as $$
@@ -38,9 +44,10 @@ create table if not exists baus.expandidos (
 insert into baus.expandidos select "Id", 1 from data."Account" where "IsVaultExtended" on conflict do nothing;
 insert into baus.expandidos select distinct b.conta, b.numero from baus.baus b join data."Item" i on i."ItemStorageId" = b.deposito where i."ItemSlot" >= 120 on conflict do nothing;
 
--- O próximo baú que uma expansão abriria, ou nulo se todos os liberados já estão expandidos.
+-- O próximo baú que uma expansão abriria, ou nulo se todos os da conta já estão expandidos. Os do VIP não contam. A loja só vende a
+-- expansão para quem já tem os 10 (Baus.cs); quem comprou antes dessa regra e ainda não usou, usa.
 create or replace function baus.a_expandir(c uuid) returns int language sql stable set search_path = pg_catalog as $$
-  select min(n) from generate_series(1, baus.liberados(c)) n where not exists (select from baus.expandidos where conta = c and numero = n) $$;
+  select min(n) from generate_series(1, baus.comprados(c)) n where not exists (select from baus.expandidos where conta = c and numero = n) $$;
 
 create or replace function baus.expandir(c uuid) returns int language plpgsql set search_path = pg_catalog as $$
 declare n int; begin
@@ -61,7 +68,7 @@ declare item int; begin
   select d."Number" into item from config."CashShopProduct" p join config."ItemDefinition" d on d."Id" = p."ItemDefinitionId"
     where p."PriceSequence" = old."PriceSequence" and p."ProductSequence" = old."ProductSequence" and d."Group" = 14 and d."Number" in (144, 163) limit 1;
   if item is null or not exists (select from data."Account" where "Id" = old."AccountId") then return null; end if;
-  if item = 144 and baus.liberados(old."AccountId") < 10 then perform baus.liberar(old."AccountId"); end if;
+  if item = 144 and baus.comprados(old."AccountId") < 10 then perform baus.liberar(old."AccountId"); end if;
   if item = 163 and baus.a_expandir(old."AccountId") is not null then perform baus.expandir(old."AccountId"); end if;
   return null;
 end $$;
@@ -69,10 +76,19 @@ create or replace trigger liberar_bau after delete on data."CashShopStorageItem"
 -- A entrega original da expansão valia para a conta inteira. Desligada, entra a de publico/jogo/trava/Baus.cs. Vale na próxima subida do jogo.
 update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = '1f7f1a32-63de-429d-96a5-2eeb1b0f2b5b' and "IsActive";
 
+-- 'livre', 'retirada' ou 'trancado'. Quando o VIP vence, os baús dele com alguma coisa dentro seguem abrindo, só para retirar.
+create or replace function baus.situacao(c uuid, n int) returns text language sql stable set search_path = pg_catalog as $$
+  select case when n <= baus.liberados(c) then 'livre' when exists (select from baus.baus b join data."ItemStorage" s on s."Id" = b.deposito
+    where b.conta = c and b.numero = n and (s."Money" > 0 or exists (select from data."Item" i where i."ItemStorageId" = b.deposito))) then 'retirada' else 'trancado' end $$;
+
+-- Quantas abas a janela mostra: até o último baú que abre.
+create or replace function baus.a_mostrar(c uuid) returns int language sql stable set search_path = pg_catalog as $$
+  select max(n) from generate_series(1, 10) n where baus.situacao(c, n) <> 'trancado' $$;
+
 -- O depósito do baú n da conta. Cria vazio se ainda não existe; duas chamadas juntas recebem o mesmo. Baú trancado não abre.
 create or replace function baus.abrir(c uuid, n int) returns uuid language plpgsql set search_path = pg_catalog as $$
 declare d uuid; begin
-  if n > baus.liberados(c) then raise exception using errcode = 'P0001', message = 'O baú ' || n || ' está trancado.'; end if;
+  if baus.situacao(c, n) = 'trancado' then raise exception using errcode = 'P0001', message = 'O baú ' || n || ' está trancado.'; end if;
   select deposito into d from baus.baus where conta = c and numero = n;
   if d is null then
     perform pg_advisory_xact_lock(hashtextextended('baus' || c::text, 0));

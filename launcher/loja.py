@@ -11,8 +11,9 @@ from pathlib import Path
 AQUI = Path(__file__).parent
 SQL = AQUI.parent / "publico/backup/loja.sql"
 SITE = "https://mu-fenrir.ssdvdlab.tech/#doar"
-MOEDAS = {"C": (0, 508), "P": (1, 509), "G": (2, 0)}  # número no servidor e no cliente
-TROCA = 7000  # série da aba Converter: o preço é em Fenrir Coins, que o OpenMU não conhece; quem cobra é o Loja.cs
+# Número no servidor e no cliente. "C" são as Fenrir Coins, no lugar da W Coin (C): quem cobra é o Loja.cs.
+MOEDAS = {"C": (0, 508), "G": (2, 0)}
+GUARDADOS = 9000  # pacote fora da venda com os produtos que saíram das abas: quem comprou e ainda não usou precisa deles para receber
 
 # Onde o jogo desenha cada ícone, medido nos modelos 3D: âncora (x, y), deslocamento (x, y), escala e centro do modelo (x, y).
 # Os números saem de Data/Items/Models e do contorno do modelo; o jogo encosta cada item na base da caixa, e aqui ele volta ao meio.
@@ -24,7 +25,7 @@ MODELOS = {
     "13-65": (.5, .7, 0, -.02, .0016, 8.6, 42.2), "13-76": (.5, .7, 0, -.02, .0026, 0, 21.6), "13-80": (.5, .7, 0, -.05, .002, 9.5, 23.7),
     "13-93": (.5, .7, .005, 0, .002, 0, 28.6), "13-94": (.5, .7, .005, 0, .0021, 0, 26.1), "13-104": (.5, .7, .01, -.03, .0025, .1, 27),
     "13-105": (.5, .7, .01, -.03, .002, 0, 37.6), "13-106": (.5, .7, .01, -.05, .0015, -14.3, 64.9), "13-122": (.5, .7, .01, -.035, .0033, -2, 16.6),
-    "13-123": (.5, .7, 0, -.05, .0009, 5.2, 84.9), "14-11": (.5, .95, 0, 0, .0035, .3, 13.6), "14-70": (.5, .95, .01, 0, .0028, 0, 25.2),
+    "13-123": (.5, .7, 0, -.05, .0009, 5.2, 84.9), "13-124": (.5, .7, 0, -.04, .0018, 0, 36.1), "14-11": (.5, .95, 0, 0, .0035, .3, 13.6), "14-70": (.5, .95, .01, 0, .0028, 0, 25.2),
     "14-71": (.5, .95, .01, 0, .0028, 0, 25.2), "14-72": (.5, .95, 0, .08, .0025, 0, .1), "14-73": (.5, .95, 0, .08, .0025, 0, .1),
     "14-74": (.5, .95, 0, .08, .0025, 0, .1), "14-75": (.5, .95, 0, .08, .0025, 0, .1), "14-76": (.5, .95, 0, .08, .0025, 0, .1),
     "14-77": (.5, .95, 0, .08, .0025, 0, .1), "14-85": (.5, .95, 0, -.01, .0044, .1, 26.4), "14-86": (.5, .95, 0, .01, .0031, .6, 12.1),
@@ -197,9 +198,14 @@ def sql() -> str:
     linhas_p = [f"  ({p['seq']}, {aspas(produtos[p['chave']]['nome'])}, {MOEDAS[loja['abas'][p['aba']]['moeda']][0]}, {str(p['presente']).lower()})" for p in pacotes]
     linhas_i = []
     for p in pacotes:
-        x, gratis = produtos[p["chave"]], loja["abas"][p["aba"]]["serie"] == TROCA
+        x = produtos[p["chave"]]
         for o in x["opcoes"]:
-            linhas_i.append(f"  ({p['seq']}, {x['seq']}, {o['seq']}, {0 if gratis else o['preco']}, {x['item'][0]}, {x['item'][1]}, {x['nivel']}, {o['qtd']}, {o['dias']})")
+            linhas_i.append(f"  ({p['seq']}, {x['seq']}, {o['seq']}, {o['preco']}, {x['item'][0]}, {x['item'][1]}, {x['nivel']}, {o['qtd']}, {o['dias']})")
+    linhas_p.append(f"  ({GUARDADOS}, 'Fora da venda', 0, false)")
+    for chave in produtos.keys() - {p["chave"] for p in pacotes}:
+        x = produtos[chave]
+        linhas_i += [f"  ({GUARDADOS}, {x['seq']}, {o['seq']}, {o['preco']}, {x['item'][0]}, {x['item'][1]}, {x['nivel']}, {o['qtd']}, {o['dias']})" for o in x["opcoes"]]
+    linhas_i.sort(key=lambda linha: [int(n) for n in linha.strip(" ()").split(", ")])
     novos = {tuple(x["item"]): x["nome"] for x in produtos.values() if x["item"][0] in (13, 14)}
     novos[14, 120] = "Moeda da loja"
     linhas_n = [f"  ({g}, {n}, {aspas(nome)}, {255 if (g, n) in ((14, 70), (14, 71), (14, 133)) else 1})" for (g, n), nome in sorted(novos.items())]
