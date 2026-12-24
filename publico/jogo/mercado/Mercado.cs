@@ -25,11 +25,12 @@ using MUnique.OpenMU.PlugIns;
 using Npgsql;
 using NpgsqlTypes;
 
-/// <summary>Acrescenta o endereço do mercado à API do OpenMU (ASPNETCORE_HOSTINGSTARTUPASSEMBLIES no Dockerfile).</summary>
+/// <summary>Acrescenta o endereço do mercado à API do OpenMU e as Fenrir Coins ao painel (ASPNETCORE_HOSTINGSTARTUPASSEMBLIES no Dockerfile).</summary>
 public class Entrada : IHostingStartup
 {
     public void Configure(IWebHostBuilder builder)
-        => builder.ConfigureServices(s => s.AddControllers().AddApplicationPart(typeof(Entrada).Assembly));
+        => builder.ConfigureServices(s => s.AddScoped<Microsoft.AspNetCore.Components.IComponentActivator, TrocaDeTelas>()
+            .AddControllers().AddApplicationPart(typeof(Entrada).Assembly));
 }
 
 /// <summary>Uma regra do mercado recusou o pedido. A mensagem já está pronta para o jogador.</summary>
@@ -48,10 +49,16 @@ internal static class Banco
         ApplicationName = "mercado",
     }));
 
+    public static NpgsqlCommand Comando(string sql, params NpgsqlParameter[] valores)
+    {
+        var comando = Fonte.Value.CreateCommand(sql);
+        comando.Parameters.AddRange(valores);
+        return comando;
+    }
+
     public static async Task<string> PedirAsync(string sql, params NpgsqlParameter[] valores)
     {
-        await using var comando = Fonte.Value.CreateCommand(sql);
-        comando.Parameters.AddRange(valores);
+        await using var comando = Comando(sql, valores);
         try
         {
             return (string)(await comando.ExecuteScalarAsync().ConfigureAwait(false))!;
@@ -210,7 +217,7 @@ public abstract partial class ComandoDeCoins : IChatCommandPlugIn
         return nome;
     }
 
-    protected static ValueTask AvisarAsync(Player jogador, int quantidade)
+    internal static ValueTask AvisarAsync(Player jogador, int quantidade)
         => quantidade > 0 ? jogador.ShowBlueMessageAsync($"Você ganhou {quantidade} Fenrir Coins! Use na loja do jogo (tecla X) ou no mercado do site.") : ValueTask.CompletedTask;
 
     [GeneratedRegex(@" (pers|qtd|motivo|num|aceita)=")]

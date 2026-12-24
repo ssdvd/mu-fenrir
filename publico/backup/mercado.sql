@@ -220,17 +220,28 @@ begin
 end $$;
 
 -- Fenrir Coins entregues pela equipe, pelo comando /coins no jogo. Quantidade negativa corrige um engano.
-create or replace function mercado.entregar(por text, pers text, qtd int, motivo text) returns text language plpgsql set search_path = pg_catalog as $$
-declare u text; nome text; c mercado.contas; begin
-  if qtd is null or qtd = 0 or abs(qtd) > 100000 then perform mercado.erro('A quantidade vai de 1 a 100.000.'); end if;
+create or replace function mercado.premiar(por text, u text, nome text, qtd int, motivo text) returns int language plpgsql set search_path = pg_catalog as $$
+declare c mercado.contas; begin
+  if qtd is null or qtd = 0 or abs(qtd::bigint) > 100000 then perform mercado.erro('A quantidade vai de 1 a 100.000.'); end if;
   if btrim(coalesce(motivo, '')) = '' then perform mercado.erro('Diga o motivo, por exemplo: vencedor do evento.'); end if;
-  select a."LoginName", p."Name" into u, nome from data."Character" p join data."Account" a on a."Id" = p."AccountId" where lower(p."Name") = lower(pers);
-  if u is null then perform mercado.erro('Personagem não encontrado: ' || coalesce(pers, '')); end if;
   c := mercado.abrir(u);
   if c.coins + qtd < 0 then perform mercado.erro(nome || ' só tem ' || c.coins || ' Fenrir Coins.'); end if;
   perform mercado.lancar(c.conta, 'premio', 0, 0, qtd, null, left(btrim(motivo), 120), por, nome);
+  return c.coins + qtd;
+end $$;
+
+-- Pelo jogo (/coins), com o nome do personagem.
+create or replace function mercado.entregar(por text, pers text, qtd int, motivo text) returns text language plpgsql set search_path = pg_catalog as $$
+declare u text; nome text; begin
+  select a."LoginName", p."Name" into u, nome from data."Character" p join data."Account" a on a."Id" = p."AccountId" where lower(p."Name") = lower(pers);
+  if u is null then perform mercado.erro('Personagem não encontrado: ' || coalesce(pers, '')); end if;
+  perform mercado.premiar(por, u, nome, qtd, motivo);
   return nome;
 end $$;
+
+-- Pela tela "Moedas" do painel do OpenMU, com a conta. Devolve o saldo novo. Conta sem personagem aparece no registro pelo usuário.
+create or replace function mercado.entregar_conta(por text, u text, qtd int, motivo text) returns int language sql set search_path = pg_catalog as $$
+  select mercado.premiar(por, u, coalesce((select mercado.apelido(a."Id") from data."Account" a where a."LoginName" = u), u), qtd, motivo) $$;
 
 -- As últimas entregas, uma por linha, para o comando /coinsregistro. Sem personagem, as de todos.
 create or replace function mercado.registro(pers text) returns text language sql stable set search_path = pg_catalog as $$

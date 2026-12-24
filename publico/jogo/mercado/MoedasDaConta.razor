@@ -1,0 +1,238 @@
+@* Tela "Moedas" de uma conta, no painel do OpenMU, com as Fenrir Coins junto. Entra no lugar da original (ver MoedasNoPainel.cs),
+   que segue cuidando de endereço, permissão e menu. Os W Coin saíram do formulário: o jogo não os usa mais. *@
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Logging
+@using MUnique.OpenMU.DataModel.Configuration
+@using MUnique.OpenMU.Interfaces
+@using MUnique.OpenMU.Persistence
+@using MUnique.OpenMU.Persistence.AdminAuth
+@using MUnique.OpenMU.Web.AdminPanel.Operations
+@using MUnique.OpenMU.Web.AdminPanel.Properties
+@using MUnique.OpenMU.Web.AdminPanel.Services
+@using MUnique.OpenMU.Web.Shared.Components
+@using MUnique.OpenMU.Web.Shared.Components.Toast
+@using MUnique.OpenMU.Web.Shared.Services
+@inject IPersistenceContextProvider Persistencia
+@inject IDataSource<GameConfiguration> Configuracao
+@inject IServerProvider Servidores
+@inject IToastService Avisos
+@inject AdminOperationExecutor Executor
+@inject ILogger<MoedasDaConta> Logger
+
+@{
+    var titulo = string.Format(Resources.CashShopCoinsOf, this.LoginName);
+}
+<PageTitle>OpenMU: @titulo</PageTitle>
+<Breadcrumb Caption="@titulo" />
+<h1>@titulo</h1>
+
+@if (this._carregando)
+{
+    <p>@Resources.Loading</p>
+}
+else if (this._resumo is not { } resumo)
+{
+    <p>@Resources.CashShopCoinsAccountNotFound</p>
+}
+else
+{
+    <p class="text-muted">As Fenrir Coins entram na hora. Os Pontos Goblin ficam pendentes até o jogador abrir a loja do jogo.</p>
+    <table class="table table-sm w-auto">
+        <tbody>
+            <tr>
+                <th>@Nome(Moeda.FenrirCoins)</th>
+                <td class="text-end" id="saldo-fenrir">@this._coins.ToString("N0")</td>
+                <td></td>
+            </tr>
+            <tr>
+                <th>@Nome(Moeda.PontosGoblin)</th>
+                <td class="text-end">@resumo.GoblinPoints.ToString("N0")</td>
+                <td class="text-muted">@Pendente(resumo)</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>@Resources.CashShopGrantCoins</h2>
+    <EditForm Model="this._pedido" OnValidSubmit="this.ConcederAsync" class="row g-2 align-items-end mb-4">
+        <DataAnnotationsValidator />
+        <div class="col-auto">
+            <label class="form-label" for="coinType">@Resources.CashShopCoinType</label>
+            <InputSelect id="coinType" class="form-select" @bind-Value="this._pedido.Moeda">
+                @foreach (var moeda in Enum.GetValues<Moeda>())
+                {
+                    <option value="@moeda">@Nome(moeda)</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-auto">
+            <label class="form-label" for="amount">@Resources.CashShopAmount</label>
+            <InputNumber id="amount" class="form-control" @bind-Value="this._pedido.Valor" />
+        </div>
+        <div class="col-12 col-md">
+            <label class="form-label" for="reason">@Resources.Description</label>
+            <InputText id="reason" class="form-control" @bind-Value="this._pedido.Motivo" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary" disabled="@this._concedendo">@Resources.CashShopGrantCoins</button>
+        </div>
+        <ValidationSummary />
+    </EditForm>
+
+    <h2>@Resources.CashShopGrants</h2>
+    <div class="table-responsive">
+        <table class="table table-striped table-sm" id="concessoes">
+            <thead>
+                <tr>
+                    <th>@Resources.Timestamp</th>
+                    <th>@Resources.CashShopCoinType</th>
+                    <th class="text-end">@Resources.CashShopAmount</th>
+                    <th>@Resources.Description</th>
+                    <th>@Resources.CashShopGrantedBy</th>
+                    <th>@Resources.CashShopAppliedAt</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in this._concessoes)
+                {
+                    <tr>
+                        <td>@c.Quando.ToLocalTime()</td>
+                        <td>@c.Moeda</td>
+                        <td class="text-end">@c.Valor.ToString("N0")</td>
+                        <td>@c.Motivo</td>
+                        <td>@c.Autor</td>
+                        <td>@(c.Aplicada?.ToLocalTime().ToString() ?? Resources.CashShopPending)</td>
+                    </tr>
+                }
+                @if (this._concessoes.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-muted">@Resources.CashShopNoGrants</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private readonly Pedido _pedido = new();
+    private CashShopCoinSummary? _resumo;
+    private int _coins;
+    private List<Concessao> _concessoes = [];
+    private bool _carregando = true;
+    private bool _concedendo;
+
+    public enum Moeda
+    {
+        FenrirCoins,
+        PontosGoblin,
+    }
+
+    [Parameter]
+    public string LoginName { get; set; } = string.Empty;
+
+    private CashShopCoinService Original => new(this.Persistencia, this.Configuracao);
+
+    protected override Task OnParametersSetAsync() => this.CarregarAsync();
+
+    private static string Nome(Moeda moeda) => moeda == Moeda.FenrirCoins ? "Fenrir Coins" : CashShopCoinCaption.Get(CashShopCoinType.GoblinPoints);
+
+    private static string Pendente(CashShopCoinSummary resumo)
+    {
+        var soma = resumo.Grants.Where(g => g.CoinType == CashShopCoinType.GoblinPoints && g.AppliedAt is null).Sum(g => (long)g.Amount);
+        return soma == 0 ? string.Empty : string.Format(Resources.CashShopPendingAmount, soma.ToString("+#,0;-#,0"));
+    }
+
+    private async Task CarregarAsync()
+    {
+        try
+        {
+            this._resumo = await this.Original.GetSummaryAsync(this.LoginName);
+            if (this._resumo is { } resumo)
+            {
+                var (coins, entregas) = await MoedasNoPainel.LerAsync(resumo.LoginName);
+                this._coins = coins;
+                this._concessoes = entregas
+                    .Concat(resumo.Grants.Select(g => new Concessao(g.CreatedAt, CashShopCoinCaption.Get(g.CoinType), g.Amount, g.Reason, g.GrantedBy, g.AppliedAt)))
+                    .OrderByDescending(c => c.Quando).Take(50).ToList();
+            }
+        }
+        catch (Exception e)
+        {
+            this.Logger.LogError(e, "Painel: falha ao ler as moedas da conta {Conta}.", this.LoginName);
+            this.Avisos.ShowError(string.Format(Resources.UnexpectedErrorOccurred, e.Message));
+        }
+        finally
+        {
+            this._carregando = false;
+        }
+    }
+
+    private async Task ConcederAsync()
+    {
+        // O segundo clique pode chegar antes de o botão apagar na tela.
+        if (this._concedendo || this._resumo is not { } resumo)
+        {
+            return;
+        }
+
+        if (this._pedido.Valor == 0)
+        {
+            this.Avisos.ShowError(Resources.CashShopAmountMustNotBeZero);
+            return;
+        }
+
+        this._concedendo = true;
+        try
+        {
+            // O executor confere a permissão e deixa a operação na auditoria do painel, com quem fez.
+            var (moeda, valor, motivo) = (this._pedido.Moeda, this._pedido.Valor, this._pedido.Motivo);
+            await this.Executor.ExecuteAsync(
+                AdminRoles.CashShop,
+                "cashshop_grant",
+                new { resumo.LoginName, CoinType = moeda.ToString(), Amount = valor, Reason = motivo },
+                async autor =>
+                {
+                    if (moeda == Moeda.FenrirCoins)
+                    {
+                        return await MoedasNoPainel.EntregarAsync(autor.Name, resumo.LoginName, valor, motivo).ConfigureAwait(false);
+                    }
+
+                    var (situacao, _) = await this.Original.GrantAsync(resumo.LoginName, CashShopCoinType.GoblinPoints, valor, motivo, null, autor.Name).ConfigureAwait(false);
+                    return situacao == CashShopCoinGrantStatus.Created ? "0" : throw new Recusa(Resources.CashShopCoinsAccountNotFound);
+                },
+                default);
+            this.Logger.LogInformation("Painel: {Valor} {Moeda} para a conta {Conta}: {Motivo}", valor, moeda, resumo.LoginName, motivo);
+            this.Avisos.ShowSuccess(Resources.CashShopCoinsGranted);
+            (this._pedido.Valor, this._pedido.Motivo) = (0, null);
+            if (moeda == Moeda.FenrirCoins)
+            {
+                await MoedasNoPainel.AvisarAsync(this.Servidores, resumo.LoginName, valor, this.Logger);
+            }
+        }
+        catch (Recusa e)
+        {
+            this.Avisos.ShowError(e.Message);
+        }
+        catch (Exception e)
+        {
+            this.Logger.LogError(e, "Painel: falha ao conceder moedas à conta {Conta}.", resumo.LoginName);
+            this.Avisos.ShowError("Não deu para confirmar. Confira nas concessões abaixo antes de repetir.");
+        }
+        finally
+        {
+            await this.CarregarAsync();
+            this._concedendo = false;
+        }
+    }
+
+    private sealed class Pedido
+    {
+        public Moeda Moeda { get; set; }
+
+        public int Valor { get; set; }
+
+        [MaxLength(120, ErrorMessage = "O motivo tem no máximo 120 letras.")]
+        public string? Motivo { get; set; }
+    }
+}

@@ -51,6 +51,11 @@ jobs:
           pip install -r requirements.txt pytest
           python -m pytest -q
 
+      - name: Navegador do teste do painel
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+
       - name: Subir a versão pública
         run: bash testes/ensaio-publico.sh subir
 

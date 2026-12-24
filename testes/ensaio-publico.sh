@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Sobe a versão pública inteira nesta máquina, com banco próprio, e testa. Uso: ensaio-publico.sh subir|testar|descer
+# O teste do painel precisa do Playwright (pip install playwright && playwright install --with-deps chromium). FOTOS_PAINEL guarda as fotos da tela.
 # Com outro ensaio no ar, use nome, IP e portas próprios: PROJETO_ENSAIO, IP_ENSAIO, PORTA_ENSAIO e PORTA_ENSAIO_PAINEL.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,6 +25,7 @@ case "${1:-}" in
           ip_jogo=$(docker inspect -f "{{(index .NetworkSettings.Networks \"${P}_default\").IPAddress}}" "$jogo")
           com_robo testar_publico "$IP" "$SITE_ORIGEM"
           fazer testar_mercado python3 testes/testar_mercado.py "$banco"
+          fazer testar_painel_moedas python3 testes/testar_painel_moedas.py "$banco" "http://$ip_jogo:8080" ${FOTOS_PAINEL:-}
           fazer fases docker run --rm --network "${P}_default" -e DB_HOST=mu-online-db -e DB_ADMIN_PW "$P-fases"
           com_robo testar_mercado_jogo "$banco" "$SITE_ORIGEM"
           com_robo testar_baus "$banco"

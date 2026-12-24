@@ -125,6 +125,12 @@ confere("baú cheio não desconta", saldo("mt1"), "30 30 0")
 confere("entregar Fenrir Coins", sql("select mercado.entregar('Mt4', 'mt2', 50, 'vencedor do evento')"), "Mt2")
 confere("tirar mais do que tem", sql("select mercado.entregar('Mt4', 'mt2', -51, 'engano')"), "ERRO: Mt2 só tem 50")
 confere("registro das entregas", sql("select mercado.registro('MT2')")[12:], "Mt2 +50, vencedor do evento (Mt4)")
+confere("painel entrega pela conta", sql("select mercado.entregar_conta('admin', 'mt2', 30, 'sorteio')"), "80")
+confere("painel tira pela conta", sql("select mercado.entregar_conta('admin', 'mt2', -30, 'engano')"), "50")
+confere("painel não deixa negativo", sql("select mercado.entregar_conta('admin', 'mt2', -51, 'engano')"), "ERRO: Mt2 só tem 50")
+confere("painel exige motivo", sql("select mercado.entregar_conta('admin', 'mt2', 5, ' ')"), "ERRO: Diga o motivo")
+confere("painel e conta que não existe", sql("select mercado.entregar_conta('admin', 'mtx', 5, 'prova')"), "ERRO: Conta não encontrada")
+confere("registro mostra o painel", sql("select mercado.registro('mt2')").splitlines()[-1][12:], "Mt2 -30, engano (admin)")
 confere("extrato bate com o saldo", sql("""select count(*) from mercado.contas c cross join lateral
   (select coalesce(sum(bencao), 0) b, coalesce(sum(alma), 0) a, coalesce(sum(coins), 0) f from mercado.extrato e where e.conta = c.conta) s
   where (c.bencao, c.alma, c.coins) is distinct from (s.b, s.a, s.f)"""), "0")
