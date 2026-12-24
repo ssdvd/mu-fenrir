@@ -1,6 +1,6 @@
 """Junta em ajuda-dados.json o que a ajuda mostra. Uso: extrair-ajuda.py <pasta com monstros.txt, defs.txt, warps.txt e setitens.txt, lidos do banco do OpenMU>
 
-Os nomes em português saem do preparo.sql, e os spots, do spots.sql.
+Os nomes em português saem do preparo.sql, e os spots, do spots.sql. Spot marcado "fora do guia" não entra.
 """
 import json
 import re
@@ -21,8 +21,9 @@ for mapa, nome, n, _, _, _, _, tipo, gatilho in linhas("monstros.txt"):
     if tipo == gatilho == "0":  # monstro de verdade, sempre no mapa
         monstros[int(n)]["mapas"].append(int(mapa))
 sql = (raiz / "publico/backup/spots.sql").read_text(encoding="utf-8")
-spots = [list(map(int, x)) for x in re.findall(r"^\s+\((\d+), (\d+), (\d+), (\d+), (\d+)\)", sql, re.M)]
-for mapa, n, *_ in spots:
+todos = re.findall(r"^\s+\((\d+), (\d+), (\d+), (\d+), (\d+)\)(.*)$", sql, re.M)
+spots = [list(map(int, x[:5])) for x in todos if "fora do guia" not in x[5]]
+for mapa, n in ((int(x[0]), int(x[1])) for x in todos):
     if mapa not in monstros[n]["mapas"]:
         monstros[n]["mapas"].append(mapa)
 viagens = [[re.match(r"[^|]+", linha.split("|", 1)[1])[0], *map(int, re.search(r"@stamp=\w+\|(\d+)\|(\d+)\|", linha).groups()), int(linha.rsplit("|", 1)[1])]

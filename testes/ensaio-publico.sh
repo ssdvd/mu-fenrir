@@ -39,6 +39,8 @@ case "${1:-}" in
           com_robo testar_bonus_novato "$banco"
           com_robo testar_bonus_party "$banco"
           com_robo testar_vip "$banco" "$jogo"
+          com_robo testar_spots "$banco"
+          docker stats --no-stream --format 'memória e CPU do jogo: {{.MemUsage}} {{.CPUPerc}}' "$jogo"
           # Por último: muda a fase de itens e reinicia o jogo.
           com_robo testar_fases_jogo "$banco" "$jogo" "$(compor ps -q mu-online-backup)"
           [ -z "$falhas" ] || { echo "FALHARAM:$falhas"; exit 1; }
