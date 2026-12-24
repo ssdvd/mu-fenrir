@@ -52,7 +52,7 @@ public class Painel(RemotePlayer player) : IChatCommandListViewPlugIn
         ["Skill"] = "Com habilidade", ["Luck"] = "Com sorte", ["Opt"] = "Opção adicional", ["Ancient"] = "Conjunto antigo",
         ["AncientBonusLevel"] = "Bônus do conjunto antigo", ["Target"] = "Destino", ["Count"] = "Abates", ["Slot"] = "Espaço",
         ["Currency"] = "Moeda", ["SkinNumber"] = "Número do monstro", ["StatType"] = "Atributo", ["LevelUpPoints"] = "Pontos",
-        ["MasterLevel"] = "Nível master", ["MasterLevelUpPoints"] = "Pontos master", ["Resets"] = "Resets", ["CommandName"] = "Comando", ["Numero"] = "Número (/doacoes)", ["Aceita"] = "Recebeu o valor",
+        ["MasterLevel"] = "Nível master", ["MasterLevelUpPoints"] = "Pontos master", ["Resets"] = "Resets", ["CommandName"] = "Comando", ["Limite"] = "Beber abaixo de (%)", ["Numero"] = "Número (/doacoes)", ["Aceita"] = "Recebeu o valor",
     };
 
     private readonly ChatCommandListViewPlugIn _original = new(player);

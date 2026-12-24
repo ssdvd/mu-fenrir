@@ -15,7 +15,7 @@ sql() { docker exec -i "$banco" psql -qXAt -v ON_ERROR_STOP=1 -U postgres -d ope
 no_ar() { for _ in $(seq 60); do docker exec "$jogo" nc -z 127.0.0.1 45902 2>/dev/null && return; sleep 2; done; echo "o jogo não subiu"; exit 1; }
 robo() {
   serial=$(python -c "import base64,json;print(json.loads(base64.b64decode(json.load(open('publico/site/app/estatico/atualizacao/versao.json'))['dados']))['serial'])")
-  docker run --rm --network "${P}_default" -e SERIAL="$serial" "$P-carga" "$(docker inspect -f "{{(index .NetworkSettings.Networks \"${P}_default\").IPAddress}}" "$jogo")" 45902 "$@"
+  docker run --rm --network "${P}_default" -e SERIAL="$serial" "$P-carga" "$(docker inspect -f "{{(index .NetworkSettings.Networks \"${P}_default\").IPAddress}}" "$jogo")" 45904 "$@"
 }
 passos() { python testes/prova-unica/jogo.py "$ip" "$@"; }
 

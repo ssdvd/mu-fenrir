@@ -274,6 +274,14 @@ CONTADOR = bytes.fromhex(
 CONTADOR_PILHA = bytes.fromhex("0107040007d2037002600130")
 
 
+# A janela da máquina do caos sabia mostrar "50% + 5%", com o bônus que o servidor manda, mas só nos convites de evento (opção "F" da receita).
+# Sem esse salto, mostra em qualquer combinação: é assim que a chance do VIP aparece (publico/jogo/trava/MaquinaDoCaos.cs).
+def soma_na_janela(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
+    casa = p.posicao(0x14038407E)  # em CMixInventory::SyncRmlModel
+    assert dados[casa:casa + 14].hex() == "80b848010000467545498bcee861", "o programa do jogo mudou"  # cmp byte [rax+148h], 'F'; jne
+    return [(casa + 7, 2, b"\x90\x90")]
+
+
 def contador(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
     """Devolve o código para o endereço dado, a troca no programa original e a pilha."""
     icone, chamada, onde, codigo = 0x1404553D0, 0x1404570FA, -1, bytearray(CONTADOR)
@@ -473,6 +481,7 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
     saida += mapa(p, dados)
     saida += pilhas(p, dados)
     saida += frases(dados)
+    saida += soma_na_janela(p, dados)
     saida += somar(p, dados, do_texto[0][0] + (len(NITIDO) + 15 & ~15), p.base + rva + len(blocos))
     blocos += SOMAR_NOMES
     blocos += bytes(len(blocos) % 2)

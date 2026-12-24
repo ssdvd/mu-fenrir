@@ -227,16 +227,25 @@ public class EfeitosNaEntrada : IPlayerStateChangedPlugIn
 }
 
 [PlugIn]
-[Display(Name = "Loja: item a mais", Description = "Com o Selo da Riqueza ou da Divindade, o monstro pode soltar um item a mais.")]
+[Display(Name = "Loja: item a mais", Description = "Com VIP, com o Selo da Riqueza ou com o da Divindade, o monstro pode soltar um item a mais.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410002")]
 public class ItemAMais : IAttackableGotKilledPlugIn
 {
     public ValueTask AttackableGotKilledAsync(IAttackable killed, IAttacker? killer)
     {
         // Nos eventos o prêmio é por regra própria, então a chance vale só nos mapas comuns.
-        if (killed is Monster { SummonedBy: null } monstro && killer is Player { CurrentMiniGame: null } player && Rand.NextRandomBool(EfeitosDaLoja.ItemAMais(player)))
+        if (killed is Monster { SummonedBy: null } monstro && killer is Player { CurrentMiniGame: null } player)
         {
-            _ = SoltarAsync(monstro, player);
+            if (Rand.NextRandomBool(EfeitosDaLoja.ItemAMais(player)))
+            {
+                _ = SoltarAsync(monstro, player);
+            }
+
+            // Drop do VIP: um sorteio a mais em cada três mortes leva os 30 itens por 100 mortes a 40. Os selos somam por fora.
+            if (Vip.Ativo(player) && Rand.NextInt(0, 3) == 0)
+            {
+                _ = SoltarAsync(monstro, player);
+            }
         }
 
         return ValueTask.CompletedTask;
