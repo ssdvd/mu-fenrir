@@ -38,7 +38,7 @@ sealed partial class Bot
     public async Task RoteiroAsync(IPAddress ip, int porta, string[] passos)
     {
         _roteiro = true;
-        _party = passos.Any(p => p.Split(':')[0] is "convidar" or "desafiar" or "aceitar" or "bater"); // só assim guarda quem está na tela
+        _party = passos.Any(p => p.Split(':')[0] is "convidar" or "desafiar" or "aceitar" or "recusar" or "bater"); // só assim guarda quem está na tela
         using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         await EntrarAsync(ip, porta, prazo.Token);
         if (!NoJogo)
