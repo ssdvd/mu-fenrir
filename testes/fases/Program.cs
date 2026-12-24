@@ -321,7 +321,8 @@ async Task TestarFase(int fase)
         melhores.Add($"{classe} {completos.Count} (melhor: {completos.FirstOrDefault()?.First(d => d.Group == 8).Name.ValueInNeutralLanguage})");
     }
 
-    Confere(await Sql("""select count(*) from config."ItemDefinition" d where not exists (select from fases.item i where i.grupo = d."Group" and i.numero = d."Number")""") == "0", "há item do banco que não está em nenhuma categoria do fases.json");
+    // Os itens da loja do jogo não seguem as fases: ficam fora da lista, desde que só se consigam lá.
+    Confere(await Sql("""select count(*) from config."ItemDefinition" d where not exists (select from fases.item i where i.grupo = d."Group" and i.numero = d."Number") and (d."DropsFromMonsters" or not exists (select from config."CashShopProduct" p where p."ItemDefinitionId" = d."Id"))""") == "0", "há item do banco que não está em nenhuma categoria do fases.json");
 
     // O limite: ninguém passou dele (acima), e com a chance alta os dois foram alcançados.
     Confere(maiorComum == limiteComum && maiorJoia == limiteJoia, $"fase {fase}: o máximo de opções visto foi {maiorComum} em itens e {maiorJoia} em anéis e pendentes");

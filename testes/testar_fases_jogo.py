@@ -144,10 +144,14 @@ torre_de_kanturu("'null'")
 reiniciar(JOGO)
 matar = [p for _ in range(5) for p in (*["dizer:/createmonster 361"] * 3, "dizer:/createmonster 354", "dizer:/killall", "esperar:4000")]
 lugar(GM, 0, 134, 78)  # fora da cidade: na zona segura monstro não nasce
-em_lorencia = itens(bot("itens", GM, *matar))
-confere_itens(em_lorencia, 1, "monstro")
+em_lorencia = []
 # Os monstros de Lorencia vão até o nível 20 e pouco: item de nível 60 para cima só pode ser do Nightmare.
 altos = set(sql("""select "Group" || '-' || "Number" from config."ItemDefinition" where "Group" <= 11 and "DropLevel" >= 60""").splitlines())
+rodadas = 0
+while rodadas < 4 and not any(i["item"] in altos for i in em_lorencia):  # é sorteio: 15 mortes às vezes não bastam
+    em_lorencia += itens(bot("itens", GM, *matar))
+    rodadas += 1
+confere_itens(em_lorencia, 1, "monstro")
 assert any(i["item"] in altos for i in em_lorencia), f"o Nightmare (nível 145) não deu equipamento: {em_lorencia}"
 assert not any(i["item"] in (PEDRA, PENDENTE) for i in em_lorencia), "item de Kanturu caiu em Lorencia"
 joias = {i["item"] for i in em_lorencia} & {"12-15", "14-13", "14-14", "14-16", "14-22"}
