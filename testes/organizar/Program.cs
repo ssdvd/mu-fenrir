@@ -29,6 +29,9 @@ for (var n = 0; n < sorteios && falhas.Count < 20; n++)
         deposito.Items.Add(Sortear(204)); // na loja pessoal: não é da mochila e não pode mudar
     }
 
+    // Na mochila, o corpo (0 a 11) e a loja pessoal (204 em diante) não entram na arrumação. No baú expandido, 204 é uma casa comum.
+    bool DaLoja(int lugar) => !ehBau && lugar >= 204;
+    bool Entra(int lugar) => ehBau || lugar is >= 12 and < 204;
     IStorage Montar() => ehBau ? new Storage(120 * grades.Count, deposito) : new Mochila(deposito, extensoes);
     var parte = Montar();
     var (antes, retratos, lugares) = (deposito.Items.ToList(), deposito.Items.Select(Retrato).ToList(), deposito.Items.Select(i => i.ItemSlot).ToList());
@@ -37,7 +40,7 @@ for (var n = 0; n < sorteios && falhas.Count < 20; n++)
     void NadaMudou(string quando)
     {
         Confere(antes.Select(i => i.ItemSlot).SequenceEqual(lugares), $"{quando}, e um item mudou de lugar");
-        Confere(antes.All(i => i.ItemSlot >= 204 || parte.GetItem(i.ItemSlot) == i), $"{quando}, e o depósito perdeu um item de vista");
+        Confere(antes.All(i => DaLoja(i.ItemSlot) || parte.GetItem(i.ItemSlot) == i), $"{quando}, e o depósito perdeu um item de vista");
         Confere(parte.FreeSlots.SequenceEqual(Montar().FreeSlots), $"{quando}, e as casas livres mudaram");
     }
 
@@ -66,11 +69,11 @@ for (var n = 0; n < sorteios && falhas.Count < 20; n++)
     organizados++;
     Confere(deposito.Items.SequenceEqual(antes, ReferenceEqualityComparer.Instance), "a lista de itens não é a mesma");
     Confere(deposito.Items.Select(Retrato).SequenceEqual(retratos), "um item mudou além do lugar");
-    Confere(antes.Zip(lugares).All(x => (!ehBau && x.Second < 12) || x.Second >= 204 ? x.First.ItemSlot == x.Second : true), "mexeu no corpo ou na loja pessoal");
-    Confere(antes.All(i => i.ItemSlot >= 204 || parte.GetItem(i.ItemSlot) == i), "um item não está no lugar que ele diz");
+    Confere(antes.Zip(lugares).All(x => Entra(x.Second) ? Entra(x.First.ItemSlot) : x.First.ItemSlot == x.Second), "mexeu no corpo ou na loja pessoal");
+    Confere(antes.All(i => DaLoja(i.ItemSlot) || parte.GetItem(i.ItemSlot) == i), "um item não está no lugar que ele diz");
 
     var casas = new HashSet<int>();
-    foreach (var item in antes.Where(i => (ehBau || i.ItemSlot >= 12) && i.ItemSlot < 240 && (ehBau || i.ItemSlot < 204)))
+    foreach (var item in antes.Where(i => Entra(i.ItemSlot)))
     {
         var grade = grades.Single(g => item.ItemSlot >= g.Inicio && item.ItemSlot < g.Inicio + (g.Linhas * 8));
         var (linha, coluna) = ((item.ItemSlot - grade.Inicio) / 8, (item.ItemSlot - grade.Inicio) % 8);
@@ -83,12 +86,12 @@ for (var n = 0; n < sorteios && falhas.Count < 20; n++)
 
     var livres = grades.SelectMany(g => Enumerable.Range(g.Inicio, g.Linhas * 8)).Where(c => !casas.Contains(c)).Select(c => (byte)c);
     Confere(parte.FreeSlots.SequenceEqual(livres), "as casas livres do OpenMU não batem");
-    Confere(Montar().Items.Count() == parte.Items.Count() && antes.All(i => i.ItemSlot >= 204 || Montar().GetItem(i.ItemSlot) == i), "ao entrar de novo, algum item não cabe onde ficou");
+    Confere(Montar().Items.Count() == parte.Items.Count() && antes.All(i => DaLoja(i.ItemSlot) || Montar().GetItem(i.ItemSlot) == i), "ao entrar de novo, algum item não cabe onde ficou");
     Confere(Deposito.Planejar(parte, grades) is { Count: 0 }, "organizar de novo muda alguma coisa");
 
     // Os mesmos itens em outra bagunça: o desenho final é o mesmo.
     var desenho = Desenho();
-    var pecas = antes.Where(i => (ehBau || i.ItemSlot >= 12) && (ehBau || i.ItemSlot < 204)).ToList();
+    var pecas = antes.Where(i => Entra(i.ItemSlot)).ToList();
     var embaralhadas = pecas.OrderBy(_ => sorte.Next()).Select((i, slot) => new Peca(slot, i.Definition!.Group, i.Definition.Number, i.Level, i.Definition.Width, i.Definition.Height, Vestir(i), Vestir(i) < 0 ? i.Durability : 0)).ToList();
     var deNovo = Arrumacao.Planejar(embaralhadas, grades);
     var outro = deNovo is null ? "" : string.Join(' ', embaralhadas.Zip(deNovo).OrderBy(x => x.Second).Select(x => $"{x.First.Grupo},{x.First.Numero}+{x.First.Nivel}x{x.First.Pilha}@{x.Second}"));
@@ -97,7 +100,7 @@ for (var n = 0; n < sorteios && falhas.Count < 20; n++)
         outraOrdem++;
     }
 
-    string Desenho() => string.Join(' ', antes.Where(i => (ehBau || i.ItemSlot >= 12) && (ehBau || i.ItemSlot < 204)).OrderBy(i => i.ItemSlot)
+    string Desenho() => string.Join(' ', antes.Where(i => Entra(i.ItemSlot)).OrderBy(i => i.ItemSlot)
         .Select(i => $"{i.Definition!.Group},{i.Definition.Number}+{i.Level}x{(Vestir(i) < 0 ? i.Durability : 0)}@{i.ItemSlot}"));
 }
 
