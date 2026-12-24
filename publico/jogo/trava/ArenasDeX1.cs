@@ -259,18 +259,32 @@ public class RespostaDoDuelo : ISubPacketHandlerPlugIn
             return;
         }
 
+        // Quem desafiou é o da sala, e o nome confere. O número que vem no pacote não serve: o cliente é do protocolo 0.11, que manda os dois
+        // bytes dele na ordem contrária à do servidor, 0.10.1. Com ele, o convite aceito na tela do jogo não fazia nada.
         DuelStartResponse resposta = packet;
-        var (aceitou, id, nome) = (resposta.Response, resposta.PlayerId, resposta.PlayerName);
-        if (await player.GetObservingPlayerWithIdAsync(id).ConfigureAwait(false) is not { } desafiante || desafiante.Name != nome)
+        var (aceitou, nome) = (resposta.Response, resposta.PlayerName);
+        if (player.DuelRoom is not { State: DuelState.DuelRequested } sala || sala.Opponent != player)
         {
+            if (aceitou && player.DuelRoom is null)
+            {
+                await player.ShowBlueMessageAsync("Esse convite de duelo já venceu.").ConfigureAwait(false);
+            }
+
             return;
         }
 
-        if (!aceitou || player.DuelRoom is not { State: DuelState.DuelRequested } sala || sala != desafiante.DuelRoom || sala.Requester != desafiante
+        var desafiante = sala.Requester;
+        if (desafiante.Name != nome)
+        {
+            player.Logger.LogWarning("{player} respondeu a um duelo de {nome}, mas o convite é de {desafiante}.", player, nome, desafiante);
+            return;
+        }
+
+        if (!aceitou || sala != desafiante.DuelRoom
             || sala.Area is not { FirstPlayerGate: { } primeira, SecondPlayerGate: { } segunda }
             || !await Duelos.PodemAsync(player, desafiante).ConfigureAwait(false))
         {
-            // Recusa, pedido vencido ou alguém que não pode duelar: o original responde.
+            // Recusa ou alguém que não pode duelar: o original responde.
             await this._original.HandleDuelResponseAsync(player, desafiante, aceitou).ConfigureAwait(false);
             return;
         }

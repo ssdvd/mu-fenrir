@@ -17,6 +17,7 @@ from pathlib import Path
 
 import ajuda
 import arenas
+import consumiveis
 import derivar
 import descricoes
 import loja
@@ -605,7 +606,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
     juntar("Data/Local/MasterSkillTreeData.bmd", "Data/Local/MasterSkillTreeData.bmd", arvore, [(0, len(arvore), novos)])
     tela = "themes/legacy/tooltip.rml"
     antes = depois = (ORIGINAIS / TELAS / tela).read_bytes()
-    for a, b in descritas.telas():
+    for a, b in descritas.telas() + consumiveis.telas():
         assert depois.count(a.encode()) == 1, a
         depois = depois.replace(a.encode(), b.encode())
     juntar(f"{TELAS}/{tela}", f"{TELAS}/themes/fenrir/tooltip.rml", antes, derivar.linhas_trocadas(antes, depois))
@@ -658,7 +659,10 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
     # Itens, monstros e efeitos: o "pt" original é tradução automática.
     for f in sorted(f for padrao in ("Items", "Monsters", "Buffs") for f in (ORIGINAIS / "Data" / padrao).rglob("*.json")):
         nome, antes = f.relative_to(ORIGINAIS).as_posix(), f.read_bytes()
-        novo = nomes_em_portugues(npcs_novos(antes) if nome == "Data/Monsters/Monsters.json" else antes)
+        novo = npcs_novos(antes) if nome == "Data/Monsters/Monsters.json" else antes
+        if grupo := {f"Data/Items/{v}.json": k for k, v in consumiveis.ARQUIVOS.items()}.get(nome):
+            novo = consumiveis.descrever(grupo, novo)
+        novo = nomes_em_portugues(novo)
         if novo != antes:
             juntar(nome, nome, antes, derivar.linhas_trocadas(antes, novo))
 
