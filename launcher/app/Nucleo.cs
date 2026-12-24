@@ -4,6 +4,7 @@ namespace Fenrir;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -18,6 +19,17 @@ using Json = System.Collections.Generic.Dictionary<string, object>;
 public class Aviso : Exception
 {
     public Aviso(string mensagem, Exception? causa = null) : base(mensagem, causa) { }
+}
+
+public sealed class Novidade
+{
+    public Novidade(string versao, DateTime data, (string Nome, string[] Itens)[] grupos) => (Versao, Data, Grupos) = (versao, data, grupos);
+
+    public string Versao { get; }
+
+    public DateTime Data { get; }
+
+    public (string Nome, string[] Itens)[] Grupos { get; }
 }
 
 public class Nucleo
@@ -174,6 +186,25 @@ public class Nucleo
         catch (Exception ex) when (ex is WebException or KeyNotFoundException or ArgumentException or InvalidOperationException)
         {
             return null;
+        }
+    }
+
+    /// <summary>O que mudou em cada versão, da mais nova para a mais velha. Vazio se o site não respondeu.</summary>
+    public Novidade[] Novidades()
+    {
+        try
+        {
+            using var c = new WebClient { Encoding = Encoding.UTF8, CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore) };
+            string[] Itens(Json v, string grupo) => v.TryGetValue(grupo, out var l) ? ((System.Collections.IEnumerable)l).Cast<string>().ToArray() : new string[0];
+
+            // Entrada sem data é a versão que ainda não saiu.
+            return _json.Deserialize<Json[]>(c.DownloadString(_origem + "novidades.json")).Where(v => v.ContainsKey("data")).Select(v => new Novidade(
+                (string)v["versao"], DateTime.ParseExact((string)v["data"], "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                new[] { ("Novo", Itens(v, "novo")), ("Melhorias", Itens(v, "melhorou")), ("Correções", Itens(v, "corrigido")) }.Where(g => g.Item2.Length > 0).ToArray())).ToArray();
+        }
+        catch (Exception ex) when (ex is WebException or KeyNotFoundException or ArgumentException or InvalidOperationException or InvalidCastException or FormatException)
+        {
+            return new Novidade[0];
         }
     }
 

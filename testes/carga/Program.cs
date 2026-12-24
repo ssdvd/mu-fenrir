@@ -44,6 +44,42 @@ if (args[2] == "comandos")
     return;
 }
 
+if (args[2] == "bau")
+{
+    // Obedece a ordens da entrada, uma por linha, imitando a janela do baú do cliente (ver Bot.OrdemAsync). Responde "pronto" a cada uma.
+    var unico = new Bot(0, args[3], args[4], args[5]);
+    using var prazo = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+    await unico.EntrarAsync(ip, porta, prazo.Token);
+    Console.WriteLine(unico.NoJogo ? "pronto" : "falhou " + unico.Falha);
+    while (unico.NoJogo && await Console.In.ReadLineAsync() is { } ordem)
+    {
+        await unico.OrdemAsync(ordem.Split(' '));
+        Console.WriteLine("pronto");
+    }
+
+    await unico.SairAsync();
+    return;
+}
+
+if (args[2] == "loja")
+{
+    // Usa a loja do jogo. Ações: saldo, comprar:pacote:opção:moeda, presente:pacote:moeda:personagem, usar:opção, bau, /comando.
+    var unico = new Bot(0, args[3], args[4], args[5]);
+    using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(80));
+    await unico.EntrarAsync(ip, porta, prazo.Token);
+    await unico.LojaAsync(args[6..]);
+    await unico.SairAsync();
+    return;
+}
+
+if (args[2] == "itens")
+{
+    var unico = new Bot(0, args[3], args[4], args[5]);
+    await unico.ItensAsync(ip, porta, args[6..]);
+    await unico.SairAsync();
+    return;
+}
+
 if (args[2] == "efeitos")
 {
     // Fica parado apanhando e mostra, um JSON por linha, os pacotes de magia e de efeito que o servidor manda sobre o personagem.
@@ -61,6 +97,12 @@ if (args[2] == "roteiro")
     var unico = new Bot(0, args[3], args[4], args[5]);
     await unico.RoteiroAsync(ip, porta, args[6..]);
     await unico.SairAsync();
+    return;
+}
+
+if (args[2] == "party")
+{
+    await Bot.PartyAsync(ip, porta, args[3], int.Parse(args[4]), args[5..]);
     return;
 }
 
@@ -137,6 +179,8 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
     private readonly TaskCompletionSource _mundo = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _comandos = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly List<string> _recebidos = [];
+    private readonly List<(uint Indice, uint Sequencia, uint Opcao)> _guardados = [];
+    private (byte Tipo, TaskCompletionSource Chegou) _resposta = (0, new());
     private Connection? _conexao;
     private ushort _id;
     private int _personagens;
@@ -237,6 +281,54 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
         }
     }
 
+    public async Task LojaAsync(string[] acoes)
+    {
+        if (!NoJogo)
+        {
+            throw new InvalidOperationException(Falha);
+        }
+
+        await Task.Delay(3000); // os efeitos da loja voltam 2 segundos depois da entrada
+        await RespostaDaLojaAsync(0x02, () => _conexao!.SendCashShopOpenStateAsync(false));
+        foreach (var acao in acoes)
+        {
+            var c = acao.Split(':');
+            Console.WriteLine("> " + acao);
+            switch (c[0])
+            {
+                case "saldo":
+                    await RespostaDaLojaAsync(0x01, () => _conexao!.SendCashShopPointInfoRequestAsync());
+                    break;
+                case "comprar":
+                    await RespostaDaLojaAsync(0x03, () => _conexao!.SendCashShopItemBuyRequestAsync(uint.Parse(c[1]), 0, uint.Parse(c[2]), 0, uint.Parse(c[3]), 0));
+                    break;
+                case "presente":
+                    await RespostaDaLojaAsync(0x04, () => PresenteAsync(c[1], c[2], c[3]));
+                    break;
+                case "bau" or "usar":
+                    _guardados.Clear();
+                    foreach (var caixa in "SG")
+                    {
+                        await RespostaDaLojaAsync(0x06, () => _conexao!.SendCashShopStorageListRequestAsync(1, (byte)caixa));
+                        await Task.Delay(200); // os itens vêm em pacotes logo depois do cabeçalho
+                    }
+
+                    if (c[0] == "usar" && _guardados.FirstOrDefault(g => g.Opcao == uint.Parse(c[1])) is { Opcao: > 0 } g)
+                    {
+                        await RespostaDaLojaAsync(0x0B, () => _conexao!.SendCashShopStorageItemConsumeRequestAsync(g.Indice, g.Sequencia, 0, (byte)'P'));
+                    }
+
+                    break;
+                default:
+                    await _conexao!.SendPublicChatMessageAsync(personagem!, acao);
+                    await Task.Delay(1000);
+                    break;
+            }
+
+            await Task.Delay(300);
+        }
+    }
+
     public async Task ApanharAsync(ushort magia, int segundos)
     {
         if (!NoJogo)
@@ -257,6 +349,24 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
         }
     }
 
+    /// <summary>No formato do cliente, que tem 4 bytes a mais que o do OpenMU 0.10.1 (publico/jogo/trava/Loja.cs).</summary>
+    private async ValueTask PresenteAsync(string pacote, string moeda, string personagemQueRecebe)
+    {
+        var presente = new byte[238];
+        (presente[0], presente[1], presente[2], presente[3]) = (0xC1, 238, 0xD2, 0x04);
+        BitConverter.TryWriteBytes(presente.AsSpan(4), uint.Parse(pacote));
+        BitConverter.TryWriteBytes(presente.AsSpan(22), uint.Parse(moeda));
+        Encoding.UTF8.GetBytes(personagemQueRecebe).CopyTo(presente, 27);
+        await _conexao!.Output.WriteAsync(presente);
+    }
+
+    private async Task RespostaDaLojaAsync(byte tipo, Func<ValueTask> pedir)
+    {
+        _resposta = (tipo, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+        await pedir();
+        await _resposta.Chegou.Task.WaitAsync(TimeSpan.FromSeconds(15));
+    }
+
     public async Task SairAsync()
     {
         if (_conexao is { } c)
@@ -269,6 +379,153 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
             {
                 // já caiu
             }
+        }
+    }
+
+    // ---- Janela do baú, com as regras do MuMain 1.51.0: "abrir a janela" fecha antes a que está aberta e avisa o servidor uma vez,
+    // mas com um movimento sem resposta ele se recusa a fechar; a lista de itens só acrescenta, nunca limpa.
+    private readonly SortedDictionary<int, string> _bau = [];
+    private readonly ConcurrentQueue<(byte De, byte Casa, byte Para, byte Destino)> _movimentos = new();
+    private ushort _guardiao;
+    private bool _janela;
+    private uint _zenBau, _zen;
+    private int _erros, _aberto, _liberados; // os dois últimos e o de baixo chegam no pacote 0x82, para as abas e a parte de baixo
+    private bool _expandido;
+    private Dictionary<string, string>? _saldo, _saldoNaLista;
+
+    public async Task OrdemAsync(string[] o)
+    {
+        switch (o[0])
+        {
+            case "guardiao":
+                for (var i = 0; _guardiao == 0 && i < 50; i++) // ainda não apareceu na tela
+                {
+                    await Task.Delay(100);
+                }
+
+                await _conexao!.SendTalkToNpcRequestAsync(_guardiao);
+                break;
+            case "diz":
+                await _conexao!.SendPublicChatMessageAsync(personagem!, string.Join(' ', o[1..]));
+                break;
+            case "mover": // de casa para casa: 0 = inventário, 2 = baú
+                var m = o[1..].Select(byte.Parse).ToArray();
+                _movimentos.Enqueue((m[0], m[1], m[2], m[3]));
+                await _conexao!.SendItemMoveRequestExtendedAsync((ItemStorageKind)m[0], m[1], (ItemStorageKind)m[2], m[3]);
+                break;
+            case "zen":
+                await _conexao!.SendVaultMoveMoneyRequestAsync(
+                    o[1] == "guardar" ? VaultMoveMoneyRequest.VaultMoneyMoveDirection.InventoryToVault : VaultMoveMoneyRequest.VaultMoneyMoveDirection.VaultToInventory,
+                    uint.Parse(o[2]));
+                break;
+            case "pin":
+                await _conexao!.SendUnlockVaultAsync(ushort.Parse(o[1]));
+                break;
+            case "fechar":
+                await FecharAsync();
+                break;
+            case "loja":
+                await _conexao!.SendCashShopOpenStateAsync(false);
+                break;
+            case "comprar": // pacote, opção e moeda; sem esperar resposta, como todo o resto
+                await _conexao!.SendCashShopItemBuyRequestAsync(uint.Parse(o[1]), 0, uint.Parse(o[2]), 0, uint.Parse(o[3]), 0);
+                break;
+            case "presente":
+                await PresenteAsync(o[1], o[3], o[4]);
+                break;
+            case "usar": // posição no baú da loja e opção
+                await _conexao!.SendCashShopStorageItemConsumeRequestAsync(uint.Parse(o[1]), uint.Parse(o[2]), 0, (byte)'P');
+                break;
+            case "esperar":
+                await Task.Delay(int.Parse(o[1]));
+                break;
+            case "ver":
+                lock (_bau)
+                {
+                    Console.WriteLine(JsonSerializer.Serialize(new { janela = _janela, itens = _bau, zenBau = _zenBau, zen = _zen, aberto = _aberto, liberados = _liberados, expandido = _expandido, saldo = _saldo, erros = _erros, parados = _movimentos.Count, guardiao = _guardiao, x = _x, y = _y }));
+                }
+
+                break;
+            case "cair": // a conexão some no meio, sem despedida
+                Environment.Exit(0);
+                break;
+        }
+    }
+
+    private async Task FecharAsync()
+    {
+        lock (_bau)
+        {
+            if (!_janela || !_movimentos.IsEmpty)
+            {
+                return;
+            }
+
+            _bau.Clear();
+            _janela = false;
+        }
+
+        // São dois avisos a cada vez: um da grade normal e outro da expandida, mesmo escondida.
+        await _conexao!.SendVaultClosedAsync();
+        await _conexao!.SendVaultClosedAsync();
+    }
+
+    private async Task BauAsync(byte[] p, byte codigo)
+    {
+        switch (codigo)
+        {
+            case 0x30 when p[3] == 2:
+                await FecharAsync();
+                _janela = true;
+                break;
+            case 0x31:
+                lock (_bau)
+                {
+                    for (int i = 0, pos = 6; i < p[5]; i++)
+                    {
+                        var opcoes = p[pos + 1 + 4];
+                        var tamanho = 5 + ((opcoes & 0x01) != 0 ? 1 : 0) + ((opcoes & 0x08) != 0 ? 1 : 0) + ((opcoes & 0x10) != 0 ? 1 : 0) + ((opcoes & 0x20) != 0 ? 1 : 0);
+                        if ((opcoes & 0x80) != 0)
+                        {
+                            tamanho += 1 + (p[pos + 1 + tamanho] & 0xF);
+                        }
+
+                        // Casa já ocupada na tela: o cliente de verdade ficaria com o item errado.
+                        if (!_janela || !_bau.TryAdd(p[pos], Convert.ToHexString(p, pos + 1, tamanho)))
+                        {
+                            _erros++;
+                        }
+
+                        pos += 1 + tamanho;
+                    }
+                }
+
+                break;
+            case 0x24 when _movimentos.TryDequeue(out var m) && p[3] != 0xFF:
+                lock (_bau)
+                {
+                    if (m.De == 2 && !_bau.Remove(m.Casa))
+                    {
+                        _erros++;
+                    }
+
+                    if (m.Para == 2)
+                    {
+                        _bau[m.Destino] = Convert.ToHexString(p, 5, p.Length - 5);
+                    }
+                }
+
+                break;
+            case 0x82 when p[1] == 6:
+                (_aberto, _liberados, _expandido) = (p[3], p[4], p[5] != 0);
+                break;
+            case 0x82 when p[1] == 4 && p[3] == 16: // o cliente abre a janela na última linha da lista de comandos
+                _saldo = _saldoNaLista ?? throw new InvalidOperationException("mandou abrir o saldo sem a lista");
+                break;
+            case 0x81 when p[3] != 0:
+                _zenBau = BitConverter.ToUInt32(p, 4);
+                _zen = BitConverter.ToUInt32(p, 8);
+                break;
         }
     }
 
@@ -357,6 +614,16 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
             Contar(p, codigo, sub, longo);
         }
 
+        if (_party)
+        {
+            await VerPartyAsync(p, codigo, sub, longo);
+        }
+
+        if (_mostrarItens)
+        {
+            VerItens(p, codigo, longo);
+        }
+
         switch (codigo)
         {
             case 0xF1 when sub == 0x00:
@@ -389,6 +656,11 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
                 for (int i = 0, pos = 5; i < p[4] && pos + 10 <= p.Length; i++)
                 {
                     var tipo = (p[pos + 2] << 8) | p[pos + 3];
+                    if (tipo == 240)
+                    {
+                        _guardiao = (ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1]);
+                    }
+
                     if (tipo is < 200 or (> 300 and < 360))
                     {
                         _monstros[(ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1])] = 0;
@@ -431,12 +703,41 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
                 }, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
                 if (p[5] + 1 == p[6])
                 {
+                    // Campo do saldo: o nome e, no lugar dos valores aceitos, a quantidade.
+                    _saldoNaLista = Texto(9, 32) == "/#saldo" ? Enumerable.Range(0, p[8]).ToDictionary(i => Texto(345 + (i * 152) + 2, 32), i => Texto(345 + (i * 152) + 54, 48)) : null;
                     _comandos.TrySetResult();
                 }
 
                 break;
             case 0x0D when personagem is not null: // aviso do servidor
                 Console.WriteLine("aviso: " + Encoding.UTF8.GetString(p, longo ? 5 : 4, p.Length - (longo ? 5 : 4)).Trim('\0'));
+                break;
+            case 0x24 or 0x30 or 0x31 or 0x81 or 0x82 when personagem is not null:
+                await BauAsync(p, codigo);
+                break;
+            case 0xD2 when personagem is not null:
+                switch (sub)
+                {
+                    case 0x01:
+                        Console.WriteLine($"saldo: {BitConverter.ToDouble(p, 13)} {BitConverter.ToDouble(p, 21)} {BitConverter.ToDouble(p, 37)}");
+                        break;
+                    case 0x02 or 0x03 or 0x04 or 0x0B:
+                        Console.WriteLine($"{sub switch { 2 => "abriu", 3 => "compra", 4 => "presente", _ => "uso" }}: {p[4]}");
+                        break;
+                    case 0x0C or 0x15:
+                        Console.WriteLine($"{(sub == 0x0C ? "catalogo" : "banner")}: {BitConverter.ToUInt16(p, 4)}.{BitConverter.ToUInt16(p, 6)}.{BitConverter.ToUInt16(p, 8)}");
+                        break;
+                    case 0x0D or 0x0E:
+                        _guardados.Add((BitConverter.ToUInt32(p, 4), BitConverter.ToUInt32(p, 8), BitConverter.ToUInt32(p, 20)));
+                        Console.WriteLine($"{(sub == 0x0D ? "guardado" : "ganhou")}: {BitConverter.ToUInt32(p, 20)}");
+                        break;
+                }
+
+                if (sub == _resposta.Tipo)
+                {
+                    _resposta.Chegou.TrySetResult();
+                }
+
                 break;
             case 0x19 when personagem is not null && p.Length >= 9 && (((p[7] & 0x7F) << 8) | p[8]) == _id: // magia contra este personagem
                 var atacante = ((p[5] & 0x7F) << 8) | p[6];

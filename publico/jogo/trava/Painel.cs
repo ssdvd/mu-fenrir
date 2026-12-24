@@ -21,10 +21,10 @@ public class Painel(RemotePlayer player) : IChatCommandListViewPlugIn
     private static readonly (string Titulo, string[] Comandos)[] Grupos =
     [
         ("Avisos", ["/goldnotice", "/slidenotice"]),
-        ("Fenrir Coins", ["/coins", "/coinsmapa", "/coinsregistro"]),
+        ("Fenrir Coins", ["/coins", "/coinsmapa", "/coinsregistro", "/doacoes", "/doacao"]),
         ("Jogadores", ["/online", "/charinfo", "/trace", "/track", "/disconnect", "/pk", "/guildmove", "/guilddisconnect"]),
         ("Punições", ["/chatban", "/chatunban", "/banchar", "/unbanchar", "/banacc", "/unbanacc"]),
-        ("Itens e pontos", ["/item", "/setmoney", "/getmoney", "/setlevel", "/getlevel", "/setmasterlevel", "/getmasterlevel", "/setresets",
+        ("Itens e pontos", ["/fase", "/item", "/setmoney", "/getmoney", "/setlevel", "/getlevel", "/setmasterlevel", "/getmasterlevel", "/setresets",
             "/getresets", "/set", "/get", "/setleveluppoints", "/getleveluppoints", "/setmasterleveluppoints", "/getmasterleveluppoints"]),
         ("Seu personagem", ["/teleport", "/hide", "/unhide", "/skin", "/fireworks", "/xmasfireworks"]),
         ("Monstros e NPCs", ["/killall", "/createmonster", "/movemonster", "/walkmonster", "/showids", "/removenpc"]),
@@ -52,7 +52,7 @@ public class Painel(RemotePlayer player) : IChatCommandListViewPlugIn
         ["Skill"] = "Com habilidade", ["Luck"] = "Com sorte", ["Opt"] = "Opção adicional", ["Ancient"] = "Conjunto antigo",
         ["AncientBonusLevel"] = "Bônus do conjunto antigo", ["Target"] = "Destino", ["Count"] = "Abates", ["Slot"] = "Espaço",
         ["Currency"] = "Moeda", ["SkinNumber"] = "Número do monstro", ["StatType"] = "Atributo", ["LevelUpPoints"] = "Pontos",
-        ["MasterLevel"] = "Nível master", ["MasterLevelUpPoints"] = "Pontos master", ["Resets"] = "Resets", ["CommandName"] = "Comando",
+        ["MasterLevel"] = "Nível master", ["MasterLevelUpPoints"] = "Pontos master", ["Resets"] = "Resets", ["CommandName"] = "Comando", ["Numero"] = "Número (/doacoes)", ["Aceita"] = "Recebeu o valor",
     };
 
     private readonly ChatCommandListViewPlugIn _original = new(player);

@@ -1,15 +1,18 @@
 """Site público do servidor: cadastro, rankings, conta do jogador e mercado de itens."""
+import binascii
 import json
 import os
 import re
 import threading
 import time
+import unicodedata
 from collections import deque
 from pathlib import Path
 from uuid import UUID
 
 import httpx
 import psycopg
+import segno
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -26,6 +29,9 @@ HOST_ANTIGO = os.environ.get("SITE_HOST_ANTIGO", "")
 JOGO = os.environ.get("JOGO_URL", "http://mu-online:8080")
 CHAVE = os.environ["SITE_CHAVE_API"]
 ABERTO = os.environ.get("SITE_CADASTRO_ABERTO", "1") == "1"
+# Sem a chave a página de doação avisa que ainda não abriu.
+PIX_CHAVE, PIX_NOME = os.environ.get("SITE_PIX_CHAVE", "").strip(), os.environ.get("SITE_PIX_NOME", "").strip()
+PIX_CIDADE = os.environ.get("SITE_PIX_CIDADE", "").strip() or "Brasil"
 SEGURO = ORIGEM.startswith("https://")
 COOKIE = "__Host-conta" if SEGURO else "conta"
 VALIDADE = 2 * 3600
@@ -174,6 +180,7 @@ def erro_interno(request: Request, erro: Exception):
 
 class Cadastro(BaseModel):
     usuario: str = Field(max_length=50)
+    email: str = Field("", max_length=300)  # vazio passa daqui para a recusa sair com a mensagem certa
     senha: str = Field(max_length=100)
     apelido: str = Field("", max_length=200)  # campo-isca: gente não vê, robô preenche
 
@@ -186,6 +193,13 @@ class Entrada(BaseModel):
 class TrocaSenha(BaseModel):
     atual: str = Field(max_length=100)
     nova: str = Field(max_length=100)
+
+
+def validar_email(email: str) -> str:
+    email = email.strip().lower()
+    if len(email) > 100 or not re.fullmatch(r"[a-z0-9_%+-]+(\.[a-z0-9_%+-]+)*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}", email):
+        raise HTTPException(400, "Digite um e-mail válido, como nome@exemplo.com.")
+    return email
 
 
 def validar_senha(senha: str, usuario: str) -> None:
@@ -242,10 +256,11 @@ def cadastrar(dados: Cadastro, request: Request):
         raise HTTPException(400, "O usuário precisa ter de 4 a 10 letras ou números, sem acentos.")
     if RESERVADOS.match(usuario):
         raise HTTPException(409, "Esse usuário não está disponível. Escolha outro.")
+    email = validar_email(dados.email)
     validar_senha(dados.senha, usuario)
     if not contas_por_ip.livre(ip) or not contas_total.livre("todas"):
         raise HTTPException(429, "Limite de contas novas atingido por hoje. Tente amanhã.")
-    r = chamar_jogo("POST", "/api/accounts", json={"loginName": usuario, "password": dados.senha})
+    r = chamar_jogo("POST", "/api/accounts", json={"loginName": usuario, "password": dados.senha, "eMail": email})
     if r.status_code == 409:
         raise HTTPException(409, "Esse usuário não está disponível. Escolha outro.")
     if r.status_code != 201:
@@ -439,6 +454,60 @@ def mercado_cancelar(dados: Anuncio, request: Request):
 def mercado_comprar(dados: Compra, request: Request):
     consultar("select site.mercado_comprar(%s, %s, %s, %s, %s)", negociante(request), dados.anuncio, dados.bencao, dados.alma, dados.coins)
     _cache.pop("mercado", None)
+    return {"ok": True}
+
+
+# ---------- doação ----------
+# O site só monta o Pix com o valor e o número da doação; não fala com banco nenhum. Quem confere o recebimento é a equipe, que
+# confirma no jogo com /doacao (publico/backup/loja.sql).
+def pix(centavos: int, numero: int) -> str:
+    """Pix copia e cola (BR Code estático do Banco Central) com valor. O número volta no extrato de quem recebe, como FENRIR<número>."""
+    def simples(texto: str, maximo: int) -> str:
+        limpo = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+        return re.sub(r"[^A-Za-z0-9 .-]", "", limpo).strip()[:maximo] or "MU Fenrir"
+
+    def campo(codigo: str, valor: str) -> str:
+        return f"{codigo}{len(valor):02}{valor}"
+
+    texto = (campo("00", "01") + campo("26", campo("00", "br.gov.bcb.pix") + campo("01", PIX_CHAVE)) + campo("52", "0000") + campo("53", "986")
+             + campo("54", f"{centavos // 100}.{centavos % 100:02}") + campo("58", "BR") + campo("59", simples(PIX_NOME, 25)) + campo("60", simples(PIX_CIDADE, 15))
+             + campo("62", campo("05", f"FENRIR{numero}")) + "6304")
+    return f"{texto}{binascii.crc_hqx(texto.encode(), 0xFFFF):04X}"
+
+
+class Doacao(BaseModel):
+    reais: int = Field(ge=1, le=10_000)
+
+
+class DoacaoPaga(BaseModel):
+    numero: int = Field(ge=1, le=2**62)
+
+
+@app.get("/api/doacao")
+def doacao(request: Request):
+    leituras.usar(ip_de(request))
+    return {"aberta": bool(PIX_CHAVE), "faixas": guardado("doacao", 60, lambda: consultar("select * from site.doacao_faixas()"))}
+
+
+@app.get("/api/doacao/minhas")
+def doacao_minhas(request: Request):
+    leituras.usar(ip_de(request))
+    return consultar("select * from site.doacao_minhas(%s)", usuario_atual(request))
+
+
+@app.post("/api/doacao", status_code=201)
+def doacao_abrir(dados: Doacao, request: Request):
+    if not PIX_CHAVE:
+        raise HTTPException(403, "A doação ainda não está aberta.")
+    r = consultar("select * from site.doacao_abrir(%s, %s)", negociante(request), dados.reais)[0]
+    codigo = pix(dados.reais * 100, r["numero"])
+    return {"numero": r["numero"], "coins": r["ganho"], "nome": PIX_NOME, "codigo": codigo,
+            "qr": segno.make(codigo, error="m").svg_data_uri(scale=5, border=3, dark="#000", light="#fff")}
+
+
+@app.post("/api/doacao/paguei")
+def doacao_paguei(dados: DoacaoPaga, request: Request):
+    consultar("select site.doacao_paguei(%s, %s)", negociante(request), dados.numero)
     return {"ok": True}
 
 

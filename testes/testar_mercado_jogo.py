@@ -132,6 +132,14 @@ assert f"{BIA} +50, vencedor do evento ({GM})" in registro and f"{BIA} +3, parti
 assert bia.saldo()[2] == 50 and "Nenhuma entrega" not in bot("comandos", GM, GM, "/coinsregistro")
 print("ok /coins e /coinsmapa só para a equipe, com aviso e registro")
 
+fase = sql("select fase from fases.estado")
+avisos = bot("comandos", GM, GM, "/fase", "/fase 2", "/fase 99", "/fase dois")
+assert f"Fase atual: {fase} " in avisos and "Fase 2 " in avisos and "vai de 1 a" in avisos and "Use: /fase" in avisos, avisos
+bot("comandos", ANA, ANA, "/fase 3")
+assert sql("select fase || ' ' || quem from fases.estado") == f"2 {GM}", "jogador comum mudou a fase, ou a da equipe não valeu"
+sql(f"select fases.aplicar({fase}, 'teste')")
+print("ok /fase mostra e muda a fase, só para a equipe")
+
 codigo, corpo = bia.pedir("mercado/sacar-item", {"item": armadura})
 assert codigo == 200, corpo
 bot("comandos", BIA, BIA)

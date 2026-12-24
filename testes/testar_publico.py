@@ -17,6 +17,7 @@ from pathlib import Path
 import testar_servidor as t
 
 SITE = sys.argv[2].rstrip("/")
+BOT = os.environ.get("IMAGEM_BOT", "mu-online-carga")
 navegador = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
 
@@ -52,10 +53,11 @@ for usuario in ("test0", "testgm", "socket"):
 print("ok contas de fábrica não entram")
 
 usuario, senha, nova = "z" + secrets.token_hex(4), secrets.token_hex(8), secrets.token_hex(8)
-assert pedir("/api/cadastro", {"usuario": usuario, "senha": senha}, "https://outro.exemplo")[0] == 403
-codigo, corpo = pedir("/api/cadastro", {"usuario": usuario, "senha": senha})
+email = usuario + "@exemplo.com"
+assert pedir("/api/cadastro", {"usuario": usuario, "email": email, "senha": senha}, "https://outro.exemplo")[0] == 403
+codigo, corpo = pedir("/api/cadastro", {"usuario": usuario, "email": email, "senha": senha})
 assert codigo == 201, corpo
-assert pedir("/api/cadastro", {"usuario": usuario, "senha": senha})[0] == 409
+assert pedir("/api/cadastro", {"usuario": usuario, "email": email, "senha": senha})[0] == 409
 assert pedir("/api/entrar", {"usuario": usuario, "senha": nova})[0] == 401
 assert pedir("/api/entrar", {"usuario": usuario, "senha": senha})[0] == 200
 assert pedir("/api/conta")[1] == {"usuario": usuario, "personagens": []}
@@ -70,7 +72,7 @@ print(f"ok site: cadastro, login, troca de senha e rankings (conta {usuario})")
 
 def login(serial, usuario, senha):
     """Resposta do servidor ao login de um cliente com esse serial: 1 entrou, 0 senha errada, 6 versão errada."""
-    r = subprocess.run(["docker", "run", "--rm", *os.environ.get("REDE_BOT", "").split(), "-e", "SERIAL=" + serial, "mu-online-carga",
+    r = subprocess.run(["docker", "run", "--rm", *os.environ.get("REDE_BOT", "").split(), "-e", "SERIAL=" + serial, BOT,
                         os.environ.get("IP_BOT", t.IP), "45902", "entrar", usuario, senha], capture_output=True, text=True, timeout=90)
     assert r.returncode == 0, r.stderr[-500:]
     return int(r.stdout.strip())
@@ -85,7 +87,7 @@ assert login("A" * 16, usuario, nova) == 6, "cliente de outra versão entrou"
 assert login(publicado["serial"], usuario, nova) == 1, "o cliente da versão publicada não entrou"
 print(f"ok trava: só entra o cliente da versão {publicado['versao']}")
 
-r = subprocess.run(["docker", "run", "--rm", *os.environ.get("REDE_BOT", "").split(), "-e", "SERIAL=" + publicado["serial"], "mu-online-carga",
+r = subprocess.run(["docker", "run", "--rm", *os.environ.get("REDE_BOT", "").split(), "-e", "SERIAL=" + publicado["serial"], BOT,
                     os.environ.get("IP_BOT", t.IP), "45902", "comandos", usuario, nova, usuario], capture_output=True, text=True, timeout=90, encoding="utf-8")
 assert r.returncode == 0, r.stderr[-500:]
 lista = {c["comando"]: c for c in (json.loads(x) for x in r.stdout.splitlines() if x.startswith("{"))}

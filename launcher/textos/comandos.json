@@ -18,6 +18,8 @@
 "/coins": "Entregar Fenrir Coins",
 "/coinsmapa": "Fenrir Coins para o mapa",
 "/coinsregistro": "Últimas entregas",
+"/doacoes": "Doações esperando",
+"/doacao": "Confirmar doação",
 "/item": "Criar item",
 "/setmoney": "Definir Zen",
 "/getmoney": "Ver Zen",
@@ -65,5 +67,8 @@
 "/language": "Idioma das mensagens",
 "/discord": "Vincular ao Discord",
 "/help": "Ajuda de um comando",
-"/list": "Listar no chat"
+"/list": "Listar no chat",
+"/bau": "Trocar de baú",
+"/saldo": "Saldo de joias e caixas",
+"/#saldo": "Saldo"
 }

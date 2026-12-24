@@ -227,6 +227,19 @@ def pilhas(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
     return saida
 
 
+# O círculo no chão ao subir de nível nasce com tamanho quase zero. Nos gráficos melhorados o jogo lia ali a versão reduzida da
+# textura, que não tem a borda preta, e pintava de claro os 3 x 3 ladrilhos em volta do personagem: um quadrado. O jogo só usa as
+# versões reduzidas nas pastas de Data que ele conhece (Effect, Player...). Com ".\" na frente, o arquivo é o mesmo e o filtro não entra.
+ANEL = "Effect\\Magic_Ground2.jpg"
+
+
+def anel(p: "Programa", dados: bytes, novo: int) -> list[tuple[int, int, bytes]]:
+    """Aponta a carga da textura para o nome novo, que fica no endereço dado."""
+    antigo, chamada = (ANEL + "\0").encode("utf-16le"), 0x1409AEB8A
+    assert dados.count(antigo) == 1
+    casa = p.posicao(chamada)
+    assert dados[casa:casa + 7] == b"\x48\x8d\x0d" + struct.pack("<i", p.endereco(dados.index(antigo)) - (chamada + 7))
+    return [(casa + 3, 4, struct.pack("<i", novo - (chamada + 7)))]
 # Tempo que falta no pé de cada ícone de efeito. Fica no lugar de BuildIconDecorator em CBuffStrip::SyncRmlModel: chama a original,
 # que devolve image(atlas1-55), e acrescenta o fecho do ícone e o tempo, se houver: "></i><b class="n4">0:08</b>. O buff_strip.rml
 # do tema monta a tela com isso. Fonte comentada em launcher/codigo/contador.s. Recebe rcx = retorno, edx = efeito.
@@ -286,10 +299,65 @@ def evento(funcao: str, chamada: int, no_lugar_de: str):
     return bloco
 
 
+def ligar(p: "Programa", dados: bytes, codigo: bytes, aqui: int, alvos: list[tuple[str, int, str]]) -> bytes:
+    """Preenche os endereços que o código deixou zerados, na ordem. Cada alvo é (instrução, endereço, começo da função ou "")."""
+    codigo, onde = bytearray(codigo), 0
+    for instrucao, alvo, comeco in alvos:
+        assert dados[p.posicao(alvo):][:len(comeco) // 2].hex() == comeco if comeco else p.base < alvo < p.base + p.tamanho_imagem, hex(alvo)
+        onde = codigo.index(bytes.fromhex(instrucao) + bytes(4), onde) + len(instrucao) // 2
+        struct.pack_into("<i", codigo, onde, alvo - (aqui + onde + 4))
+        onde += 4
+    return bytes(codigo)
+
+
+# Abas do baú e botão do saldo: o clique do botão de baú expandido passa a olhar o argumento que a tela manda. Fonte: codigo/abas.s.
+ABAS = bytes.fromhex(
+    "4883ec38498b09498b41084829c84883f828754a488d542420832200e8000000008b442420ffc883f80b732dc1e0044c8d053c0000004901c048"
+    "8b0d000000004885c97414488b4910488b15000000004883c25ee8000000004883c438c34883c4384883ec28488b0500000000e9000000002f00"
+    "62006100750020003100000000002f0062006100750020003200000000002f0062006100750020003300000000002f0062006100750020003400"
+    "000000002f0062006100750020003500000000002f0062006100750020003600000000002f0062006100750020003700000000002f0062006100"
+    "750020003800000000002f0062006100750020003900000000002f0062006100750020003100300000002f00730061006c0064006f0000000000"
+)
+ABAS_PILHA = bytes.fromhex("0104010004620000")  # reserva 0x38 bytes
+# Número do baú aberto e janela de saldo: o pacote 0x82, que o jogo só anotava no log, passa a valer. Fonte: codigo/aviso_do_bau.s.
+AVISO = bytes.fromhex(
+    "535556574883ec480fb6410183f8040f82230100000fb6590383fb100f84af00000083f8060f820d0100008d43ff83f80a0f83010100000fb669"
+    "04488b05000000004885c00f84ed0000008a4905884819e800000000488b88a00000004885c90f84d20000004883c15831d2e8000000004885c0"
+    "0f84be0000004889c731f6b86261752d89d989f283fe0a720ab874656d2d89e983ea0affc2488944242039ca410f94c083c260885424246a0558"
+    "48894424306a0f5848894424384889f9488d542420e800000000ffc683fe1472b0eb67e8000000004889c74889f96a6e5ae800000000488bbf68"
+    "0100004885ff7448488b7740482b773848c1fe02ffce78384889f989f2e8000000004885c0742948b92f00230073006100483908751a48b96c00"
+    "64006f00000048394808750a4889f989f2e8000000004883c4485f5e5d5bc3"
+)
+AVISO_PILHA = bytes.fromhex("01080500088204700360025001300000")  # quatro registradores guardados e 0x48 bytes reservados
+
+
+def abas(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+    clique = 0x1403576D0
+    codigo = ligar(p, dados, ABAS, aqui, [
+        ("e8", 0x14019C290, "4883ec28488b014883c0d64883f84b77"), ("488b0d", 0x14ABF0130, ""), ("488b15", 0x14AE30828, ""),
+        ("e8", 0x140A72980, "48895c24084889742410574883ec2049"), ("488b05", 0x14AE30810, ""), ("e9", clique + 11, "8078190076")])
+    casa = p.posicao(clique)
+    assert dados[casa:casa + 11].hex() == "4883ec28488b053591ad0a"
+    return codigo, [(casa, 11, b"\xe9" + struct.pack("<i", aqui - (clique + 5)) + b"\x90" * 6)], ABAS_PILHA
+
+
+def aviso_do_bau(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+    # Existe uma ReceiveStorageExit solta em 0x1408447E0, mas ninguém a chama: o compilador a copiou para dentro de ProcessPacket, aqui.
+    caso = 0x14081BBB2
+    codigo = ligar(p, dados, AVISO, aqui, [
+        ("488b05", 0x14AE30810, ""), ("e8", 0x140544F10, "4883ec288b0d56541c0b65488b042558"), ("e8", 0x140265080, "48895c2408574883ec204c8bca488bf9"),
+        ("e8", 0x14158C780, "40534883ec20488bd9488b8980010000"), ("e8", 0x140544F10, "4883ec288b0d56541c0b65488b042558"), ("e8", 0x1405488D0, "48896c2418564883ec208bea488bf1e8"),
+        ("e8", 0x14052BB10, "48895c2408574883ec20488bd985d278"), ("e8", 0x14052C860, "48895c241048896c2418565741544156")])
+    casa = p.posicao(caso)
+    assert dados[casa:casa + 25].hex() == "e8b94f5f004c8d054ae03c01ba02000000488bc8e8655e5f00"
+    # mov rcx, r14 (o pacote); call aviso; e nada no lugar do resto do log.
+    return codigo, [(casa, 25, bytes.fromhex("498bcee8") + struct.pack("<i", aqui - (caso + 8)) + b"\x90" * 17)], AVISO_PILHA
+
+
 # Funções novas que não cabem na sobra do .text. Todas ficam na seção .fcodigo, que o jogo pode ler e executar, nunca escrever.
 # Cada função daqui recebe (programa, dados, endereço) e devolve (código, trocas no programa, informação da pilha ou b"").
 CODIGO_NOVO = [
-    contador,
+    contador, abas, aviso_do_bau,
     evento("tecla", 0x14042CA1F, "IsPress"),  # em CHotKey::UpdateKeyEvent, logo antes de olhar a tecla M
     evento("abrir", 0x140548DF3, "OpenningProcess"),  # em CSystem::Show
     evento("lista", 0x14081C023, "AddFromPacket"),  # na chegada da lista de comandos
@@ -345,6 +413,9 @@ def trocas(dados: bytes, localizacao: Path, textos: Path) -> list[tuple[int, int
     saida += pilhas(p, dados)
     saida += somar(p, dados, do_texto[0][0] + (len(NITIDO) + 15 & ~15), p.base + rva + len(blocos))
     blocos += SOMAR_NOMES
+    blocos += bytes(len(blocos) % 2)
+    saida += anel(p, dados, p.base + rva + len(blocos))
+    blocos += (".\\" + ANEL + "\0").encode("utf-16le")
 
     titulo = b"\0MU Online\0"
     assert dados.count(titulo) == 1
