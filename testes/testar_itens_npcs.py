@@ -114,8 +114,11 @@ def classes():
     dele = f"""(select "InventoryId" from data."Character" where "Name" = '{nome}')"""
     npcs = list(vendedores.APARENCIA)
     for mapa, (cidade, pontos, _) in vendedores.LUGARES.items():
-        for metade in (npcs[:4], npcs[4:]):
-            x, y = pontos[npcs.index(metade[0])]
+        falta = dict(zip(npcs, pontos))
+        while falta:  # de cada vez, os que estão perto do primeiro: os outros ficam fora da tela
+            x, y = next(iter(falta.values()))
+            metade = [n for n, (a, b) in falta.items() if max(abs(a - x), abs(b - y)) <= 7]
+            falta = {n: p for n, p in falta.items() if n not in metade}
             ir(nome, mapa, x + 1, y - 1)
             sql(f"""delete from data."Item" where "ItemSlot" >= 12 and "ItemStorageId" = {dele}; update data."ItemStorage" set "Money" = 1000000000 where "Id" = {dele}""")
             passos = [p for n in metade for p in (f"falar:{n}", f"comprar:{max(quer[n])[0]}", f"comprar:{min(quer[n])[0]}", "fechar")]

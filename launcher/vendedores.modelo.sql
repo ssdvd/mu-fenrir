@@ -25,6 +25,11 @@ create temp table convite on commit drop as
   select i."Id" id from data."Item" i join config."MonsterDefinition" m on m."MerchantStoreId" = i."ItemStorageId"
   join config."ItemDefinition" d on d."Id" = i."DefinitionId"
   where d."Group" = 13 and d."Number" in (16, 17, 18, 29, 49, 50, 51) or d."Group" = 14 and d."Number" in (17, 18, 19);
+-- O pacote de 3 da Poção Grande de Vida fica só na Lala, em Noria, perto do Goblin do Caos: a combinação da Poção Pequena de Escudo pede
+-- exatamente 3, e o jogo não separa pilhas. Nas outras lojas parecia uma poção repetida.
+insert into convite
+  select i."Id" from data."Item" i join config."MonsterDefinition" m on m."MerchantStoreId" = i."ItemStorageId" and m."Number" <> 242
+  join config."ItemDefinition" d on d."Id" = i."DefinitionId" and d."Group" = 14 and d."Number" = 3 where i."Durability" = 3;
 delete from data."ItemOptionLink" where "ItemId" in (select id from convite);
 delete from data."Item" where "Id" in (select id from convite);
 
