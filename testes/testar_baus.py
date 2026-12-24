@@ -33,7 +33,7 @@ W = 100000
 
 
 def na_loja(chave):
-    """Do catálogo (launcher/textos/loja.json), na aba W Coin (C): "pacote opção moeda", como o robô pede, o número da opção e o preço."""
+    """Do catálogo (launcher/textos/loja.json), na aba Fenrir Coins: "pacote opção moeda", como o robô pede, o número da opção e o preço."""
     _, pacotes, produtos = catalogo.montar()
     pacote, opcao = next(p for p in pacotes if p["chave"] == chave)["seq"], produtos[chave]["opcoes"][0]
     return f"{pacote} {opcao['seq']} {catalogo.MOEDAS['C'][1]}", opcao["seq"], opcao["preco"]
@@ -193,7 +193,7 @@ tipos = sql(f"""select string_agg(x, ' ') from (select i."ItemSlot" || ':' || co
 assert tipos == "120:1/1 121:4/0 122:1/0 123:2/0", tipos
 # Os testes de troca usam 5 baús; os da loja começam com os 2 de toda conta.
 sql(f"""insert into baus.contas select "Id", 5 from data."Account" where "LoginName" like '%{sufixo}' and "LoginName" not in ('{contas["loja"]}', '{contas["junto"]}');
-update data."Account" set "WCoinC" = {W} where "LoginName" in ('{contas["loja"]}', '{contas["junto"]}')""")
+select loja.creditar("Id", {W}, 'teste') from data."Account" where "LoginName" in ('{contas["loja"]}', '{contas["junto"]}')""")
 # A conta "raro" já tinha a expansão antiga, da conta inteira: a rotina do servidor a mantém no baú 1. Ela também tem um item embaixo do baú 3.
 sql((RAIZ / "publico/backup/baus.sql").read_text(encoding="utf-8"))
 assert sql(f"""select string_agg(numero::text, ',') from baus.expandidos e join data."Account" a on a."Id" = e.conta where a."LoginName" = '{contas["raro"]}'""") == "1"
@@ -363,11 +363,13 @@ def especiais():
 
 
 def contas_da_loja(c):
-    """(liberados, Baú Extra sem usar, expandidos, Expansão sem usar, W Coin). A regra que nunca pode falhar: todo W Coin gasto virou um baú
-    liberado, um baú expandido ou um item guardado, e nada disso apareceu sem ser pago."""
+    """(liberados, Baú Extra sem usar, expandidos, Expansão sem usar, Fenrir Coins). A regra que nunca pode falhar: toda Fenrir Coin gasta virou um baú
+    liberado, um baú expandido ou um item guardado, e nada disso apareceu sem ser pago. Nada pode sobrar na W Coin (C), que é só a passagem."""
     guardado = """(select count(*) from data."CashShopStorageItem" s where s."AccountId" = a."Id" and s."PriceSequence" = %d)"""
-    r = tuple(int(x) for x in sql(f"""select baus.liberados(a."Id"), {guardado % OPCAO_EXTRA}, (select count(*) from baus.expandidos e where e.conta = a."Id"), {guardado % OPCAO_EXPANSAO}, a."WCoinC"
-      from data."Account" a where "LoginName" = '{c}'""").split("|"))
+    r = tuple(int(x) for x in sql(f"""select baus.liberados(a."Id"), {guardado % OPCAO_EXTRA}, (select count(*) from baus.expandidos e where e.conta = a."Id"), {guardado % OPCAO_EXPANSAO}, m.coins, a."WCoinC"
+      from data."Account" a join mercado.contas m on m.conta = a."Id" where "LoginName" = '{c}'""").split("|"))
+    assert r[5] == 0, ("sobrou na moeda de passagem", r)
+    r = r[:5]
     assert W - r[4] == PRECO * (r[0] - 2 + r[1]) + PRECO_EXPANSAO * (r[2] + r[3]), ("cobrou e entregou diferente", r)
     return r
 
@@ -399,8 +401,12 @@ def loja():
     v = j.ver()
     assert (v["aberto"], v["liberados"], v["expandido"], v["itens"]) == (3, 3, False, {}), v
     print("ok toda conta começa com 2, baú trancado não abre, e o Baú Extra libera o 3 na hora, uma vez só, mesmo com 5 cliques juntos")
-    # Expansão: uma por baú, de I a X. Com 3 liberados só cabem 3, por mais que se compre junto.
-    j.mandar("fechar", "esperar 300", *[f"comprar {EXPANSAO}"] * 6, "esperar 1200")
+    # Expansão: só para quem tem os 10. Quem comprou antes dessa regra ainda usa as que guardou, uma por baú, de I em diante.
+    j.mandar("fechar", "esperar 300", f"comprar {EXPANSAO}", "esperar 700")
+    assert contas_da_loja(c)[:4] == (3, 0, 0, 0) and any("já tem os 10 baús. Você tem 3" in a for a in j.avisos), j.avisos
+    sql(f"""insert into data."CashShopStorageItem" ("Id", "AccountId", "ProductSequence", "PriceSequence", "IsGift", "AddedAt")
+      select gen_random_uuid(), a."Id", p."ProductSequence", p."PriceSequence", false, now() from data."Account" a, generate_series(1, 3),
+      (select * from config."CashShopProduct" where "PriceSequence" = {OPCAO_EXPANSAO} limit 1) p where a."LoginName" = '{c}'; update mercado.contas set coins = coins - 3 * {PRECO_EXPANSAO} where conta = (select "Id" from data."Account" where "LoginName" = '{c}')""")
     assert contas_da_loja(c)[:4] == (3, 0, 0, 3), contas_da_loja(c)
     j.mandar(f"usar 0 {OPCAO_EXPANSAO}", "esperar 700")
     assert contas_da_loja(c)[:4] == (3, 0, 1, 2) and any("Baú I expandido" in a for a in j.avisos), j.avisos
@@ -414,8 +420,8 @@ def loja():
     j.mandar("mover 2 0 2 130")
     assert set(j.ver()["itens"]) == {"0"}, "o baú 2 aceitou item na parte de baixo sem ter a expansão"
     assert "200" in j.trocar(1)["itens"]
-    j.mandar("fechar", "esperar 300", *[f"usar 0 {OPCAO_EXPANSAO}"] * 6, "esperar 1200", f"comprar {EXPANSAO}", "esperar 700")
-    assert contas_da_loja(c)[:4] == (3, 0, 3, 0) and any("já estão expandidos" in a for a in j.avisos), j.avisos
+    j.mandar("fechar", "esperar 300", *[f"usar 0 {OPCAO_EXPANSAO}"] * 6, "esperar 1200")
+    assert contas_da_loja(c)[:4] == (3, 0, 3, 0), j.avisos
     j.mandar("diz /bau 2", "guardiao")
     assert j.ver()["expandido"]
     j.mandar("mover 2 0 2 130")
@@ -428,6 +434,11 @@ def loja():
     assert contas_da_loja(c)[:4] == (3, 7, 3, 0), contas_da_loja(c)
     j.mandar(*[f"usar 0 {OPCAO_EXTRA}"] * 9, "esperar 1500", f"comprar {BAU_EXTRA}", "esperar 700")
     assert contas_da_loja(c)[:4] == (10, 0, 3, 0) and any("Você já tem os 10 baús" in a for a in j.avisos), j.avisos
+    # Com os 10, a Expansão volta à venda. Já há 3 expandidos: cabem 7, por mais que se compre junto.
+    j.mandar(*[f"comprar {EXPANSAO}"] * 9, "esperar 1500")
+    assert contas_da_loja(c)[:4] == (10, 0, 3, 7), contas_da_loja(c)
+    j.mandar(f"usar 0 {OPCAO_EXPANSAO}", "esperar 700")
+    assert contas_da_loja(c)[:4] == (10, 0, 4, 6) and any("Baú IV expandido" in a for a in j.avisos), j.avisos
     for n in (10, 7):
         j.mandar(f"diz /bau {n}", "guardiao")
         v = j.ver()

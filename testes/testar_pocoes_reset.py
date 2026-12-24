@@ -127,11 +127,13 @@ def reset():
           update data."Character" set "LevelUpPoints" = 7 where "Name" = '{nome}'""")
         assert ficha() == (nivel, resets, 7), ficha()
 
+    # O bônus inicial entrou na primeira vez que ele jogou, em criar(): 5 resets, os 1.000 pontos deles e 1.500 a mais.
+    assert ficha() == (1, 5, 2500), ficha()
     intacto = (400, 100, 7)
     preparar(400, 100, 500_000_000)
     # Um sim sem pergunta não vale. A pergunta sem resposta é o que o servidor vê no não, no fechar e na queda.
     s = jogar(nome, "sim", "falar:371", "esperar:2")
-    assert "janela: 15 1" in s and "Reset 101 de 500: custa 101.000.000 de Zen e rende 250 pontos." in s and "20.250 pontos" in s, s
+    assert "janela: 15 1" in s and "Reset 101 de 500: custa 101.000.000 de Zen e rende 250 pontos." in s and "21.750 pontos" in s, s
     assert "saída" not in s and ficha() == intacto and zen(nome) == 500_000_000, (s, ficha())
     s = jogar(nome, "sim")
     assert "saída" not in s and ficha() == intacto, ("a pergunta de antes de sair ainda valia", s)
@@ -142,7 +144,7 @@ def reset():
     assert "Feche as outras janelas" in s and "saída" not in s and ficha() == intacto, (s, ficha())
     por(nome, 0, 131, 127, 500_000_000)
     s = jogar(nome, "falar:371", "falar:371", "sim3", "sim")
-    assert s.count("saída") == 1 and ficha() == (10, 101, 20_250) and zen(nome) == 399_000_000, (s, ficha(), zen(nome))
+    assert s.count("saída") == 1 and ficha() == (10, 101, 21_750) and zen(nome) == 399_000_000, (s, ficha(), zen(nome))
     for nivel, resets, dinheiro, motivo in ((399, 0, 10_000_000, "nível 400"), (400, 1, 1_999_999, "Falta Zen"), (400, 500, 2_000_000_000, "todos os 500")):
         preparar(nivel, resets, dinheiro)
         s = jogar(nome, "falar:371", "sim")

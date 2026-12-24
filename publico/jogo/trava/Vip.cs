@@ -140,16 +140,22 @@ public interface IComandoNoLugar
 [Guid("7C0C1E52-54D3-4C0B-9E9E-564950000005")]
 public class ComandosDoFenrir : IPeriodicTaskPlugIn
 {
+    private static readonly Lock Vez = new();
+
     public ValueTask ExecuteTaskAsync(GameContext gameContext)
     {
-        var plugins = gameContext.PlugInManager;
-        foreach (var nosso in plugins.GetActivePlugInsOf<IChatCommandPlugIn>().OfType<IComandoNoLugar>().ToList())
+        // Os dois servidores chamam juntos e dividem o mesmo registro de plugins.
+        lock (Vez)
         {
-            if (!ReferenceEquals(plugins.GetStrategy<IChatCommandPlugIn>(((IChatCommandPlugIn)nosso).Key), nosso))
+            var plugins = gameContext.PlugInManager;
+            foreach (var nosso in plugins.GetActivePlugInsOf<IChatCommandPlugIn>().OfType<IComandoNoLugar>().ToList())
             {
-                plugins.DeactivatePlugIn(nosso.Original);
-                plugins.DeactivatePlugIn(nosso.GetType());
-                plugins.ActivatePlugIn(nosso.GetType());
+                if (!ReferenceEquals(plugins.GetStrategy<IChatCommandPlugIn>(((IChatCommandPlugIn)nosso).Key), nosso))
+                {
+                    plugins.DeactivatePlugIn(nosso.Original);
+                    plugins.DeactivatePlugIn(nosso.GetType());
+                    plugins.ActivatePlugIn(nosso.GetType());
+                }
             }
         }
 

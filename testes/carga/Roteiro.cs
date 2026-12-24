@@ -4,6 +4,7 @@
 // Passos: falar:<tipo do NPC>  fechar  comprar:<casa da loja>  vender:<casa>  mover:<de>:<para>  guardar:<de>:<para>  retirar:<de>:<para>
 //         cacar:<número do monstro>:<segundos> (bate em todos os desse tipo na tela)
 //         largar:<casa> (joga no chão, sem sair do lugar; caixa abre)
+//         diz:<texto ou comando>  helper:ligar|desligar  maquina:<casa da mochila>:<casa da máquina do caos>
 //         sim  sim3 (três de uma vez)  andar:<direção>  esperar:<segundos>  entrar (botão da janela do Jerint)
 using System.Collections.Concurrent;
 using System.Net;
@@ -58,6 +59,9 @@ sealed partial class Bot
                 case "guardar": await c.SendItemMoveRequestExtendedAsync(ItemStorageKind.Inventory, N(1), ItemStorageKind.Vault, N(2)); break;
                 case "retirar": await c.SendItemMoveRequestExtendedAsync(ItemStorageKind.Vault, N(1), ItemStorageKind.Inventory, N(2)); break;
                 case "largar": await c.SendDropItemRequestAsync(_x, _y, N(1)); break;
+                case "diz": await c.SendPublicChatMessageAsync(personagem!, passo[4..]); await Pausa(700); break;
+                case "helper": await c.SendMuHelperStatusChangeRequestAsync(p[1] != "ligar"); break;
+                case "maquina": await c.SendItemMoveRequestExtendedAsync(ItemStorageKind.Inventory, N(1), ItemStorageKind.ChaosMachine, N(2)); break;
                 case "sim": await c.SendLeoHelperItemRequestAsync(); break;
                 case "sim3": await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => c.SendLeoHelperItemRequestAsync().AsTask())); break;
                 case "cacar":

@@ -1,7 +1,8 @@
 -- Contas da prova no jogo (senha prova1234). Só em cópia de teste. Rodar depois que o robô criou os personagens, com todos fora do jogo.
 -- BauA: 2 baús. BauB: 5 baús, I e II expandidos, senha 1234. BauC: 10 baús, todos expandidos.
 begin;
-update data."Account" set "WCoinC" = 100000, "WCoinP" = 100000, "GoblinPoints" = 100000 where "LoginName" in ('BauA', 'BauB', 'BauC', 'Equipe');
+update data."Account" set "GoblinPoints" = 100000 where "LoginName" in ('BauA', 'BauB', 'BauC', 'Equipe');
+select loja.creditar("Id", 100000, 'prova') from data."Account" where "LoginName" in ('BauA', 'BauB', 'BauC');
 update data."Account" set "VaultPassword" = '1234' where "LoginName" = 'BauB';
 insert into baus.contas select "Id", case "LoginName" when 'BauB' then 5 else 10 end from data."Account" where "LoginName" in ('BauB', 'BauC')
   on conflict (conta) do update set liberados = excluded.liberados;
