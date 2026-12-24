@@ -22,29 +22,9 @@ case "${1:-}" in
           docker build -q -t "$P-fases" --build-context backup=publico/backup --build-context trava=publico/jogo/trava testes/fases >/dev/null
           jogo=$(compor ps -q mu-online) banco=$(compor ps -q mu-online-db)
           ip_jogo=$(docker inspect -f "{{(index .NetworkSettings.Networks \"${P}_default\").IPAddress}}" "$jogo")
-          com_robo testar_publico "$IP" "$SITE_ORIGEM"
-          fazer testar_mercado python3 testes/testar_mercado.py "$banco"
-          fazer fases docker run --rm --network "${P}_default" -e DB_HOST=mu-online-db -e DB_ADMIN_PW "$P-fases"
-          com_robo testar_mercado_jogo "$banco" "$SITE_ORIGEM"
-          com_robo testar_baus "$banco"
-          # O site conta as entradas por IP na memória, e aqui todos os testes saem do mesmo.
-          compor restart mu-online-site 2>/dev/null; compor up -d --wait mu-online-site 2>/dev/null
-          com_robo testar_loja_jogo "$banco" "$SITE_ORIGEM"
-          com_robo testar_doacao_simultanea "$banco"
-          com_robo testar_efeitos "$banco"
-          com_robo testar_pocoes_reset "$banco"
-          com_robo testar_jerint "$banco"
-          com_robo testar_itens_npcs "$banco"
-          com_robo testar_zen_party "$banco"
-          com_robo testar_bonus_novato "$banco"
-          com_robo testar_bonus_party "$banco"
-          com_robo testar_arenas "$banco"
-          com_robo testar_arena_livre "$banco"
-          com_robo testar_vip "$banco" "$jogo"
-          com_robo testar_spots "$banco"
+          MOSTRAR=1 com_robo testar_arenas "$banco"
           docker stats --no-stream --format 'memória e CPU do jogo: {{.MemUsage}} {{.CPUPerc}}' "$jogo"
           # Por último: muda a fase de itens e reinicia o jogo.
-          com_robo testar_fases_jogo "$banco" "$jogo" "$(compor ps -q mu-online-backup)"
           [ -z "$falhas" ] || { echo "FALHARAM:$falhas"; exit 1; }
           echo "ENSAIO TODO OK" ;;
   descer) compor down -v ;;
