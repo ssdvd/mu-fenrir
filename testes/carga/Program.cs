@@ -72,6 +72,14 @@ if (args[2] == "loja")
     return;
 }
 
+if (args[2] == "itens")
+{
+    var unico = new Bot(0, args[3], args[4], args[5]);
+    await unico.ItensAsync(ip, porta, args[6..]);
+    await unico.SairAsync();
+    return;
+}
+
 if (args[2] == "efeitos")
 {
     // Fica parado apanhando e mostra, um JSON por linha, os pacotes de magia e de efeito que o servidor manda sobre o personagem.
@@ -89,6 +97,12 @@ if (args[2] == "roteiro")
     var unico = new Bot(0, args[3], args[4], args[5]);
     await unico.RoteiroAsync(ip, porta, args[6..]);
     await unico.SairAsync();
+    return;
+}
+
+if (args[2] == "party")
+{
+    await Bot.PartyAsync(ip, porta, args[3], int.Parse(args[4]), args[5..]);
     return;
 }
 
@@ -598,6 +612,16 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
         if (_roteiro)
         {
             Contar(p, codigo, sub, longo);
+        }
+
+        if (_party)
+        {
+            await VerPartyAsync(p, codigo, sub, longo);
+        }
+
+        if (_mostrarItens)
+        {
+            VerItens(p, codigo, longo);
         }
 
         switch (codigo)
