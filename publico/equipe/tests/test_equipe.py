@@ -13,9 +13,9 @@ CREDITO = {"pedido": str(uuid4()), "personagem": "Lobo", "quantidade": 50, "moti
 
 
 @pytest.fixture
-def login(monkeypatch):
+def login():
     falso = LoginFalso()
-    monkeypatch.setattr(principal.app.state, "sso", VerificadorSSO(lambda: datetime.now(timezone.utc), buscar=falso.publica))
+    principal.app.state.sso = VerificadorSSO(lambda: datetime.now(timezone.utc), buscar=falso.publica)
     return falso
 
 
