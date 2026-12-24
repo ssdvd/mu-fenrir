@@ -41,7 +41,7 @@ TROCAS = {
     "themes/legacy/char_make.rcss": [("\tleft: 22px;\n}\n.stat-label", "\tleft: 12px;\n}\n.stat-label"),
         ("\tleft: 54px;\n\tcolor: #ffb400;", "\tleft: 68px;\n\tcolor: #ffb400;")],
     # Teclado da senha do baú: o botão tem 18 de altura, mas herdava a linha de 30 dos botões grandes, e o número caía na borda de baixo.
-    "themes/legacy/generic_confirm_dialog.rcss": [("\twidth: 26dp;\n\theight: 18dp;\n\tmargin: 1dp;", "\twidth: 26dp;\n\theight: 18dp;\n\tline-height: 18dp;\n\tmargin: 1dp;")],
+    "themes/legacy/generic_confirm_dialog.rcss": [("\twidth: 26dp;\n\theight: 18dp;\n\tmargin: 1dp;", "\twidth: 26dp;\n\theight: 18dp; line-height: 18dp;\n\tmargin: 1dp;")],
     # O logo original estica com a janela; o nosso mantém a proporção de 2 para 1.
     "themes/legacy/login_scene.rcss": [("left: 34%; top: 5.2083%; width: 32%; height: 21.3333%;", "left: 50%; margin-left: -26vh; top: 4%; width: 52vh; height: 26vh;"),
         # O crédito sai da tela de login; continua na tela de créditos do jogo e na página Informações do site.
