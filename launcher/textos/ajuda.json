@@ -17,7 +17,7 @@
    ["20 a 50", "Devias e Dungeon", "Nível 19 ao 55"],
    ["50 a 140", "Lost Tower, Atlans e Arena", "Nível 43 ao 148"],
    ["140 em diante", "Tarkan, Aida, Icarus, Kanturu e Karutan", "Nível 70 para cima"]], 2],
-  ["aviso", "14-53", "O servidor é 400x: nos primeiros níveis, poucos monstros já bastam."]]},
+  ["aviso", "14-53", "Personagem novo ganha *experiência em dobro* nas primeiras 24 horas de jogo. O tempo só corre com ele conectado, e o chat mostra quanto falta quando você entra."]]},
  {"nome": "Teclas", "item": "14-23", "blocos": [
   ["titulo", "Teclas", "As janelas e os atalhos do jogo."],
   ["duas", [
@@ -454,7 +454,7 @@
    ["titulo", "Loja do jogo", "Abre com a tecla X. Cada item explica o que faz."],
    ["p", "Tem selos de experiência, pergaminhos, mascotes, poções e mais espaço no inventário e nos baús."],
    ["h", "As moedas"],
-   ["tabela", ["Moeda", "Como conseguir"], [["Pontos Goblin", "Jogando: 100 a cada hora online"], ["W Coin (C)", "Trocando Fenrir Coins na loja, ou de outro jogador. Compra, presenteia e pode ser enviada"], ["W Coin (P)", "Trocando Fenrir Coins na loja. Só compra para a sua conta"], ["Fenrir Coins", "Doação, na página Doar do site, ou vendendo no mercado"]]],
+   ["tabela", ["Moeda", "Como conseguir"], [["Pontos Goblin", "Jogando: 100 a cada hora online"], ["W Coin (C)", "Trocando Fenrir Coins na loja, ou de outro jogador. Compra, presenteia e pode ser enviada"], ["W Coin (P)", "Trocando Fenrir Coins na loja. Só compra para a sua conta"], ["Fenrir Coins", "Doação por Pix, na página Doar do site: entram sozinhas depois do pagamento. Ou vendendo no mercado"]]],
    ["aviso", "14-53", "O que você compra vai para o Baú da loja. Clique no item e em Usar."]]},
   {"nome": "Baús", "blocos": [
    ["titulo", "Baús", "Toda conta tem 2 e pode chegar a 10. Fale com o Baz."],
