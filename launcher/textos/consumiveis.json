@@ -1,0 +1,93 @@
+{
+  "itens": {
+    "12-15": ["Usada nas combinações do Goblin do Caos, em Noria."],
+    "12-32": ["Jogue no chão para abrir. Sai sempre um item excelente."],
+    "12-33": ["Jogue no chão para abrir. Sai sempre um item excelente."],
+    "12-34": ["Jogue no chão para abrir. Sai sempre um item excelente."],
+
+    "13-15": {
+      "0-4": ["Aumenta {stat} em 1 a 3 pontos, ou tira de 1 a 9. Você escolhe ao usar.",
+              "Os pontos tirados não voltam para distribuir.",
+              "Começa com 100% de chance e cai até 50% perto do limite do personagem.",
+              "Precisa do nível 10 e de nenhum item equipado."],
+      "4": ["Só para o Lorde das Trevas."]
+    },
+    "13-18": ["Entrada do Blood Castle. Leve ao Mensageiro do Arcanjo, em Devias, na hora do evento.", "Cada número de capa vale para uma faixa de nível."],
+
+    "14-0": ["Recupera 50 de vida, menos o seu nível, em 1 segundo.", "Do nível 50 em diante, não recupera nada."],
+    "14-1": ["Recupera 10% da vida máxima em 1 segundo.", "Antes do nível 100, recupera ainda 100 menos o seu nível."],
+    "14-2": ["Recupera 20% da vida máxima em 1 segundo.", "Antes do nível 150, recupera ainda 150 menos o seu nível."],
+    "14-3": ["Recupera 30% da vida máxima em 1 segundo.", "Antes do nível 200, recupera ainda 200 menos o seu nível."],
+    "14-4": ["Recupera 10% da mana máxima em 1 segundo.", "Antes do nível 100, recupera ainda 100 menos o seu nível."],
+    "14-5": ["Recupera 20% da mana máxima em 1 segundo.", "Antes do nível 150, recupera ainda 150 menos o seu nível."],
+    "14-6": ["Recupera 30% da mana máxima em 1 segundo.", "Antes do nível 200, recupera ainda 200 menos o seu nível."],
+    "14-7": {
+      "0": ["+20% de dano por 2 minutos."],
+      "1": ["Por 1 minuto: +20 de velocidade de ataque, +8 na recuperação de AG e +50% de resistência a gelo e a raio."]
+    },
+    "14-8": ["Cura o veneno. Se você não estiver envenenado, tira a lentidão do gelo."],
+    "14-9": ["+20 de velocidade de ataque por 80 segundos."],
+    "14-10": ["Leva você na hora para a cidade do mapa em que está."],
+    "14-11": {
+      "0": ["Jogue no chão para abrir. 50% de chance de um item comum. Se não vier, dá 10.000 de Zen."],
+      "1-3": ["Jogue no chão para abrir. Sai sempre um item excelente."],
+      "5-6": ["Jogue no chão para abrir. Sai sempre um item excelente."],
+      "7": ["Jogue no chão para abrir. 50% de chance de uma Joia da Bênção, da Alma ou do Caos. Se não vier, dá 1.000 de Zen."],
+      "8-12": ["Jogue no chão para abrir. Sai sempre um item excelente.", "Quanto maior o número da caixa, melhor o item."],
+      "13": ["Jogue no chão para abrir. Sai sempre um item excelente."]
+    },
+    "14-13": ["Sobe 1 nível do item, até o +6. Nunca falha.", "Também recupera toda a vida do Chifre de Fenrir."],
+    "14-14": ["Sobe 1 nível do item, até o +9.", "Chance de 40%, ou 50% com VIP. Item com sorte soma 10%.", "Se falhar, o item perde 1 nível. No +7 e no +8, volta ao +0."],
+    "14-16": ["Põe o adicional no item, ou aumenta 1 nível do que ele já tem.", "Chance de 30%, ou 50% com VIP.", "Se falhar, o item perde o adicional que tinha."],
+    "14-19": ["Entrada da Devil Square. Leve ao Charon, em Noria, na hora do evento.", "Cada número de convite vale para uma faixa de nível."],
+    "14-22": ["Usada na máquina do caos, em Noria, para criar frutas."],
+    "14-28": {
+      "1-7": ["Jogue no chão, fora da cidade, para abrir um portal para Kalima.", "O portal fica aberto por 1 minuto. O número do mapa é o da Kalima."]
+    },
+    "14-32": ["Jogue no chão para abrir. Sai sempre um item excelente."],
+    "14-33": ["Jogue no chão para abrir. Sai sempre um item excelente."],
+    "14-34": ["Jogue no chão para abrir. Sai sempre um item excelente."],
+    "14-35": ["Recupera 20% do SD máximo em 1 segundo."],
+    "14-36": ["Recupera 40% do SD máximo em 1 segundo."],
+    "14-37": ["Recupera todo o SD em 1 segundo."],
+    "14-38": ["Recupera 10% da vida e 20% do SD em 1 segundo.", "Antes do nível 100, recupera ainda 100 de vida menos o seu nível."],
+    "14-39": ["Recupera 20% da vida e 40% do SD em 1 segundo.", "Antes do nível 150, recupera ainda 150 de vida menos o seu nível."],
+    "14-40": ["Recupera 30% da vida e todo o SD em 1 segundo.", "Antes do nível 200, recupera ainda 200 de vida menos o seu nível."],
+    "14-42": ["Põe uma opção de harmonia em um item que ainda não tem.", "Chance de 30%, ou 50% com VIP. Se falhar, você só perde a joia."],
+    "14-43": ["Sobe 1 nível da opção de harmonia do item.", "Chance de 20%. Se falhar, a opção volta ao nível mais baixo."],
+    "14-44": ["Sobe 1 nível da opção de harmonia do item.", "Chance de 80%. Se falhar, a opção volta ao nível mais baixo."],
+    "14-45": ["Jogue no chão para abrir. Dá um item do Jack O'Lantern, sorteado entre cinco."],
+    "14-46": ["+10 de velocidade de ataque por 32 minutos.", "@festa"],
+    "14-47": ["+25 de ataque físico e mágico por 30 minutos.", "@festa"],
+    "14-48": ["+50 de defesa por 30 minutos.", "@festa"],
+    "14-49": ["+500 de vida máxima por 30 minutos.", "@festa"],
+    "14-50": ["+500 de mana máxima por 30 minutos.", "@festa"],
+    "14-51": ["Jogue no chão para soltar fogos. Só enfeita, não dá item."],
+    "14-63": ["Jogue no chão para soltar fogos. Só enfeita, não dá item."],
+    "14-70": ["Recupera toda a vida em 1 segundo."],
+    "14-71": ["Recupera toda a mana em 1 segundo."],
+    "14-84": ["Jogue no chão para abrir. Dá um item de cerejeira, sorteado entre quatro."],
+    "14-85": ["+700 de mana máxima por 30 minutos.", "@festa"],
+    "14-86": ["+700 de vida máxima por 30 minutos.", "@festa"],
+    "14-87": ["+40 de ataque físico e mágico por 30 minutos.", "@festa"],
+    "14-99": ["Jogue no chão para soltar fogos. Só enfeita, não dá item."],
+    "14-133": ["Recupera todo o SD em 1 segundo."],
+    "14-141": ["Jogue no chão para abrir. 50% de chance de uma joia sorteada. Se não vier, dá 90.000 de Zen."],
+    "14-142": ["Jogue no chão para abrir. 50% de chance de uma joia sorteada. Se não vier, dá 90.000 de Zen."],
+    "14-143": ["Jogue no chão para abrir. 50% de chance de uma joia sorteada. Se não vier, dá 60.000 de Zen."],
+    "14-144": ["Jogue no chão para abrir. 50% de chance de uma joia sorteada. Se não vier, dá 60.000 de Zen."]
+  },
+  "partes": {
+    "@festa": "Troca o efeito de outro item de cerejeira ou do Jack O'Lantern."
+  },
+  "da-loja": ["13-43", "13-44", "13-46", "13-47", "13-54", "13-55", "13-56", "13-57", "13-58", "13-62", "13-63", "13-93", "13-94", "13-104", "13-105",
+              "14-72", "14-73", "14-74", "14-75", "14-76", "14-77", "14-97", "14-98", "14-162", "14-163", "14-169"],
+  "ensina": {
+    "12-7": 41, "12-8": 26, "12-9": 27, "12-10": 28, "12-12": 42, "12-13": 47, "12-14": 48, "12-16": 55, "12-17": 52, "12-18": 51, "12-19": 43,
+    "12-21": 61, "12-22": 63, "12-23": 64, "12-24": 65, "12-35": 78, "12-44": 232, "12-45": 235, "12-46": 234, "12-47": 236, "12-48": 238,
+    "15-0": 1, "15-1": 2, "15-2": 3, "15-3": 4, "15-4": 5, "15-5": 6, "15-6": 7, "15-7": 8, "15-8": 9, "15-9": 10, "15-10": 11, "15-11": 12, "15-12": 13,
+    "15-13": 14, "15-14": 15, "15-15": 16, "15-16": 38, "15-17": 39, "15-18": 40, "15-19": 215, "15-20": 214, "15-21": 230, "15-22": 217, "15-23": 218,
+    "15-24": 219, "15-26": 221, "15-27": 222, "15-28": 233, "15-29": 237, "15-30": 262, "15-31": 263, "15-32": 264, "15-33": 265, "15-34": 266,
+    "15-35": 267, "15-36": 268
+  }
+}

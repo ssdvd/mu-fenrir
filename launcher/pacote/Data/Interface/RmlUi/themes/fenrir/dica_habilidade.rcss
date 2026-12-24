@@ -25,3 +25,11 @@
 	font-family: "token(font-body)";
 	color: #b98d4a;
 }
+
+/* Itens de consumir (ver launcher/consumiveis.py): as linhas são do próprio jogo. A laranja vazia só marca o item, a amarela vazia é o traço
+   e as amarelas sem negrito são a descrição. */
+#tooltip_panel.consumir { background-color: rgba(10, 8, 7, 240); border-color: #6b4f2a; padding-top: 3px; padding-bottom: 6px; }
+#tooltip_panel.consumir .tt-line.tt-orange.tt-half-spacer { height: 0px; }
+#tooltip_panel.consumir .tt-line.tt-yellow { color: #dccba6; text-align: left; }
+#tooltip_panel.consumir .tt-line.tt-yellow.bold { color: #e8b04a; text-align: center; }
+#tooltip_panel.consumir .tt-line.tt-yellow.tt-half-spacer { height: 0px; margin-top: 0.5em; margin-bottom: 0.5em; border-top: 1px #4a3720; }
