@@ -240,6 +240,8 @@ def anel(p: "Programa", dados: bytes, novo: int) -> list[tuple[int, int, bytes]]
     casa = p.posicao(chamada)
     assert dados[casa:casa + 7] == b"\x48\x8d\x0d" + struct.pack("<i", p.endereco(dados.index(antigo)) - (chamada + 7))
     return [(casa + 3, 4, struct.pack("<i", novo - (chamada + 7)))]
+
+
 # Tempo que falta no pé de cada ícone de efeito. Fica no lugar de BuildIconDecorator em CBuffStrip::SyncRmlModel: chama a original,
 # que devolve image(atlas1-55), e acrescenta o fecho do ícone e o tempo, se houver: "></i><b class="n4">0:08</b>. Com hora são
 # duas linhas (1h e 05:30), para caber no ícone. O buff_strip.rml do tema monta a tela com isso. Fonte comentada em launcher/codigo/contador.s. Recebe rcx = retorno, edx = efeito.
@@ -298,6 +300,27 @@ def evento(funcao: str, chamada: int, no_lugar_de: str):
         assert dados[casa:casa + 5] == b"\xe8" + struct.pack("<i", DO_JOGO[no_lugar_de][0] - (chamada + 5)), funcao
         return bytes(codigo), [(casa + 1, 4, struct.pack("<i", aqui - (chamada + 5)))], bytes.fromhex(parte["pilha"])
     return bloco
+
+
+# Tecla F1: o guia (launcher/ajuda.py). A janela original tem duas páginas, e o F1 passava para a segunda antes de fechar: agora fecha
+# logo. E o X do canto fecha também: launcher/codigo/ajuda.c responde no lugar da pergunta "apertou Esc?".
+GUIA = json.loads((Path(__file__).parent / "codigo/ajuda.json").read_text(encoding="utf-8"))["fechar"]
+DO_GUIA = {"IsPress": DO_JOGO["IsPress"], "GetElementById": DO_JOGO["GetElementById"],
+           "DocumentoDaVista": (0x140265080, "48895c2408574883ec204c8bca488bf9"), "IsPseudoClassSet": (0x141588630, "488b89800100004883c138e930dd0700")}
+
+
+def guia(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+    codigo, janela = bytearray.fromhex(GUIA["codigo"]), 0x1404E9D00
+    for onde, nome in GUIA["trocas"]:
+        alvo, comeco = DO_GUIA[nome]
+        assert dados[p.posicao(alvo):].startswith(bytes.fromhex(comeco)), nome
+        struct.pack_into("<i", codigo, onde, alvo - (aqui + onde + 4))
+    casa = p.posicao(janela)
+    # rbx é a janela. Em +0x38, "se ainda há página, não feche"; em +0x63, IsPress(VK_ESCAPE).
+    assert dados[casa:casa + 9].hex() == "40534883ec20488bd9" and dados[casa + 0x2d:casa + 0x3a].hex() == "8b4330ffc089433083f8027c21"
+    assert dados[casa + 0x63:casa + 0x71] == bytes.fromhex("b91b000000e8") + struct.pack("<i", DO_JOGO["IsPress"][0] - (janela + 0x6d)) + bytes.fromhex("3c0174c9")
+    chamada = b"\x48\x8b\xcb\xe8" + struct.pack("<i", aqui - (janela + 0x6b)) + b"\x66\x90"
+    return bytes(codigo), [(casa + 0x38, 2, b"\x90\x90"), (casa + 0x63, 10, chamada)], bytes.fromhex(GUIA["pilha"])
 
 
 def ligar(p: "Programa", dados: bytes, codigo: bytes, aqui: int, alvos: list[tuple[str, int, str]]) -> bytes:
@@ -362,6 +385,7 @@ CODIGO_NOVO = [
     evento("tecla", 0x14042CA1F, "IsPress"),  # em CHotKey::UpdateKeyEvent, logo antes de olhar a tecla M
     evento("abrir", 0x140548DF3, "OpenningProcess"),  # em CSystem::Show
     evento("lista", 0x14081C023, "AddFromPacket"),  # na chegada da lista de comandos
+    guia,
 ]
 
 
