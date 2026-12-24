@@ -152,7 +152,7 @@ create or replace view baus_teste.depositos as
   select a."LoginName" conta, 0 numero, c."InventoryId" id from data."Account" a join data."Character" c on c."AccountId" = a."Id"
   union all select "LoginName", 1, "VaultId" from data."Account" where "VaultId" is not null
   union all select a."LoginName", b.numero, b.deposito from baus.baus b join data."Account" a on a."Id" = b.conta""")
-contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "raro", "loja", "junto", "morte")}
+contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "raro", "loja", "junto", "morte", "arruma")}
 sql("\n".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
   values (gen_random_uuid(), '{c}', public.crypt('{SENHA}', public.gen_salt('bf', 6)), '', '', now(), 0, 0, '{"1234" if n == "pin" else ""}', {str(n == "raro").lower()});""" for n, c in contas.items()))
 with ThreadPoolExecutor(2) as p:
@@ -516,11 +516,67 @@ def caos():
     conferir(c, f"{total} pedidos sorteados em {len(baus)} lugares, com quedas")
 
 
+def arruma():
+    """/organizar no baú e na mochila: só os lugares mudam, e um pedido feito com os lugares antigos não pega o item errado."""
+    c = contas["arruma"]
+    j = Jogador(c)
+
+    def pedir(texto, resposta, *junto):
+        j.avisos.clear()
+        j.mandar(f"diz {texto}", *junto)
+        v = j.ver(1200)
+        assert any(resposta in a for a in j.avisos), (texto, resposta, j.avisos)
+        return v
+
+    pedir("/organizar bau", "Abra o baú")
+    j.abrir()
+    # Bagunça: a espada para o meio, joias para o fundo e uma para cada canto da mochila.
+    j.mandar("mover 2 0 2 60", "mover 2 5 2 119", "mover 2 13 2 88", "mover 2 3 0 75", "mover 2 4 0 40")
+    v = j.ver()
+    assert v["parados"] == 0 and len(v["itens"]) == 10, v
+    v = pedir("/organizar bau", "Baú organizado")
+    assert v["janela"] and v["zenBau"] == 5000000 and v["aberto"] == 1, v
+    # Espada (1 x 3) e armadura (2 x 3) no canto, e os oito pequenos nas casas seguintes.
+    assert sorted(map(int, v["itens"])) == [0, 1, 3, 4, 5, 6, 7, 11, 12, 13], v["itens"]
+    pedir("/organizar bau", "Espere um pouco")
+    j.mandar("esperar 2500")
+    pedir("/organizar bau", "já está organizado")
+    j.mandar("esperar 2500")
+    v = pedir("/organizar", "Inventário organizado")
+    assert v["janela"] and len(v["itens"]) == 10, "a mochila, com o baú aberto, mexeu no baú"
+    j.mandar("mover 2 0 2 60", "mover 2 60 2 0")
+    v = j.ver()
+    assert v["parados"] == 0 and "0" in v["itens"], "o baú não ficou aberto no servidor"
+    j.mandar("fechar", "esperar 300")
+    j.sair()
+    casas = onde(c)
+    na_mochila = sorted(k[1] for k in casas if k[0] == 0 and k[1] >= 12)
+    assert 75 not in na_mochila and 40 not in na_mochila and na_mochila[0] == 12 and sum(v == "14-13+0" for k, v in casas.items() if k[0] == 0) == 2, casas
+    conferir(c, "organizar o baú e a mochila só muda os lugares")
+    # Pedido atrasado: o cliente ainda não viu a lista nova e larga e move pela casa antiga. Nada pode sair do lugar.
+    j = Jogador(c)
+    j.mandar("mover 0 12 0 70", "esperar 300", "segurar")
+    pedir("/organizar", "Inventário organizado", "largar 12", "mover 0 12 0 60", "largar 70")
+    j.mandar("esperar 2500")
+    pedir("/organizar", "Espere um pouco")
+    j.mandar("responder", "esperar 200", "mover 0 12 0 60", "esperar 300")
+    j.sair()
+    casas = onde(c)
+    assert (0, 60) in casas and (0, 12) not in casas, ("depois da resposta, mover devia voltar a valer", casas)
+    conferir(c, "pedido com o lugar antigo é recusado até o cliente ver a lista nova")
+    # Queda logo depois de organizar.
+    j = Jogador(c)
+    j.abrir()
+    j.mandar("mover 2 0 2 60", "esperar 300", "diz /organizar bau", "esperar 30")
+    j.cair()
+    conferir(c, "queda no meio de organizar")
+
+
 # O jogo lê o catálogo e os plugins quando sobe: sem reiniciar depois do "banco preparado", os testes da loja falhariam por outro motivo.
 assert sql(f"""select string_agg(p."PriceSequence" || ':' || p."Price", ' ' order by p."Price") from config."CashShopProduct" p join config."CashShopPackage" c on c."Id" = p."CashShopPackageId"
   where c."PackageSequence" in ({BAU_EXTRA.split()[0]}, {EXPANSAO.split()[0]})""") == f"{OPCAO_EXPANSAO}:{PRECO_EXPANSAO} {OPCAO_EXTRA}:{PRECO}", "o banco está com outro catálogo"
 assert sql("""select "IsActive" from config."PlugInConfiguration" where "TypeId" = '1f7f1a32-63de-429d-96a5-2eeb1b0f2b5b'""") == "f", "a expansão de fábrica, da conta inteira, está ligada"
-testes = [troca, clique, queda, pin, especiais, caos, loja, corrida]
+testes = [troca, clique, queda, pin, especiais, caos, loja, corrida, arruma]
 # O jogo aceita 3 contas por IP. Em cópia com esse limite desligado, JUNTOS=5 roda tudo ao mesmo tempo.
 with ThreadPoolExecutor(int(os.environ.get("JUNTOS", "2"))) as p:
     falhas = [e for e in (f.exception() for f in [p.submit(t) for t in testes]) if e]

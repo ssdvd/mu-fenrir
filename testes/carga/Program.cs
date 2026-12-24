@@ -391,6 +391,7 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
     private uint _zenBau, _zen;
     private int _erros, _aberto, _liberados; // os dois últimos e o de baixo chegam no pacote 0x82, para as abas e a parte de baixo
     private bool _expandido;
+    private volatile bool _segurar;
     private Dictionary<string, string>? _saldo, _saldoNaLista;
 
     public async Task OrdemAsync(string[] o)
@@ -417,6 +418,16 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
                 await _conexao!.SendVaultMoveMoneyRequestAsync(
                     o[1] == "guardar" ? VaultMoveMoneyRequest.VaultMoneyMoveDirection.InventoryToVault : VaultMoveMoneyRequest.VaultMoneyMoveDirection.VaultToInventory,
                     uint.Parse(o[2]));
+                break;
+            case "largar":
+                await _conexao!.SendDropItemRequestAsync(_x, _y, byte.Parse(o[1]));
+                break;
+            case "segurar": // como uma rede lenta: a resposta à lista nova só sai com "responder"
+                _segurar = true;
+                break;
+            case "responder":
+                _segurar = false;
+                await _conexao!.SendPingResponseAsync();
                 break;
             case "pin":
                 await _conexao!.SendUnlockVaultAsync(ushort.Parse(o[1]));
@@ -632,6 +643,9 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
                 break;
             case 0xF1 when sub == 0x01:
                 _login.TrySetResult(p[4]);
+                break;
+            case 0x71 when !_segurar: // o cliente responde assim que lê, depois de tudo que veio antes
+                await _conexao!.SendPingResponseAsync();
                 break;
             case 0xF3 when sub == 0x00:
                 _personagens = p[6];
