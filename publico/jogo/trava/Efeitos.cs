@@ -1,13 +1,10 @@
-// Três correções nos efeitos mostrados pelo cliente (buffs e debuffs):
+// Duas correções nos efeitos mostrados pelo cliente (buffs e debuffs):
 // 1. Congelamento sem fim: a cada golpe com magia, o OpenMU 0.10.1 avisa que o efeito do monstro pegou, mesmo quando o jogador
 //    resistiu ou já estava com ele. O cliente liga o gelo ou o veneno por conta própria e fica à espera de um fim que o servidor
 //    nunca manda. Quem liga e desliga efeito passa a ser só o pacote de efeito (C1 07), que o servidor já manda quando pega.
 // 2. Tempo restante: o cliente já conta o tempo e mostra na dica do ícone, mas o 0.10.1 não manda a duração. Aqui ela vai no
 //    formato estendido do C1 07, que o OpenMU passou a usar depois (MUnique/OpenMU#1476). Ao atualizar o OpenMU, confira se
 //    esta parte ainda é necessária.
-// 3. Ícones na troca de mapa: ao entrar em um mapa, renascer ou se transformar, o jogador recebe o próprio personagem de novo, e o
-//    cliente apaga os ícones e só religa os que vêm nesse pacote: os que os outros jogadores também veem, e sem o tempo. Os selos e
-//    pergaminhos da loja sumiam da tela, com o bônus valendo. Aqui todos os efeitos vão de novo logo depois, com o tempo que falta.
 namespace Fenrir.Trava;
 
 using System.Buffers.Binary;
@@ -68,30 +65,6 @@ public class TempoDosEfeitos(RemotePlayer player) : IActivateMagicEffectPlugIn, 
     {
         Relogio.Esquecer(effect);
         return this._original.DeactivateMagicEffectAsync(effect, affectedObject);
-    }
-}
-
-[PlugIn]
-[Display(Name = "Efeitos na troca de mapa", Description = "Mostra de novo ao jogador os efeitos dele, com o tempo, quando o cliente refaz o personagem.")]
-[Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552414C53")]
-[MinimumClient(106, 3, ClientLanguage.English)]
-public class EfeitosNaTrocaDeMapa(RemotePlayer player) : INewPlayersInScopePlugIn
-{
-    private readonly NewPlayersInScopeExtendedPlugIn _original = new(player);
-
-    public async ValueTask NewPlayersInScopeAsync(IEnumerable<Player> newPlayers, bool isSpawned = true)
-    {
-        var chegaram = newPlayers.ToList();
-        await this._original.NewPlayersInScopeAsync(chegaram, isSpawned).ConfigureAwait(false);
-        if (!chegaram.Contains(player))
-        {
-            return;
-        }
-
-        foreach (var efeito in player.MagicEffectList.GetActiveEffectsSnapshot().Where(e => e.Id is > 0 and < 200)) // de 200 em diante, o OpenMU não mostra
-        {
-            await Relogio.AcompanharAsync(player, efeito).ConfigureAwait(false);
-        }
     }
 }
 
