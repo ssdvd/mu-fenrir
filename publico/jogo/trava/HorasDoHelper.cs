@@ -22,6 +22,7 @@ public class HorasDoHelper : IPeriodicTaskPlugIn
     private static readonly TimeSpan Normal = TimeSpan.FromHours(8);
     private static readonly TimeSpan DoVip = TimeSpan.FromHours(16);
     private static readonly TimeSpan EntreGravacoes = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan AvisoAntes = TimeSpan.FromMinutes(15);
 
     // Por conta, para os dois servidores: a mesma conta pode sair de um e entrar no outro.
     private static readonly ConcurrentDictionary<Guid, Uso> Usos = new();
@@ -33,6 +34,14 @@ public class HorasDoHelper : IPeriodicTaskPlugIn
         var uso = await DeAsync(player).ConfigureAwait(false);
         var limite = Limite(player);
         return $"MU Helper hoje: resta {Tempo(limite - uso.Tempo)} de {limite.TotalHours:0} h, contando o /offlevel.";
+    }
+
+    /// <summary>Minutos que restam hoje e horas do dia, para o painel do MU Helper (NaTela.cs).</summary>
+    public static async ValueTask<(int Minutos, int Horas)> NumerosAsync(Player player)
+    {
+        var uso = await DeAsync(player).ConfigureAwait(false);
+        var limite = Limite(player);
+        return (Minutos(limite - uso.Tempo), (int)limite.TotalHours);
     }
 
     /// <summary>O OpenMU chama a cada segundo, uma vez por servidor.</summary>
@@ -59,9 +68,11 @@ public class HorasDoHelper : IPeriodicTaskPlugIn
 
     private static TimeSpan Limite(Player player) => Vip.Ativo(player) ? DoVip : Normal;
 
+    private static int Minutos(TimeSpan resta) => Math.Max(0, (int)Math.Ceiling(resta.TotalMinutes));
+
     private static string Tempo(TimeSpan resta)
     {
-        var minutos = Math.Max(0, (int)Math.Ceiling(resta.TotalMinutes));
+        var minutos = Minutos(resta);
         return minutos < 60 ? $"{minutos} min" : minutos % 60 == 0 ? $"{minutos / 60} h" : $"{minutos / 60} h {minutos % 60} min";
     }
 
@@ -109,6 +120,16 @@ public class HorasDoHelper : IPeriodicTaskPlugIn
             var mais = Vip.Ativo(player) ? string.Empty : $" Com VIP são {DoVip.TotalHours:0}.";
             await player.ShowBlueMessageAsync($"Você usou as {limite.TotalHours:0} horas de MU Helper de hoje. Ele volta à meia-noite.{mais}").ConfigureAwait(false);
             return;
+        }
+
+        // Quem liga já no fim vê o tempo na mensagem do começo: o aviso é para quem passa dos 15 minutos com ele ligado. O VIP comprado
+        // no meio dá mais horas, e o aviso volta a valer.
+        var noFim = limite - uso.Tempo <= AvisoAntes;
+        var avisar = noFim && !uso.Avisado && !comecou && !foraDoJogo;
+        uso.Avisado = noFim;
+        if (avisar)
+        {
+            await player.ShowBlueMessageAsync($"Faltam {Tempo(limite - uso.Tempo)} de MU Helper hoje. Ele volta à meia-noite.").ConfigureAwait(false);
         }
 
         if (comecou && !foraDoJogo)
@@ -160,6 +181,9 @@ public class HorasDoHelper : IPeriodicTaskPlugIn
         public TimeSpan Tempo { get; set; }
 
         public TimeSpan Gravado { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether o aviso dos últimos minutos já saiu.</summary>
+        public bool Avisado { get; set; }
 
         /// <summary>Gets or sets o instante da última conta, ou nulo com o helper parado.</summary>
         public long? Ultima { get; set; }

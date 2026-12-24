@@ -36,7 +36,7 @@
   ["h", "Viagem"],
   ["tabela", ["", ""], [["*/move Lorencia*", "Leva você ao mapa, com o mesmo nível e custo da tecla M."]], 2],
   ["h", "Só para VIP"],
-  ["tabela", ["", ""], [["*/pocao 50*", "Bebe poção sozinho com menos de 50% de vida ou mana. 0 desliga."], ["*/reset*", "Faz o reset onde você estiver, sem perguntar."], ["*/resetstats*", "Devolve os pontos para distribuir de novo. Custa 1 milhão de Zen."], ["*/pkclear*", "Limpa o PK, de graça."], ["*/post Olá!*", "Fala com todos os jogadores do servidor."], ["*/world Olá!*", "Fala com quem está no Odin e no Thor."]], 2],
+  ["tabela", ["", ""], [["*/pocao 50*", "O mesmo que o botão da poção no inventário. 0 desliga."], ["*/reset*", "Faz o reset onde você estiver, sem perguntar."], ["*/resetstats*", "Devolve os pontos para distribuir de novo. Custa 1 milhão de Zen."], ["*/pkclear*", "Limpa o PK, de graça."], ["*/post Olá!*", "Fala com todos os jogadores do servidor."], ["*/world Olá!*", "Fala com quem está no Odin e no Thor."]], 2],
   ["h", "Guilda"],
   ["tabela", ["", ""], [["*/war Nome*", "Declara guerra a outra guilda."], ["*/battlesoccer Nome*", "Chama outra guilda para uma partida de futebol."]], 2]]}
 ]},
@@ -477,7 +477,7 @@
    ["aviso", "14-53", "O que você compra vai para o Baú da loja. Clique no item e em Usar."]]},
   {"nome": "VIP: jogo", "blocos": [
    ["titulo", "VIP e conta normal: no jogo", "30 dias por 500 Fenrir Coins, na loja (tecla X). Vale para a conta toda."],
-   ["tabela", ["", "Normal", "VIP"], [["Servidores", "Thor", "Thor e *Odin*"], ["Experiência", "400x", "*500x*"], ["Drop de itens", "30% das mortes", "*40% das mortes*"], ["Reset", "Nível 400, com o Leo", "Nível 380, com o Leo ou */reset*"], ["Pontos por reset", "Os da tabela", "*10% a mais*, para sempre"], ["MU Helper e /offlevel, juntos", "8 horas por dia", "*16 horas por dia*"], ["Poção automática", "Só de vida, com o MU Helper", "Vida e mana, sempre: */pocao*"], ["Baús", "2, mais os que comprar", "*3 a mais*"], ["Itens à venda no mercado", "10", "*20*"], ["Limpar o PK", "Confessor, com Zen", "*/pkclear*, de graça"], ["Redistribuir pontos", "Frutas da loja", "*/resetstats*, por 1 milhão de Zen"], ["Falar com o servidor todo", "Não", "*/post* e */world*"]]],
+   ["tabela", ["", "Normal", "VIP"], [["Servidores", "Thor", "Thor e *Odin*"], ["Experiência", "400x", "*500x*"], ["Drop de itens", "30% das mortes", "*40% das mortes*"], ["Reset", "Nível 400, com o Leo", "Nível 380, com o Leo ou */reset*"], ["Pontos por reset", "Os da tabela", "*10% a mais*, para sempre"], ["MU Helper e /offlevel, juntos", "8 horas por dia", "*16 horas por dia*"], ["Poção automática", "Só de vida, com o MU Helper", "Vida e mana, no botão do inventário"], ["Baús", "2, mais os que comprar", "*3 a mais*"], ["Itens à venda no mercado", "10", "*20*"], ["Limpar o PK", "Confessor, com Zen", "*/pkclear*, de graça"], ["Redistribuir pontos", "Frutas da loja", "*/resetstats*, por 1 milhão de Zen"], ["Falar com o servidor todo", "Não", "*/post* e */world*"]]],
    ["aviso", "14-53", "Os selos da loja somam com a experiência e com o drop do VIP."]]},
   {"nome": "VIP: chances", "blocos": [
    ["titulo", "VIP e conta normal: chances", "As mesmas para todo tipo de item."],
@@ -485,7 +485,7 @@
    ["tabela", ["Joia", ">Normal", ">com sorte", ">VIP", ">com sorte"], [["Bênção", "100%", "100%", "100%", "100%"], ["Alma", "40%", "50%", "*50%*", "*60%*"], ["Vida", "30%", "30%", "*50%*", "*50%*"], ["Harmonia", "30%", "30%", "*50%*", "*50%*"]]],
    ["p", "Nas outras combinações da máquina, como asas, Fenrir, frutas e pets, o VIP soma *15 pontos* à chance da tabela."]]},
   {"nome": "VIP: prazo", "blocos": [
-   ["titulo", "Prazo e horas", "O */vip* mostra até quando vai e quanto resta de MU Helper hoje."],
+   ["titulo", "Prazo e horas", "O */vip* mostra até quando vai. O tempo de MU Helper que resta hoje fica no painel dele (*Z*)."],
    ["p", "As horas de MU Helper são da conta e voltam à meia-noite, no horário de Brasília. Comprar o VIP de novo antes de vencer soma mais 30 dias."],
    ["h", "Quando o VIP vence"],
    ["passos", ["Os pontos ganhos nos resets *continuam* com você.", "Os baús do VIP que têm alguma coisa seguem abrindo, *só para retirar*.", "Quem está no Odin recebe um aviso e sai em 5 minutos. Entre pelo Thor: o personagem é o mesmo. O /offlevel no Odin acaba na hora.", "Os itens que já estão à venda no mercado continuam. Só não dá para anunciar outros enquanto houver 10 ou mais."]]]},

@@ -1,0 +1,21 @@
+/* Lugar de cada coisa nas janelas de ajustes do MU Helper. Ver helper.rcss. */
+
+/* A aba de cima da caixa cresce até caber o título em português. */
+.mh-pane .p-fill-tab { width: 88px; }
+.mh-pane .p-tab-tr, .mh-pane .p-tab-right { left: 81px; }
+.mh-pane .p-tab-top { width: 83px; }
+.mh-pane .mh-text { left: 9px; top: 5px; color: #ffdc78; }
+
+#precon_range, #subcon_two, #subcon_four { margin-top: 1px; }
+#precon_attacking, #subcon_three, #subcon_five { margin-top: 2px; }
+#gauge_potion_label, #gauge_heal_label, #gauge_party_heal_label { margin-top: -1px; }
+
+#party_duration, #party_heal { top: 79px; }
+#party_duration_elf { top: 169px; }
+#time_space { left: 32px; top: 96px; }
+#time_space_elf { left: 32px; top: 186px; }
+#buff_interval { left: 124px; top: 95px; }
+#buff_interval_elf { left: 124px; top: 185px; }
+#buff_interval, #buff_interval_elf { width: calc(22px * var(--root-scale)); height: calc(13px * var(--root-scale)); }
+#buff_unit { left: 149px; top: 96px; }
+#buff_unit_elf { left: 149px; top: 186px; }

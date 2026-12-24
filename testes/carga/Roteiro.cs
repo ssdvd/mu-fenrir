@@ -195,6 +195,7 @@ sealed partial class Bot
                 break;
             case 0x46 when p[1] > 4 && !longo: Console.WriteLine("terreno: " + Convert.ToHexString(p)); break;
             case 0xBD when sub == 0x09: Console.WriteLine($"soma: {p[4]}"); break; // o que a janela da máquina do caos soma à chance
+            case 0x82 when p[1] == 9 && p[3] == 17: Console.WriteLine($"tela: vip {p[4]} poção {p[5]} helper {p[6] | (p[7] << 8)} de {p[8]}"); break; // NaTela.cs
             case 0x32: Console.WriteLine(p[3] == 0xFF ? "compra: recusada" : $"compra: casa {p[3]}"); break;
             case 0x33: Console.WriteLine($"venda: {p[3]}"); break;
             case 0x20: Console.WriteLine("chão: " + Convert.ToHexString(p)); break;

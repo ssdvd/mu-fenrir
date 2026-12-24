@@ -1,0 +1,59 @@
+/* Botão da poção automática no inventário e o quadro das porcentagens. O servidor manda o estado (publico/jogo/trava/NaTela.cs), e
+   launcher/codigo/pocao.c o põe na tela em classes: vip, p-0 (desligada) a p-9 (90%) e sobre (quadro aberto). */
+
+@spritesheet fp-botao {
+	src: "../../../fenrir_pocao.tga";
+	fp-ligada: 0px 0px 72px 58px;
+	fp-apagada: 0px 58px 72px 58px;
+}
+
+/* Cinco botões no lugar de quatro. */
+.inv-btn-exit { left: 10px; }
+.inv-btn-repair { left: 43.5px; }
+.inv-btn-myshop { left: 77px; }
+.inv-btn-expand { left: 110.5px; }
+.fp-botao { left: 144px; decorator: image(fp-apagada); }
+.vip .fp-botao { decorator: image(fp-ligada); }
+.vip.p-0 .fp-botao { decorator: image(fp-apagada); }
+.fp-com-vip { display: none; }
+.vip .fp-com-vip { display: block; }
+.vip .fp-sem-vip { display: none; }
+.fp-letra { left: 144px; pointer-events: none; }
+.fp-numero { position: absolute; right: 3px; top: 17px; white-space: nowrap; font-size: calc(8.4px * var(--root-scale)); font-weight: bold; color: #ffdc78;
+	font-effect: outline(1px #000000); pointer-events: none; }
+.fp-numero.fp-sem-vip { display: block; }
+.vip .fp-numero.fp-sem-vip { display: none; }
+
+/* No lugar da barra de Zen, enquanto está aberto. Não pode cobrir as casas: o clique nelas é do jogo, não da tela, e pegaria o item. */
+.fp-quadro { display: none; position: absolute; left: 11px; top: 363px; width: 168px; height: 27px; box-sizing: border-box; border: 1px #a07c48; background-color: #14100c; pointer-events: auto; }
+.vip.sobre .fp-quadro { display: block; }
+.fp-quadro .sharp-text { display: block; position: absolute; white-space: nowrap; pointer-events: none; }
+.fp-frase { left: 4px; top: 0.5px; font-size: calc(8.2px * var(--root-scale)); color: #e4dccb; }
+.fp-fechar { position: absolute; right: 1px; top: 0; width: 12px; height: 11px; cursor: pointer; pointer-events: auto; }
+.fp-fechar span { top: -1px; font-size: calc(10.5px * var(--root-scale)); color: #c0a878; }
+.fp-fechar:hover span { color: #ffffff; }
+.fp-casa { position: absolute; top: 11.5px; width: 14.6px; height: 12.5px; box-sizing: border-box; border: 1px #5d4a30; background-color: #2a231b; cursor: pointer; pointer-events: auto; }
+.fp-casa.fp-nao { width: 24px; }
+.fp-casa:hover { border-color: #ffdc78; }
+.fp-casa span { font-size: calc(8px * var(--root-scale)); color: #d8cdb4; }
+.fp-casa.fp-nao span { color: #e09a80; }
+.p-0 .fp-0 { border-color: #ffe2a0; background-color: #e09a3c; }
+.p-0 .fp-casa.fp-0 span { color: #1a1206; }
+.p-1 .fp-1 { border-color: #ffe2a0; background-color: #e09a3c; }
+.p-1 .fp-casa.fp-1 span { font-weight: bold; color: #1a1206; }
+.p-2 .fp-2 { border-color: #ffe2a0; background-color: #e09a3c; }
+.p-2 .fp-casa.fp-2 span { font-weight: bold; color: #1a1206; }
+.p-3 .fp-3 { border-color: #ffe2a0; background-color: #e09a3c; }
+.p-3 .fp-casa.fp-3 span { font-weight: bold; color: #1a1206; }
+.p-4 .fp-4 { border-color: #ffe2a0; background-color: #e09a3c; }
+.p-4 .fp-casa.fp-4 span { font-weight: bold; color: #1a1206; }
+.p-5 .fp-5 { border-color: #ffe2a0; background-color: #e09a3c; }
+.p-5 .fp-casa.fp-5 span { font-weight: bold; color: #1a1206; }
+.p-6 .fp-6 { border-color: #ffe2a0; background-color: #e09a3c; }
+.p-6 .fp-casa.fp-6 span { font-weight: bold; color: #1a1206; }
+.p-7 .fp-7 { border-color: #ffe2a0; background-color: #e09a3c; }
+.p-7 .fp-casa.fp-7 span { font-weight: bold; color: #1a1206; }
+.p-8 .fp-8 { border-color: #ffe2a0; background-color: #e09a3c; }
+.p-8 .fp-casa.fp-8 span { font-weight: bold; color: #1a1206; }
+.p-9 .fp-9 { border-color: #ffe2a0; background-color: #e09a3c; }
+.p-9 .fp-casa.fp-9 span { font-weight: bold; color: #1a1206; }

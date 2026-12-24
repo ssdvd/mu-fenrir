@@ -54,9 +54,10 @@ def bau(nome, *ordens):
     return [json.loads(linha) for linha in saida.splitlines() if linha.startswith("{\"janela")], saida
 
 
-def criar(nome):
+def criar(nome, antes=""):
+    """Cria a conta e entra uma vez, que é quando o personagem nasce. "antes" é o SQL que tem de valer já nessa entrada."""
     sql(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
-      values (gen_random_uuid(), '{nome}', public.crypt('{SENHA}', public.gen_salt('bf', 6)), '', '', now(), 0, 0, '', false)""")
+      values (gen_random_uuid(), '{nome}', public.crypt('{SENHA}', public.gen_salt('bf', 6)), '', '', now(), 0, 0, '', false); {antes}""")
     return jogar(nome, "esperar:3")
 
 
@@ -144,19 +145,25 @@ def confessor():
 
 
 def helper():
-    nome, fora = "hel" + sufixo, "off" + sufixo
+    nome, fora, fim = (x + sufixo for x in ("hel", "off", "hfi"))
     usado = lambda n: int(sql(f"select coalesce(max(segundos), -1) from vip.helper where conta = {conta(n)}"))  # noqa: E731
-    with ThreadPoolExecutor(2) as p:
-        list(p.map(criar, (nome, fora)))
-    for n, falta in ((nome, 8), (fora, 20)):
+    # O servidor lê o tempo usado na primeira entrada da conta e guarda na memória: tem de estar no banco antes dela.
+    faltam = {nome: 8, fora: 20, fim: 15 * 60 + 8}
+    gastar = lambda n: f"insert into vip.helper values ({conta(n)}, (now() at time zone 'America/Sao_Paulo')::date, {8 * 3600 - faltam[n]})"  # noqa: E731
+    with ThreadPoolExecutor(3) as p:
+        list(p.map(lambda n: criar(n, gastar(n)), faltam))
+    for n in faltam:
         por(n, 0, 140, 125)
-        sql(f"insert into vip.helper values ({conta(n)}, (now() at time zone 'America/Sao_Paulo')::date, {8 * 3600 - falta})")
     s = jogar(nome, "helper:ligar", "esperar:12", "diz:/vip", "helper:ligar", "esperar:3")
     assert "resta 1 min de 8 h" in s and s.count("Você usou as 8 horas de MU Helper de hoje") == 2 and "resta 0 min de 8 h" in s, s
     assert 8 * 3600 <= usado(nome) <= 8 * 3600 + 5, usado(nome)
     vip(nome, 30)
     s = jogar(nome, "helper:ligar", "esperar:5", "helper:desligar", "esperar:2")
     assert "resta 8 h de 16 h" in s and "Você usou" not in s and 8 * 3600 + 3 <= usado(nome) <= 8 * 3600 + 14, (s, usado(nome))
+    # O painel recebe o tempo que resta, e o aviso sai uma vez, ao passar dos 15 minutos com ele ligado.
+    assert re.search(r"tela: vip 1 poção 50 helper 480 de 16", s) and "Faltam" not in s, s
+    s = jogar(fim, "helper:ligar", "esperar:14", "helper:desligar", "esperar:2", "helper:ligar", "esperar:3")
+    assert s.count("Faltam 15 min de MU Helper hoje") == 1 and "helper 16 de 8" in s and "helper 15 de 8" in s, s
     # Fora do jogo o tempo continua correndo, e ao acabar o personagem sai.
     s = jogar(fora, "helper:ligar", "esperar:3", "diz:/offlevel", "esperar:1")
     for _ in range(40):
@@ -305,12 +312,12 @@ def pocao():
           join data."Character" c on c."InventoryId" = i."ItemStorageId" where c."Name" = '{nome}'""").split("|"))), s
 
     sobra, s = ferido(normal, "diz:/pocao 80")
-    assert sobra == (10, 10, 10) and "é só para VIP" in s, (sobra, s)
+    assert sobra == (10, 10, 10) and "é só para VIP" in s and "tela: vip 0 poção 50" in s, (sobra, s)
     sobra, s = ferido(dono, "diz:/pocao")
     assert sobra[0] < 10 and sobra[2] == 10 and "menos de 50%" in s, (sobra, s)
     bebidas = 10 - sobra[0]
     s = jogar(dono, "diz:/pocao 0")
-    assert "desligada" in s, s
+    assert "desligada" in s and "tela: vip 1 poção 50" in s and "tela: vip 1 poção 0 " in s, s
     sobra, s = ferido(dono)
     assert sobra == (10, 10, 10), (sobra, s)
     return f"poção automática: o VIP bebeu {bebidas} de vida sozinho e não tocou nas de elite; o normal não bebe, e /pocao 0 desliga"

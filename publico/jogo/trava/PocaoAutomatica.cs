@@ -1,6 +1,6 @@
 // Poção automática do VIP: bebe sozinho quando a vida ou a mana cai abaixo do limite, jogando à mão, no MU Helper ou no /offlevel. O MU
 // Helper já fazia isso para todos, só com a vida e só com ele ligado. Bebe das poções comuns da mochila, da maior para a menor; as de elite,
-// da loja, ficam para o jogador. O /pocao muda o limite, guardado por conta em vip.pocao (preparo.sql).
+// da loja, ficam para o jogador. O botão no inventário (NaTela.cs) ou o /pocao mudam o limite, guardado por conta em vip.pocao (vip.sql).
 namespace Fenrir.Trava;
 
 using System.Collections.Concurrent;
@@ -156,6 +156,7 @@ public class ComandoPocao : IChatCommandPlugIn
         if (int.TryParse(pedido, out var limite) && limite is >= 0 and <= 90)
         {
             await PocaoAutomatica.MudarAsync(player, limite).ConfigureAwait(false);
+            await NaTela.MandarAsync(player).ConfigureAwait(false);
         }
         else
         {

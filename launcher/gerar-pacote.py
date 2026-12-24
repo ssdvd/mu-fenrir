@@ -161,6 +161,57 @@ def somar_pontos() -> list[tuple[str, str]]:
     return trocas
 
 
+def botao_da_pocao() -> list[tuple[str, str]]:
+    """Inventário: o quinto botão, da poção automática, e o quadro para escolher a porcentagem. O clique usa o de abrir o inventário
+    expandido, com um número (launcher/codigo/pocao.c), e o visual fica no pocao.rcss. O quadro fica no lugar da barra de Zen: por cima das
+    casas, o mesmo clique também pegaria o item de baixo."""
+    casas = "".join(f"""<div class="fp-casa fp-{n}{'' if n else ' fp-nao'}" style="left: {2 + 15.4 * ((n - 1) % 10):.1f}px;" """
+                    f"""data-event-click="my_inventory_expand_click({10 * n})"><span class="sharp-text sharp-centre sharp-middle">{10 * n or 'Não'}</span></div>"""
+                    for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 0))
+    novo = ("""<div class="inv-btn fp-botao fp-com-vip" data-event-click="my_inventory_expand_click(100)" data-hint="Poção automática: clique para escolher"></div>"""
+            """<div class="inv-btn fp-botao fp-sem-vip" data-event-click="my_inventory_expand_click(50)" data-hint="Poção automática: só para VIP. O VIP está na loja do jogo (X)"></div>"""
+            """<div class="inv-btn fp-letra"><span id="co-pct" class="sharp-text sharp-right fp-numero fp-com-vip"></span><span class="sharp-text sharp-right fp-numero fp-sem-vip">VIP</span></div>""")
+    quadro = ("""<div class="fp-quadro"><span class="sharp-text fp-frase">Bebe com vida ou mana abaixo de (%):</span>"""
+              f"""<div class="fp-fechar" data-event-click="my_inventory_expand_click(100)"><span class="sharp-text sharp-centre">×</span></div>{casas}</div>""")
+    return [('href="my_inventory.rcss"/>', 'href="my_inventory.rcss"/><link type="text/rcss" href="pocao.rcss"/>'), ('<!-- Set/Socket option header:', novo + quadro + '<!-- Set/Socket option header:')]
+
+
+# Rótulos do painel do MU Helper trocados na tela: os do jogo não cabem ou não dizem o que a opção faz. O número é a largura, em unidades.
+ROTULOS_DO_HELPER = {
+    "tab_other": ("Outras", 50), "basic_skill": ("Básica", 42), "activation_skill1": ("Extra 1", 42), "activation_skill2": ("Extra 2", 42),
+    "orig_position": ("Voltar ao lugar após", 82), "seconds": ("s", 6), "condition": ("Condição", 38), "delay": ("Intervalo", 38), "save": ("Salvar", 44),
+    "auto_friend": ("Aceitar pedidos de amigos", 137), "auto_guild": ("Aceitar pedidos da guilda", 137),
+    "title_recovery": ("Recuperação", 80), "raven_auto": ("Automático", 57), "pane_subcon": ("Monstros por perto", 78), **{f"subcon_{n}": (f"Mais de {i}", 60) for i, n in enumerate(("two", "three", "four", "five"), 2)},
+}
+# Os que ficam como estão no jogo.json: chave, tamanho da letra e largura.
+MEDIDAS_DO_HELPER = {"Hunting": (8.8, 50), "Obtaining": (8.8, 50), "Range": (8.8, 38), "Potion": (8.8, 36), "Auto Heal": (8.8, 75), "Drain Life": (8.8, 75), "Setting": (7.5, 26), "Combo": (8.8, 42),
+    "Party": (7.9, 24), "Long-Distance Counter Attack": (8.8, 137), "Use Dark Spirits": (8.8, 137), "Attack Together": (8.8, 125), "Cease Attack": (8.8, 57),
+    "Repair Item": (8.8, 76), "Pick All Near Items": (8.8, 138), "Pick Selected Items": (8.8, 138), "Jewel/Gem": (8.8, 40), "Zen": (8.8, 40), "Set Item": (8.8, 72), "Excellent Item": (8.8, 72),
+    "Add Extra Item": (8.8, 94), "Add": (7.5, 36), "Delete": (7.5, 36), "Initialization": (8.8, 40), "Pre-con": (8.8, 78), "Auto Potion": (8.8, 78), "Heal Support": (8.8, 78), "Buff Support": (8.8, 78),
+    "Monster Within Hunting range": (8.8, 140), "Preference of Party Heal": (8.8, 140), "Buff Duration for All Party Members": (8.8, 140), "Time Space of Casting Buff": (8.8, 90),
+    "HP Status of Party Members": (8.8, 124)}
+
+
+def painel_do_helper(tela: str, qual: str) -> str:
+    """Painel do MU Helper: a letra passa a acompanhar o painel (helper.rcss), com rótulos que cabem e o tempo que resta hoje no alto."""
+    for texto, largura in ROTULOS_DO_HELPER.values():
+        assert ajuda.largura(texto, 8.8) <= largura, (texto, ajuda.largura(texto, 8.8))
+    for chave, (letra, largura) in MEDIDAS_DO_HELPER.items():
+        texto = textos("jogo").get(chave)
+        assert texto is None or ajuda.largura(texto, letra) <= largura, (chave, texto, ajuda.largura(texto, letra))
+    tela, n = re.subn(r"""\s+data-style-font-size="text_px \+ 'px'\"""", "", tela)
+    assert n > 20, "a tela do MU Helper mudou"
+    trocas = [(f'href="mu_helper_{qual}.rcss"/>', f'href="mu_helper_{qual}.rcss"/><link type="text/rcss" href="helper.rcss"/><link type="text/rcss" href="helper_{qual}.rcss"/>')]
+    if qual == "config":
+        trocas += [('<div id="tab_0"', '<div class="fh-tempo"><span class="sharp-text sharp-centre">Resta hoje: <span id="m-hora"></span></span></div><div id="tab_0"')]
+    for a, b in trocas:
+        assert tela.count(a) == 1, a
+        tela = tela.replace(a, b)
+    for nome, (texto, _) in ROTULOS_DO_HELPER.items():
+        tela = tela.replace(f"{{{{labels.{nome}}}}}", texto)
+    return tela
+
+
 # Presets de gráficos, do mais leve ao mais bonito: 1 Baixo, 2 Médio (o padrão do jogo), 3 Alto e 4 Máximo.
 # Chaves de liga e desliga: variável da tela, clique que a inverte, condição para o clique valer e o valor em cada preset
 # (None = não importa, porque o visual clássico ignora ou porque outra chave já decide).
@@ -527,7 +578,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
         lista.append(r)
         prontos[destino] = depois
 
-    for nome, mudancas in {**TROCAS, **loja.telas(), "character_info.rml": somar_pontos(), "themes/legacy/storage.rml": janela_do_bau()}.items():
+    for nome, mudancas in {**TROCAS, **loja.telas(), "character_info.rml": somar_pontos(), "themes/legacy/storage.rml": janela_do_bau(), "themes/legacy/my_inventory.rml": botao_da_pocao()}.items():
         antes = depois = (ORIGINAIS / TELAS / nome).read_bytes()
         for a, b in mudancas:
             assert depois.count(a.encode()) == 1, (nome, a)
@@ -538,6 +589,11 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
 
     antes = (ORIGINAIS / TELAS / "option_window.rml").read_bytes()
     juntar(f"{TELAS}/option_window.rml", f"{TELAS}/themes/fenrir/option_window.rml", antes, derivar.linhas_trocadas(antes, opcoes(antes.decode()).encode()))
+
+    for qual in ("config", "detail"):
+        nome = f"mu_helper_{qual}.rml"
+        antes = (ORIGINAIS / TELAS / nome).read_bytes()
+        juntar(f"{TELAS}/{nome}", f"{TELAS}/themes/fenrir/{nome}", antes, derivar.linhas_trocadas(antes, painel_do_helper(antes.decode(), qual).encode()))
 
     # Descrição das habilidades: textos, nomes, árvore master e a tela da dica.
     arvore = (ORIGINAIS / "Data/Local/MasterSkillTreeData.bmd").read_bytes()

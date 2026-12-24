@@ -1,0 +1,91 @@
+/* Lugar de cada coisa no painel do MU Helper. Ver helper.rcss. */
+
+.mh-text.mh-tab-label { color: #a89c86; }
+.mh-text.mh-tab-label.active { color: #ffdc78; }
+
+/* Caça: alcance e recuperação. */
+#h_range_rule, #o_range_rule, #distance_label, #item_plate { display: none; }
+#h_range_label, #o_range_label { left: 18px; top: 78px; }
+#h_range_digit, #o_range_digit { left: 27px; top: 93px; }
+#cb_potion { left: 82px; top: 82px; }
+#cb_auto_heal, #cb_drain_life { left: 82px; top: 99px; }
+#cb_potion .checkbox-label { width: calc(36px * var(--root-scale)); }
+#cb_auto_heal .checkbox-label, #cb_drain_life .checkbox-label { width: calc(75px * var(--root-scale)); }
+
+/* Movimento. */
+#cb_long_distance { left: 18px; top: 124px; }
+#cb_orig_position { left: 18px; top: 140px; }
+#cb_orig_position .checkbox-label { width: calc(82px * var(--root-scale)); }
+#distance_time { left: 116px; top: 139.5px; width: calc(22px * var(--root-scale)); }
+#distance_unit { left: 141px; top: 140.5px; width: calc(10px * var(--root-scale)); }
+
+/* Habilidades: o nome no meio, em cima de cada casa. */
+#basic_skill_label, #activation1_label, #activation2_label { text-align: center; width: calc(42px * var(--root-scale)); }
+#basic_skill_label { left: 12.5px; top: 160px; }
+#activation1_label { left: 47.5px; top: 160px; }
+#activation2_label { left: 47.5px; top: 212px; }
+#slot_0 { left: 17.5px; top: 171px; }
+#slot_1 { left: 52.5px; top: 171px; }
+#slot_2 { left: 52.5px; top: 223px; }
+#cb_skill2_delay { left: 87px; top: 173px; }
+#cb_skill2_condition { left: 87px; top: 192px; }
+#cb_skill3_delay { left: 87px; top: 225px; }
+#cb_skill3_condition { left: 87px; top: 244px; }
+#cb_skill2_delay .checkbox-label, #cb_skill3_delay .checkbox-label, #cb_skill2_condition .checkbox-label, #cb_skill3_condition .checkbox-label { width: calc(38px * var(--root-scale)); }
+#skill2_delay, #skill3_delay { left: 140px; width: calc(22px * var(--root-scale)); height: calc(13px * var(--root-scale)); }
+#distance_time { height: calc(13px * var(--root-scale)); }
+#skill2_delay { top: 172.5px; }
+#skill3_delay { top: 224.5px; }
+#skill2_unit, #skill3_unit { left: 164px; width: calc(6px * var(--root-scale)); }
+#skill2_unit { top: 173.5px; }
+#skill3_unit { top: 225.5px; }
+#btn_skill2_setting, #btn_skill3_setting { width: 31px; }
+#btn_skill2_setting, #btn_skill2_setting_label { left: 140px; top: 189px; }
+#btn_skill3_setting, #btn_skill3_setting_label { left: 140px; top: 241px; }
+#btn_skill2_setting_label, #btn_skill3_setting_label { width: calc(31px * var(--root-scale)); height: calc(18px * var(--root-scale)); line-height: calc(18px * var(--root-scale)); }
+#btn_potion_setting, #btn_potion_setting_label, #btn_potion_setting.summoner, #btn_potion_setting_label.summoner { left: 132px; top: 79px; }
+#btn_party_setting_label { width: calc(33px * var(--root-scale)); }
+#btn_potion_setting_label, #btn_party_setting_label { height: calc(18px * var(--root-scale)); line-height: calc(18px * var(--root-scale)); }
+#cb_combo { left: 27.5px; top: 228px; }
+#cb_combo .checkbox-label { left: -15px; top: 13px; width: calc(42px * var(--root-scale)); text-align: center; }
+#cb_party { left: 16.5px; top: 222px; }
+#cb_party .checkbox-label { left: 13px; width: calc(24px * var(--root-scale)); font-size: calc(7.9px * var(--root-scale)); }
+#btn_party_setting, #btn_party_setting_label { left: 17px; top: 238px; }
+#btn_party_setting { width: 33px; }
+#cb_use_pet { left: 18px; top: 217px; }
+#rb_raven_auto { left: 28px; top: 233px; }
+#rb_raven_cease { left: 100px; top: 233px; }
+#rb_raven_together { left: 28px; top: 248px; }
+#rb_raven_auto .checkbox-label, #rb_raven_cease .checkbox-label { width: calc(57px * var(--root-scale)); }
+#cb_fallback { left: 18px; top: 270px; }
+#cb_buff_duration { left: 18px; top: 293px; }
+#slot_3 { left: 34px; top: 309px; }
+#slot_4 { left: 78.5px; top: 309px; }
+#slot_5 { left: 123px; top: 309px; }
+
+/* Coleta. A caixa de "extensão", que o jogo nunca usa, sai, e a lista de itens cresce. */
+#box_extension, #extension_used, #extension_none { display: none; }
+#cb_repair { left: 82px; top: 91px; }
+#cb_pick_all { left: 18px; top: 128px; }
+#box_o_items { height: 236px; }
+#cb_pick_selected { left: 18px; top: 153px; }
+#cb_pick_jewel { left: 26px; top: 169px; }
+#cb_pick_zen { left: 26px; top: 184px; }
+#cb_pick_ancient { left: 84px; top: 169px; }
+#cb_pick_excellent { left: 84px; top: 184px; }
+#cb_pick_extra { left: 26px; top: 199px; }
+#item_name { left: 18px; top: 215px; width: calc(108px * var(--root-scale)); height: calc(15px * var(--root-scale)); line-height: calc(13.5px * var(--root-scale)); text-align: left; padding: 0 calc(3px * var(--root-scale)); }
+#btn_add_item, #btn_add_item_label { left: 129.5px; top: 213.5px; }
+#box_o_list { top: 234px; height: 125px; }
+#extra_list { left: 20px; top: 238px; width: calc(150px * var(--root-scale)); height: calc(116px * var(--root-scale)); }
+.mh-extra-row { height: calc(13px * var(--root-scale)); padding: calc(1px * var(--root-scale)) 0 0 calc(5px * var(--root-scale)); color: #e4dccb; }
+.mh-extra-row.selected { background-color: #c8823070; color: #ffffff; }
+#btn_delete_item, #btn_delete_item_label { left: 129.5px; top: 360px; }
+#btn_add_item, #btn_delete_item { width: 41px; }
+#btn_add_item_label, #btn_delete_item_label { width: calc(41px * var(--root-scale)); height: calc(18px * var(--root-scale)); line-height: calc(18px * var(--root-scale)); }
+
+/* Outras. */
+#cb_auto_friend { left: 18px; top: 82px; }
+#cb_auto_guild { left: 18px; top: 99px; }
+#cb_auto_defend { left: 18px; top: 128px; }
+#box_x_defend { height: 30px; }

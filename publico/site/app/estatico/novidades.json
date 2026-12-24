@@ -7,7 +7,7 @@
       "Todo personagem, novo ou antigo, ganha 1.500 pontos de atributo, e quem tem menos de 5 resets vai para 5. Entra sozinho na primeira vez que você jogar.",
       "VIP de 30 dias por 500 Fenrir Coins: 500x de experiência, 40% de drop, mais chance nas joias e na máquina do caos, reset no nível 380, 16 horas de MU Helper por dia e 3 baús a mais. O guia (F1) tem a lista completa.",
       "O Odin agora é o servidor dos VIPs, e aparece como Odin (VIP) na lista. O Thor continua aberto a todos, com o mesmo personagem.",
-      "Poção automática para VIP: bebe sozinho quando a vida ou a mana cai. O /pocao muda o limite.",
+      "Poção automática para VIP: bebe sozinho quando a vida ou a mana cai. O novo botão do inventário escolhe a porcentagem e desliga.",
       "Confessor, em Lorencia, Devias, Noria e Elvenland: limpa o seu PK por Zen.",
       "O Leo, do reset, agora também fica em Devias, Noria e Elvenland.",
       "O comando /vip mostra até quando vai o seu VIP e quanto resta de MU Helper hoje.",
@@ -20,7 +20,8 @@
     ],
     "melhorou": [
       "A loja do jogo tem só duas moedas: Fenrir Coins e Pontos Goblin. Seus W Coin viram Fenrir Coins quando você entrar: 10 W Coin (C) ou 12 W Coin (P) valem 1.",
-      "O MU Helper e o /offlevel valem juntos por 8 horas por dia e por conta. Com VIP são 16.",
+      "O MU Helper e o /offlevel valem juntos por 8 horas por dia e por conta. Com VIP são 16. O painel dele (tecla Z) mostra quanto resta hoje, e o chat avisa quando faltam 15 minutos.",
+      "O painel do MU Helper foi refeito: nada mais fica cortado ou fora das caixas, em qualquer resolução, e a engrenagem tem desenho novo.",
       "Chances novas do +10 ao +15, iguais para todo tipo de item: 60, 55, 50, 45, 40 e 35%, ou 75, 65, 55, 50, 45 e 40% com VIP. A sorte soma 10, e a tela mostra a chance real.",
       "Chances novas das joias: Alma 40% (VIP 50%), Vida 30% (VIP 50%) e Harmonia 30% (VIP 50%). A sorte soma 10 na Alma.",
       "No mercado, cada conta anuncia até 10 itens, ou 20 com VIP. O que já está à venda continua.",

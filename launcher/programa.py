@@ -408,6 +408,9 @@ def abas(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int,
     return codigo, [(casa, 11, b"\xe9" + struct.pack("<i", aqui - (clique + 5)) + b"\x90" * 6)], ABAS_PILHA
 
 
+DEPOIS_DO_AVISO = 0x14081BBBA
+
+
 def aviso_do_bau(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
     # Existe uma ReceiveStorageExit solta em 0x1408447E0, mas ninguém a chama: o compilador a copiou para dentro de ProcessPacket, aqui.
     caso = 0x14081BBB2
@@ -417,8 +420,37 @@ def aviso_do_bau(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tu
         ("e8", 0x14052BB10, "48895c2408574883ec20488bd985d278"), ("e8", 0x14052C860, "48895c241048896c2418565741544156")])
     casa = p.posicao(caso)
     assert dados[casa:casa + 25].hex() == "e8b94f5f004c8d054ae03c01ba02000000488bc8e8655e5f00"
-    # mov rcx, r14 (o pacote); call aviso; e nada no lugar do resto do log.
-    return codigo, [(casa, 25, bytes.fromhex("498bcee8") + struct.pack("<i", aqui - (caso + 8)) + b"\x90" * 17)], AVISO_PILHA
+    # mov rcx, r14 (o pacote); call aviso. Os 17 bytes que sobram do log são de da_pocao("estado").
+    assert DEPOIS_DO_AVISO == caso + 8
+    return codigo, [(casa, 8, bytes.fromhex("498bcee8") + struct.pack("<i", aqui - (caso + 8)))], AVISO_PILHA
+
+
+# Poção automática no inventário e tempo do MU Helper no painel dele: launcher/codigo/pocao.c. "estado" é chamada no pacote 0x82, logo depois
+# de aviso_do_bau, que não conhece o código 17; "clique", no lugar do clique de abrir o inventário expandido.
+POCAO = json.loads((Path(__file__).parent / "codigo/pocao.json").read_text(encoding="utf-8"))
+DA_POCAO = DO_JOGO | {"DocumentoDaVista": DO_GUIA["DocumentoDaVista"], "Toggle": (0x140549580, "48895c2408574883ec20488bd98bfa48"),
+                      "GetInto": (0x14019C290, "4883ec28488b014883c0d64883f84b77")}
+
+
+def da_pocao(funcao: str):
+    def bloco(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+        parte = POCAO[funcao]
+        codigo = bytearray.fromhex(parte["codigo"])
+        for onde, nome in parte["trocas"]:
+            alvo, comeco = DA_POCAO[nome]
+            assert comeco is None or dados[p.posicao(alvo):].startswith(bytes.fromhex(comeco)), nome
+            struct.pack_into("<i", codigo, onde, alvo - (aqui + onde + 4))
+        if funcao == "estado":
+            troca = (p.posicao(DEPOIS_DO_AVISO), 17, bytes.fromhex("498bcee8") + struct.pack("<i", aqui - (DEPOIS_DO_AVISO + 8)) + b"\x90" * 9)  # mov rcx, r14; call
+        else:
+            clique = 0x140376E90
+            casa = p.posicao(clique)
+            # sub rsp, 28h; call GetInstance; mov rcx, rax; mov edx, 15 (o inventário expandido); add rsp, 28h; jmp Toggle
+            assert dados[casa:casa + 26] == (b"\x48\x83\xec\x28\xe8" + struct.pack("<i", DO_JOGO["GetInstance"][0] - (clique + 9)) + bytes.fromhex("488bc8ba0f0000004883c428e9")
+                                             + struct.pack("<i", DA_POCAO["Toggle"][0] - (clique + 26))), "o programa do jogo mudou"
+            troca = (casa, 26, b"\xe9" + struct.pack("<i", aqui - (clique + 5)) + b"\xcc" * 21)
+        return bytes(codigo), [troca], bytes.fromhex(parte["pilha"])
+    return bloco
 
 
 # Funções novas que não cabem na sobra do .text. Todas ficam na seção .fcodigo, que o jogo pode ler e executar, nunca escrever.
@@ -430,6 +462,7 @@ CODIGO_NOVO = [
     evento("lista", 0x14081C023, "AddFromPacket"),  # na chegada da lista de comandos
     guia,
     helper,
+    da_pocao("estado"), da_pocao("clique"),
 ]
 
 

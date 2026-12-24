@@ -1,0 +1,44 @@
+/* Painel do MU Helper (tecla Z) e as janelas de ajustes dele. O original deixava a letra maior que as caixas: rótulos cortados, números no
+   canto do campo e textos por cima da borda. Aqui a letra acompanha o painel, em qualquer resolução, e cada coisa tem o seu lugar.
+   Medidas em unidades do painel (190 x 429). Desenho das caixas: docs/design/gerar-botoes.py. */
+
+@spritesheet fh-caixas {
+	src: "../../../fenrir_helper.tga";
+	fh-vazia: 0px 0px 48px 48px;
+	fh-marcada: 48px 0px 48px 48px;
+	fh-opcao: 0px 48px 48px 48px;
+	fh-escolhida: 48px 48px 48px 48px;
+}
+
+.mh-text, .mh-extra-row { font-size: calc(8.8px * var(--root-scale)); line-height: calc(11px * var(--root-scale)); }
+.mh-text { color: #e4dccb; }
+.mh-text.mh-title { font-size: calc(10px * var(--root-scale)); color: #ffdc78; }
+
+/* Caixas de marcar e de escolher. */
+.mh-check, .mh-check .checkbox-box { width: 12px; height: 12px; }
+.mh-check .checkbox-box { decorator: image(fh-vazia); }
+.mh-check .checkbox-box.checked { decorator: image(fh-marcada); }
+.mh-check.mh-radio .checkbox-box { decorator: image(fh-opcao); }
+.mh-check.mh-radio .checkbox-box.checked { decorator: image(fh-escolhida); }
+.mh-check .checkbox-box:hover { filter: brightness(1.35); }
+.mh-check .checkbox-label { left: 15px; top: 1.2px; }
+
+/* Campos: o fundo é o próprio campo, com o número no meio dele. */
+.mh-number-plate, .mh-string-plate { display: none; }
+.mh-field { box-sizing: border-box; border: 1px #7a6340; border-radius: 2px; background-color: #0a0907; color: #ffdc78; padding: 0; text-align: center;
+	font-size: calc(8.8px * var(--root-scale)); height: calc(13px * var(--root-scale)); line-height: calc(12.6px * var(--root-scale)); }
+.mh-field:focus { border-color: #f0a850; }
+
+/* Botões: o rótulo no meio, com folga dos dois lados. */
+.mh-text.mh-btn-label { margin-top: 0; color: #e4dccb; }
+.mh-btn-setting { height: 18px; }
+.mh-text.mh-btn-label-setting { font-size: calc(7.5px * var(--root-scale)); }
+.mh-text.mh-btn-label-igs { font-size: calc(8.8px * var(--root-scale)); }
+
+/* Tempo do MU Helper que resta hoje: publico/jogo/trava/NaTela.cs manda, e launcher/codigo/pocao.c escreve em #m-hora. */
+.fh-tempo { display: block; position: absolute; left: 14px; top: 31px; width: 161px; height: 14px; border-top: 1px #c8823090; border-bottom: 1px #c8823090;
+	decorator: linear-gradient(90deg, #f07a2800, #f07a2840 50%, #f07a2800); pointer-events: none; }
+.fh-tempo .sharp-text { display: block; position: absolute; top: 1.2px; white-space: nowrap; font-size: calc(8.8px * var(--root-scale)); line-height: calc(11px * var(--root-scale)); color: #e4dccb; }
+.fh-tempo #m-hora { display: inline; font-weight: bold; color: #ffdc78; }
+.pouco .fh-tempo #m-hora { color: #ffa040; }
+.acabou .fh-tempo #m-hora { color: #ff6a50; }
