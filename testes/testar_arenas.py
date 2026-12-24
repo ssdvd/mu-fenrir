@@ -29,7 +29,7 @@ IP, REDE = os.environ["IP_BOT"], os.environ.get("REDE_BOT", "").split()
 BOT = [os.environ.get("IMAGEM_BOT", "mu-online-carga")]
 SERIAL = json.loads(base64.b64decode(json.loads((RAIZ / "publico/site/app/estatico/atualizacao/versao.json").read_text())["dados"]))["serial"]
 sufixo, SENHA, ZEN = secrets.token_hex(2), secrets.token_hex(8), 1_000_000
-FORTE, FRACO, FOGE, FICA, PEDE, MUDO, CAIU = todos = [n + sufixo for n in ("for", "fra", "fog", "fic", "ped", "mud", "cai")]
+FORTE, FRACO, FOGE, FICA, PEDE, MUDO, CAIU, QUER, NEGA = todos = [n + sufixo for n in ("for", "fra", "fog", "fic", "ped", "mud", "cai", "que", "neg")]
 
 
 def sql(texto):
@@ -61,7 +61,7 @@ def qual(lugar):
 
 sql("".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
   values (gen_random_uuid(), '{n}', public.crypt('{SENHA}', public.gen_salt('bf', 8)), '', '', now(), 0, 0, '', false);""" for n in todos))
-with ThreadPoolExecutor(7) as p:  # a primeira entrada cria o personagem, com o nome da conta
+with ThreadPoolExecutor(9) as p:  # a primeira entrada cria o personagem, com o nome da conta
     list(p.map(lambda n: jogar(n, "esperar:2"), todos))
 time.sleep(3)  # a saída grava o personagem
 
@@ -83,8 +83,10 @@ roteiros = {
     PEDE: ["esperar:12", f"desafiar:{MUDO}", "aguardar:1"],
     MUDO: ["esperar:90"],
     CAIU: ["esperar:6", "onde"],
+    QUER: ["esperar:8", f"desafiar:{NEGA}", "esperar:12"],
+    NEGA: ["esperar:6", f"recusar:{QUER}", "esperar:4"],
 }
-with ThreadPoolExecutor(7) as p:
+with ThreadPoolExecutor(9) as p:
     saidas = dict(zip(roteiros, p.map(lambda n: jogar(n, *roteiros[n]), roteiros)))
 time.sleep(3)
 if os.environ.get("MOSTRAR"):
@@ -106,15 +108,17 @@ assert duelo(FOGE, 3) and duelo(FICA, 3) and qual(fim_c) is None and qual(fim_d)
 print("segundo duelo ao mesmo tempo na Arena de Duelo, encerrado por teleporte")
 
 assert any(r[0] == 15 for r in duelo(PEDE, 1)), "o pedido sem resposta não venceu"
+# A recusa chega na hora, e não um minuto depois.
+assert any(r[0] == 15 for r in duelo(QUER, 1)), "quem desafiou não soube da recusa"
 # Ele entra no jogo em 163, 117 e sai de lá em um segundo, antes do primeiro passo do roteiro: duas entradas no mapa, com dois avisos
 # de terreno cada, ou mais, porque o OpenMU sorteia a chegada na cidade e repete quando cai em cima da fonte ou de um canteiro.
 fim_e = lugares(CAIU)[-1]
 assert saidas[CAIU].count("terreno: ") >= 4 and qual(fim_e) is None, f"quem entrou no jogo dentro da arena devia ir para a cidade: {fim_e}"
 
-for n in (FORTE, FRACO, FOGE, FICA, PEDE):
+for n in (FORTE, FRACO, FOGE, FICA, PEDE, QUER, NEGA):
     # Estado até 3 é jogador comum; o PK começa no 4.
     zen, mortes, estado = map(int, sql(f"""select i."Money", c."PlayerKillCount", c."State" from data."Character" c join data."ItemStorage" i on i."Id" = c."InventoryId" where c."Name" = '{n}'""").split("|"))
     assert mortes == 0 and estado <= 3, f"{n} ficou com PK: {mortes} mortes, estado {estado}"
     gasto = ZEN - zen - (0 if n != FOGE else 2000)  # o teleporte para Lorencia custa 2.000
-    assert gasto == (0 if n == PEDE else 30000), f"{n} gastou {gasto} de Zen"
+    assert gasto == (0 if n in (PEDE, QUER, NEGA) else 30000), f"{n} gastou {gasto} de Zen"
 print("ok arena de x1: dois duelos ao mesmo tempo, sem PK, 30.000 de Zen de cada um, pedido vencido e arena vazia no fim")
