@@ -6,7 +6,7 @@
 -- terreno do nosso. Chefe não entra em spot. "fora do guia" é o spot que o F1 não mostra, para o jogador descobrir: ao mudar, rode launcher/extrair-ajuda.py.
 -- Cada ponto de chegada do menu de mover tem quatro spots ou mais por perto, e o nome dele é o do menu ("Devias 3"). Os monstros ficam mais fortes
 -- aos poucos, conforme se afasta da chegada: spot vizinho, ou no caminho até ele, nunca é muito mais forte. testes/testar_guia.py confere os vizinhos.
--- No fim, a chance dos itens das missões da segunda classe e a retirada das peças do Illusion Temple.
+-- No fim, a chance dos itens das missões da segunda classe, a retirada das peças do Illusion Temple e os bosses.
 -- As portas dos cercados da Arena são abertas pelo plugin (publico/jogo/trava/Arena.cs). Vale na próxima subida do jogo.
 create schema if not exists preparo;
 create table if not exists preparo.aplicado (lote text primary key, quando timestamptz not null default now());
@@ -579,4 +579,28 @@ do $$ declare grupos uuid[]; begin
     where m."Id" = c."MonsterDefinitionId" and m."Number" = 238 and c."Number" = 37;
 end $$;
 insert into preparo.aplicado (lote) values ('sem-illusion-temple-1');
+\endif
+
+-- Bosses. O prêmio (Caixas de Kundun e o drop especial) é do plugin publico/jogo/trava/Bosses.cs: aqui se desliga o sorteio comum deles, que dava
+-- Zen ou um item qualquer, e aumenta o tempo dos que renasciam em 2 min 30 s. Death Beam Knight (63), Dark Phoenix (77) e Hell Maine (309) ficam
+-- como estavam, com o item da missão do nível 380. Os dourados que não davam caixa ganham a do dourado de força parecida.
+select not exists (select from preparo.aplicado where lote = 'bosses-1') as faltam_bosses \gset
+\if :faltam_bosses
+do $$ declare feitos int; begin
+  update config."MonsterDefinition" set "NumberOfMaximumItemDrops" = 0
+    where "Number" in (38, 49, 59, 161, 181, 189, 197, 267, 275, 295, 338, 349, 361, 362, 363, 459);
+  get diagnostics feitos = row_count;
+  if feitos <> 16 then raise exception 'bosses: esperava 16 monstros, achei %', feitos; end if;
+  update config."MonsterDefinition" set "RespawnDelay" = case "Number" when 59 then interval '1 hour' else interval '30 minutes' end where "Number" in (38, 49, 59);
+  -- Soldado Dourado: +1, do Goblin. Vepar Dourado: +2, do Titã. Roda Dourada: +3, do Dragão.
+  insert into config."MonsterDefinitionDropItemGroup" ("MonsterDefinitionId", "DropItemGroupId")
+    select sem."Id", x."DropItemGroupId" from (values (54, 78), (81, 53), (83, 79)) par(sem, com)
+    join config."MonsterDefinition" sem on sem."Number" = par.sem join config."MonsterDefinition" com on com."Number" = par.com
+    join config."MonsterDefinitionDropItemGroup" x on x."MonsterDefinitionId" = com."Id"
+    join config."DropItemGroup" g on g."Id" = x."DropItemGroupId" and g."Chance" >= 1 and g."ItemLevel" between 8 and 12
+    on conflict do nothing;
+  get diagnostics feitos = row_count;
+  if feitos <> 3 then raise exception 'bosses: esperava a caixa de 3 dourados, achei %', feitos; end if;
+end $$;
+insert into preparo.aplicado (lote) values ('bosses-1');
 \endif

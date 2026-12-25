@@ -80,6 +80,7 @@ sealed partial class Bot
                 break;
             case 0x17 when (((p[3] & 0x7F) << 8) | p[4]) == _id: Console.WriteLine("morreu"); break;
             case 0x1C when !longo && p.Length > 8 && p[3] != 0: Console.WriteLine($"mapa: {(p[5] << 8) | p[6]}"); break;
+            case 0x2F: Console.WriteLine("zen"); break;
             case 0x86: Console.WriteLine($"mistura: {p[3]}"); break;
         }
     }

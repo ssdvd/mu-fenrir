@@ -155,10 +155,10 @@ sql("""update config."DropItemGroup" set "Chance" = 0.5 where "Id"::text like 'f
 missoes("0, 1", 1)
 torre_de_kanturu("'null'")
 reiniciar(JOGO)
-matar = [p for _ in range(5) for p in (*["dizer:/createmonster 361"] * 3, "dizer:/createmonster 354", "dizer:/killall", "esperar:4000")]
+matar = [p for _ in range(5) for p in (*["dizer:/createmonster 576"] * 3, "dizer:/createmonster 354", "dizer:/killall", "esperar:4000")]
 lugar(GM, 0, 134, 78)  # fora da cidade: na zona segura monstro não nasce
 em_lorencia = []
-# Os monstros de Lorencia vão até o nível 20 e pouco: item de nível 60 para cima só pode ser do Nightmare.
+# Os monstros de Lorencia vão até o nível 20 e pouco: item de nível 60 para cima só pode ser do Narcondra.
 altos = set(sql("""select "Group" || '-' || "Number" from config."ItemDefinition" where "Group" <= 11 and "DropLevel" >= 60""").splitlines())
 rodadas = 0
 joias = set()
@@ -167,7 +167,7 @@ while rodadas < 4 and not (any(i["item"] in altos for i in em_lorencia) and "12-
     joias = {i["item"] for i in em_lorencia} & {"12-15", "14-13", "14-14", "14-16", "14-22"}
     rodadas += 1
 confere_itens(em_lorencia, 1, "monstro")
-assert any(i["item"] in altos for i in em_lorencia), f"o Nightmare (nível 145) não deu equipamento: {em_lorencia}"
+assert any(i["item"] in altos for i in em_lorencia), f"o Narcondra (nível 120) não deu equipamento: {em_lorencia}"
 assert not any(i["item"] in (PEDRA, PENDENTE) for i in em_lorencia), "item de Kanturu caiu em Lorencia"
 assert "12-15" in joias and len(joias) >= 3, f"poucas joias, e a chance estava alta: {joias}"
 x, y = sql("""select s."X1", s."Y1" from config."MonsterSpawnArea" s join config."GameMapDefinition" g on g."Id" = s."GameMapId" join config."MonsterDefinition" m

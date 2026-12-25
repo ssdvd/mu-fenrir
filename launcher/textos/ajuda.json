@@ -228,20 +228,28 @@
    ["passos", ["Junte *5 Pedaços de Papel Suspeito*, um em cima do outro. Eles viram uma *Ordem de Gaion*.", "Com o grupo formado, leve a ordem ao Jerinteu, em Devias (229, 221).", "Vença cada zona em até 10 minutos e siga para a próxima.", "No domingo a entrada é outra: o *Secromicon completo*, feito com seis fragmentos no Goblin do Caos."]],
    ["h", "Um castelo por dia"], ["p", "Cada dia da semana tem monstros e chefe diferentes. Não tem horário: dá para entrar o dia todo."],
    ["aviso", "14-101", "O Pedaço de Papel cai de monstros do nível 32 para cima: 1 em cada 1.000 mortes."]]},
+  {"nome": "Bosses", "blocos": [
+   ["titulo", "Bosses", "Deixam Caixas de Kundun em toda morte, e nenhum Zen."],
+   ["tabela", ["Boss", "Onde", ">Renasce", ">Caixas", "E mais"], [["Balrog", "Lost Tower 7", "30 min", "3 da +2", "1 joia"], ["Hydra", "Atlans", "30 min", "3 da +3", "20%: excelente"], ["Zaikan", "Tarkan", "1 hora", "4 da +4", "20%: excelente"], ["Erohim", "Land of Trials", "12 horas", "20 da +5", "3 joias e 1 excelente"], ["Selupan", "LaCleon", "12 horas", "20 da +5", "3 joias e 2 excelentes"], ["Mãos de Maya", "Torre de Kanturu", "evento", "4 da +5", "1 joia cada"], ["Pesadelo", "Torre de Kanturu", "evento", "12 da +5", "3 Pedras e 1 excelente"], ["Balgass", "Crywolf", "evento", "12 da +5", "2 joias e 2 excelentes"]]],
+   ["p", "Death Beam Knight, Dark Phoenix e Hell Maine não deixam caixa: deles cai o item da missão da *terceira classe*."]]},
+  {"nome": "Ilusão de Kundun", "blocos": [
+   ["titulo", "Ilusão de Kundun", "O boss no fim de cada Kalima. Renasce em 3 horas."],
+   ["tabela", ["Kalima", ">Caixas de Kundun", "E mais"], [["Kalima 1", "3 da +1", "1 joia"], ["Kalima 2", "4 da +2", "1 joia"], ["Kalima 3", "5 da +3", "1 joia"], ["Kalima 4", "6 da +4", "1 item <ve>excelente</ve>"], ["Kalima 5", "7 da +5", "1 item <ve>excelente</ve>"], ["Kalima 6", "8 da +5", "1 item <ve>excelente</ve>"], ["Kalima 7", "10 da +5", "1 item <ve>excelente</ve>"]]],
+   ["p", "A joia é Bênção, Alma, Vida ou Criação, por sorteio."]]},
   {"nome": "Invasão Dourada", "blocos": [
    ["titulo", "Invasão Dourada", "Monstros dourados nos mapas por 30 minutos."],
    ["tabela", ["Monstro", "Mapa", ">Quantos", "O que deixa"], [["Dragão Budge Dourado", "Lorencia", "20", "Caixa da Sorte"], ["Goblin Dourado", "Noria", "20", "Caixa de Kundun +1"], ["Titã Dourado", "Devias", "10", "Caixa de Kundun +2"], ["Dragão Dourado", "Lorencia, Noria ou Devias", "10", "Caixa de Kundun +3"], ["Rei Lagarto Dourado", "Atlans", "10", "Caixa de Kundun +4"], ["Tantallos Dourado", "Tarkan", "10", "Caixa de Kundun +5"]]],
-   ["p", "Também aparecem o Soldado Dourado, em Devias, o Vepar Dourado, em Atlans, e a Roda Dourada, em Tarkan. Eles não deixam caixa."],
+   ["p", "Também aparecem o Soldado Dourado, em Devias (caixa +1), o Vepar Dourado, em Atlans (+2), e a Roda Dourada, em Tarkan (+3)."],
    ["p", "Veja em *Caixas* o que pode vir em cada uma."],
    ["aviso", "14-19", "O jogo avisa quando começa. Horários na *tecla H*."]]},
   {"nome": "Dragão Vermelho", "blocos": [
    ["titulo", "Dragão Vermelho", "Cinco dragões atacam uma cidade por 30 minutos."],
-   ["passos", ["O aviso diz qual é o mapa: Lorencia, Noria ou Devias.", "Procure os dragões fora da cidade. Eles voam pelo mapa inteiro.", "Cada um deixa *sempre uma joia*: Caos, Bênção ou Alma."]],
+   ["passos", ["O aviso diz qual é o mapa: Lorencia, Noria ou Devias.", "Procure os dragões fora da cidade. Eles voam pelo mapa inteiro.", "Cada um deixa *sempre uma joia*, Caos, Bênção ou Alma, e *2 Caixas de Kundun +2*."]],
    ["itens", ["12-15", "14-13", "14-14"]],
    ["aviso", "14-19", "O jogo avisa quando começa. Horários na *tecla H*."]]},
   {"nome": "Mago Branco", "blocos": [
    ["titulo", "Mago Branco", "Um mago e a tropa de ogros invadem um mapa por 30 minutos."],
-   ["passos", ["O aviso diz qual é o mapa: Lorencia, Noria ou Devias.", "O *Mago Branco* deixa sempre uma Joia da Bênção.", "Os ogros soldados e arqueiros deixam o *Anel do Mago* em 8 de cada 10 mortes."]],
+   ["passos", ["O aviso diz qual é o mapa: Lorencia, Noria ou Devias.", "O *Mago Branco* deixa sempre uma Joia da Bênção e *3 Caixas de Kundun +3*.", "Os ogros soldados e arqueiros deixam o *Anel do Mago* em 8 de cada 10 mortes."]],
    ["itens", ["14-13"]],
    ["aviso", "14-19", "O jogo avisa quando começa. Horários na *tecla H*."]]},
   {"nome": "Crywolf", "blocos": [
@@ -444,7 +452,7 @@
   ["titulo", "Caixas", "Jogue a caixa no chão, fora do inventário, para abrir."],
   ["tabela", ["", "Caixa", "Quem deixa", "O que vem"], [["<i 14-11>", "Caixa da Sorte", "Dragão Budge Dourado", "50%: um item +6. Senão, 10.000 Zen"], ["<i 14-11>", "Caixa de Kundun +1", "Goblin Dourado", "Sempre um item <ve>excelente</ve>"], ["<i 14-11>", "Caixa de Kundun +2", "Titã Dourado", "Sempre um item <ve>excelente</ve>"], ["<i 14-11>", "Caixa de Kundun +3", "Dragão Dourado", "Sempre um item <ve>excelente</ve>"], ["<i 14-11>", "Caixa de Kundun +4", "Rei Lagarto Dourado", "Sempre um item <ve>excelente</ve>"], ["<i 14-11>", "Caixa de Kundun +5", "Tantallos Dourado", "Sempre um item <ve>excelente</ve>"]]],
   ["h", "Como conseguir"],
-  ["passos", ["Espere a *Invasão Dourada*. Os horários estão na tecla H, e o jogo avisa quando ela começa.", "Procure os monstros dourados. A página Eventos diz em que mapa cada um aparece.", "Derrote o monstro. Ele sempre deixa a caixa da tabela."]],
+  ["passos", ["Espere a *Invasão Dourada*. Os horários estão na tecla H, e o jogo avisa quando ela começa.", "Procure os monstros dourados. A página Eventos diz em que mapa cada um aparece.", "Derrote o monstro. Ele sempre deixa a caixa da tabela. Os *bosses* deixam várias: veja em Eventos."]],
   ["h", "Anel do Mago"],
   ["p", "Os ogros do Mago Branco deixam. Também se abre jogando no chão."],
   ["aviso", "14-53", "Número maior, item melhor. Em 2 de cada 100, o item vem com *sorte e 2 opções excelentes*."]]},
@@ -452,7 +460,7 @@
   ["titulo", "Onde conseguir", "O caminho mais curto para cada coisa."],
   ["tabela", ["", "O que", "Onde", "Chance por morte"], [
    ["<i 0-5>", "Itens comuns", "Qualquer monstro. Quanto maior o nível dele, melhor o item", "30%, VIP 40%"],
-   ["<i 8-1>", "<ve>Excelentes</ve>", "Caixas de Kundun, na Invasão Dourada ou na loja (X)", "Sempre"],
+   ["<i 8-1>", "<ve>Excelentes</ve>", "Caixas de Kundun, nos bosses, na Invasão Dourada ou na loja (X)", "Sempre"],
    ["<i 14-13>", "Joias", "Monstros do nível 72 para cima, como os da Arena", "1 em 200"],
    ["<i 13-14>", "Pena de Loch", "Icarus, monstros do nível 82 para cima", "1 em 1.000"],
    ["<i 14-17>", "Peças de ingresso", "Qualquer mapa de caça", "1 em 100"],
