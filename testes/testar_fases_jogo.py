@@ -95,8 +95,20 @@ def confere_itens(caidos, fase, origem):
     assert not fora, f"{origem} na fase {fase}: {fora}"
 
 
+def missoes(numeros, chance=None):
+    """Lê a chance dos itens das missões da Sevina e do Marlon. Com chance, troca antes."""
+    onde = f"""(select r."DropItemGroupId" from config."QuestDefinition" q join config."QuestItemRequirement" r on r."QuestDefinitionId" = q."Id"
+      where q."Group" = 0 and q."Number" in ({numeros}))"""
+    if chance:
+        sql(f"""update config."DropItemGroup" set "Chance" = {chance} where "Id" in {onde}""")
+    return sql(f"""select "Chance" from config."DropItemGroup" where "Id" in {onde}""").splitlines()
+
+
 # 1. Subir de novo sem mudar nada.
 sql("select fases.drops_por_mapa(); select fases.joias_dos_monstros()")  # se uma rodada anterior parou no meio, a chance ainda está alta
+if missoes("0, 1") == ["1"] * 8:
+    missoes("0, 1", 0.005)
+assert missoes("0, 1") == ["0.005"] * 8 and missoes("2, 3") == ["0.001"] * 5, "chance dos itens das missões"
 antes = sql(ESTADO)
 assert sql("select fase from fases.estado") == "1"
 desde = sql("select mudou_em from fases.estado")
@@ -140,6 +152,7 @@ def torre_de_kanturu(ate):
 
 # 2. Drops, caixas e máquina na fase 1. Só aqui a chance dos itens de Kanturu e das joias sobe, para aparecerem em poucas mortes.
 sql("""update config."DropItemGroup" set "Chance" = 0.5 where "Id"::text like 'fa5e0001-%' or "Id"::text like 'fa5e0002-%'""")
+missoes("0, 1", 1)
 torre_de_kanturu("'null'")
 reiniciar(JOGO)
 matar = [p for _ in range(5) for p in (*["dizer:/createmonster 361"] * 3, "dizer:/createmonster 354", "dizer:/killall", "esperar:4000")]
@@ -166,6 +179,32 @@ assert any(i["item"] == PENDENTE for i in em_kanturu), f"o Moonstone Pendant nã
 pedras = sum(i["item"] == PEDRA for i in em_kanturu)
 assert pedras, f"a Gemstone não caiu em Kanturu: {em_kanturu}"
 print(f"ok monstros: {len(em_lorencia)} itens em Lorencia, com {len(joias)} tipos de joia e nada de Kanturu; {len(em_kanturu)} em Kanturu, com o pendente e {pedras} Gemstones; todos da fase 1")
+
+
+def cacar_na_missao(mapa, numero, minimo, maximo):
+    """Com a missão ativa (ou sem nenhuma), mata dois monstros da faixa de nível e devolve o que caiu das missões da segunda classe.
+
+    Cada caça é em um mapa: o OpenMU só guarda 512 quedas no chão por mapa, cada uma por 1 minuto, e o /killall quase enche."""
+    monstro = sql(f"""select m."Number" from config."MonsterDefinition" m join config."MonsterAttribute" a on a."MonsterDefinitionId" = m."Id"
+      join config."AttributeDefinition" d on d."Id" = a."AttributeDefinitionId" join config."MonsterSpawnArea" s on s."MonsterDefinitionId" = m."Id"
+      where split_part(d."Designation", '||', 1) = 'Level' and a."Value" between {minimo} and {maximo} and s."Id"::text like 'f3e41700-%' order by 1 limit 1""")
+    sql(f"""delete from data."CharacterQuestState" where "CharacterId" = (select "Id" from data."Character" where "Name" = '{GM}');
+    insert into data."CharacterQuestState" ("Id", "ActiveQuestId", "CharacterId", "Group", "ClientActionPerformed")
+      select gen_random_uuid(), q."Id", c."Id", 0, false from data."Character" c, config."QuestDefinition" q join config."CharacterClass" k on k."Id" = q."QualifiedCharacterId"
+      where c."Name" = '{GM}' and k."Number" = 4 and q."Group" = 0 and q."Number" = {numero}""")
+    lugar(GM, mapa, *sql(f"""select s."X1", s."Y1" from config."MonsterSpawnArea" s join config."GameMapDefinition" g on g."Id" = s."GameMapId"
+      where g."Number" = {mapa} and s."Id"::text like 'f3e41700-%' order by 1, 2 limit 1""").split("|"))
+    saida = itens(bot("itens", GM, *[f"dizer:/createmonster {monstro}"] * 2, "esperar:1500", "dizer:/killall", "esperar:4000"))  # o monstro demora a entrar no mapa
+    assert saida, f"nada caiu no mapa {mapa}"
+    return {i["item"] for i in saida} & {"14-23", "14-24", "14-25", "14-26", "14-68"}
+
+
+# O robô é Cavaleiro Negro. A chance está em 100%: o que não cair é porque a regra não deixa.
+vistos = [cacar_na_missao(*c) for c in ((80, -1, 45, 60), (81, 0, 45, 60), (57, 0, 62, 76), (34, 1, 62, 76), (33, 1, 45, 60))]
+assert vistos == [set(), {"14-23"}, set(), {"14-24"}, set()], f"itens das missões da segunda classe: {vistos}"
+sql(f"""delete from data."CharacterQuestState" where "CharacterId" = (select "Id" from data."Character" where "Name" = '{GM}')""")
+missoes("0, 1", 0.005)
+print("ok segunda classe: Pergaminho e Espada Quebrada só caem com a missão ativa e na faixa de nível dela; chance de 5 em 1.000 no banco")
 
 
 def abrir_caixas(fase):
