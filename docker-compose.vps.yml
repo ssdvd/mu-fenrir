@@ -94,8 +94,9 @@ services:
       SITE_DB_PW: ${SITE_DB_PW:?defina SITE_DB_PW}
       SITE_CHAVE_API: ${SITE_CHAVE_API:?defina SITE_CHAVE_API}
       SITE_SEGREDO_SESSAO: ${SITE_SEGREDO_SESSAO:?defina SITE_SEGREDO_SESSAO}
-      SITE_ORIGEM: ${SITE_ORIGEM:-https://mu-fenrir.ssdvdlab.tech}
-      SITE_HOST_ANTIGO: mu-online.ssdvdlab.tech
+      SITE_ORIGEM: ${SITE_ORIGEM:-https://mufenrironline.com.br}
+      # Endereços que só levam ao de cima. Os launchers já instalados ainda buscam a versão neles: não tire do Coolify.
+      SITE_HOST_ANTIGO: mu-fenrir.ssdvdlab.tech mu-online.ssdvdlab.tech www.mufenrironline.com.br
       # 0 fecha o cadastro sem tirar o site do ar.
       SITE_CADASTRO_ABERTO: ${SITE_CADASTRO_ABERTO:-1}
       # Chave Pix e nome de quem recebe, mostrados na página de doação. Sem a chave, a página diz que ainda não abriu.

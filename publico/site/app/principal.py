@@ -26,9 +26,10 @@ from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as ErroHttp
 
 ORIGEM = os.environ["SITE_ORIGEM"].rstrip("/")
-# Endereço que o site já teve. As páginas mudam para o novo; /atualizacao/ segue respondendo, porque os launchers já
-# instalados buscam a versão ali.
-HOST_ANTIGO = os.environ.get("SITE_HOST_ANTIGO", "")
+# Endereços que o site já teve, separados por espaço. As páginas mudam para o novo. O que o launcher busca segue respondendo ali, porque os
+# já instalados só conhecem o endereço antigo e o .NET Framework não segue o 308.
+HOST_ANTIGO = os.environ.get("SITE_HOST_ANTIGO", "").split()
+DO_LAUNCHER = {"/ServerList.json", "/novidades.json", "/api/estado"}
 JOGO = os.environ.get("JOGO_URL", "http://mu-online:8080")
 CHAVE = os.environ["SITE_CHAVE_API"]
 ABERTO = os.environ.get("SITE_CADASTRO_ABERTO", "1") == "1"
@@ -146,8 +147,8 @@ def ip_de(request: Request) -> str:
 
 @app.middleware("http")
 async def proteger(request: Request, seguir):
-    if HOST_ANTIGO and request.url.hostname == HOST_ANTIGO and request.method in ("GET", "HEAD") \
-            and not request.url.path.startswith("/atualizacao/"):
+    if request.url.hostname in HOST_ANTIGO and request.method in ("GET", "HEAD") \
+            and not request.url.path.startswith("/atualizacao/") and request.url.path not in DO_LAUNCHER:
         return RedirectResponse(ORIGEM + request.url.path, 308)
     # Só o próprio site pode mandar formulários (CSRF). O aviso do Mercado Pago vem de fora, não usa o cookie e traz a própria assinatura.
     if request.method not in ("GET", "HEAD") and request.headers.get("origin") != ORIGEM and request.url.path != AVISO_MP:
