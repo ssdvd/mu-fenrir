@@ -2,7 +2,8 @@
 
 Os textos ficam em textos/consumiveis.json: por item (grupo-número) uma lista de linhas, ou uma lista por faixa de nível. Os da loja vêm do
 loja.json, e os orbes e pergaminhos de habilidade, do descricoes.json. O jogo já lê a descrição de cada item em Data/Items, então nada disto
-passa pelo Main.exe. Uma linha vazia laranja logo no começo da dica marca o item para a tela (tooltip.rml), que põe o visual das habilidades.
+passa pelo Main.exe. Uma linha roxa em branco logo no começo da dica marca o item para a tela (tooltip.rml), que põe o visual das habilidades.
+Linha vazia de verdade não serve: o jogo joga fora a cor dela (LegacyTextListTooltip.cpp, BuildLines). Por isso a marca e o traço têm um espaço que não quebra.
 """
 import json
 import re
@@ -14,7 +15,9 @@ ARQUIVOS = {12: "Group12_Wing", 13: "Group13_Helper", 14: "Group14_Potion", 15: 
 # Linhas originais que continuam: quantidade, partes que faltam e o que não pode ser feito com o item.
 FICAM = ("@numberOfItems", "@cannotBeSold", "@cannotStoreInVault", "@cannotBeTraded", "@remainingTimeShown", "@whenYouRightClick")
 SEM_LINHA_DE_CLASSE = ("noClassLines", "noClassOrDurabilityLines")
-MARCA = {"text": "", "color": "orange"}
+EM_BRANCO = "\u00a0"
+MARCA = {"text": {"en": EM_BRANCO, "pt": EM_BRANCO}, "color": "redPurple"}
+TRACO = {"text": {"en": EM_BRANCO, "pt": EM_BRANCO}, "color": "violet"}
 
 
 def ler(nome: str):
@@ -58,9 +61,13 @@ def textos() -> dict[str, list[tuple[tuple[int, int] | None, str]]]:
     return saida
 
 
-def linha(texto: str, faixa: tuple[int, int] | None) -> dict:
+def nos_niveis(linha: dict, faixa: tuple[int, int] | None) -> dict:
+    return {**linha, **({"levels": list(faixa)} if faixa else {})}
+
+
+def linha(texto: str) -> dict:
     # O "en" é obrigatório no formato do jogo, e o MU Fenrir só tem português.
-    return {"text": texto and {"en": texto, "pt": texto}, "color": "yellow", **({"levels": list(faixa)} if faixa else {}), "after": "options"}
+    return {"text": {"en": texto, "pt": texto}, "color": "yellow"}
 
 
 def descrever(grupo: int, dados: bytes) -> bytes:
@@ -78,14 +85,14 @@ def descrever(grupo: int, dados: bytes) -> bytes:
         # Fica também o que é só de um nível que não descrevemos.
         fora = lambda x: None not in faixas and "levels" in x and all(x["levels"][1] < a or x["levels"][0] > b for a, b in faixas)  # noqa: E731, B023
         novas = [x for x in original.get("description", []) if x["text"] in FICAM or fora(x)]
-        novas += [linha("", f) for f in tracos] + [linha(t, f) for f, t in linhas]
+        novas += [{**nos_niveis(x, f), "after": "options"} for x, f in [(TRACO, f) for f in tracos] + [(linha(t), f) for f, t in linhas]]
         # Sem as linhas vazias do fim. Os itens de habilidade mostram a classe, então a que vem antes dela fica.
         mudancas = json.loads(json.dumps(original.get("tooltipLayoutChanges", {})))
         esconder = ["blankAfterOptions"]
         if original.get("tooltipLayout") not in SEM_LINHA_DE_CLASSE and "classRequirements" not in original:
             esconder.append("classLinesBlank")
         mudancas["hide"] = list(dict.fromkeys(mudancas.get("hide", []) + esconder))
-        marcas = [{**MARCA, **({"levels": list(f)} if f else {})} for f in tracos]
+        marcas = [nos_niveis(MARCA, f) for f in tracos]
         mudancas["add"] = mudancas.get("add", []) + [{"after": "firstRow", "lines": marcas}]
 
         inicio = re.search(rf'^      "number": {numero},$', texto, re.M)
@@ -106,5 +113,5 @@ def descrever(grupo: int, dados: bytes) -> bytes:
 
 def telas() -> list[tuple[str, str]]:
     """Trocas no tooltip.rml, depois das de descricoes.telas(). A lista curta não é lida fora do limite: o ternário só avalia o lado escolhido."""
-    marca = "lines.size &lt; 3 ? 1 == 0 : (lines[1].is_half_spacer &amp;&amp; lines[1].color_orange)"
+    marca = "lines.size &lt; 3 ? 1 == 0 : lines[1].color_redpurple"
     return [('data-class-tt-button-hint="button_hint"', f'data-class-tt-button-hint="button_hint" data-class-consumir="{marca}"')]

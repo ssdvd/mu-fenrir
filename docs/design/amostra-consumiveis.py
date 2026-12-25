@@ -34,7 +34,7 @@ def dica(chave, nivel, quantidade):
     for x in i["description"]:
         if no_nivel(x, nivel):
             t = pt(x["text"]).replace("{durability}", str(quantidade))
-            classe = "traco" if not t else {"yellow": "texto", "red": "vermelho"}.get(x.get("color"), "normal")
+            classe = "traco" if not t.strip() else {"yellow": "texto", "red": "vermelho"}.get(x.get("color"), "normal")
             s += f'<div class="{classe}">{html.escape(t)}</div>'
     return f'<div class="dica">{s}</div>'
 

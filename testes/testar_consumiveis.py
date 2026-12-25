@@ -2,6 +2,7 @@
 
 Uso: python testes/testar_consumiveis.py [pasta com os arquivos originais do cliente]. Sem a pasta, pula a parte que lê Data/Items.
 """
+import html
 import json
 import re
 import sys
@@ -48,6 +49,40 @@ for base, vida in ((1, "vida"), (4, "mana")):
 cura = re.search(r'\'"TotalRecoverPercentage": (\d+),\'\)\n  where "TypeId" = \'58518298', (RAIZ / "publico/backup/preparo.sql").read_text(encoding="utf-8"))
 conferir("a Maçã cura o que o preparo.sql manda", cura and f"Recupera {cura[1]}% da vida máxima" in junto["14-0"], junto["14-0"])
 
+
+def classes(linha):
+    """Classes que a tela dá à linha. Como o BuildLines do MuMain (LegacyTextListTooltip.cpp): a linha vazia vira espaço e perde a cor e o negrito."""
+    texto = linha["text"]["pt"] if isinstance(linha["text"], dict) else linha["text"]
+    if texto in ("", " "):
+        return {"tt-line", "tt-half-spacer" if not texto else "tt-full-spacer"}
+    return {"tt-line", "tt-" + linha.get("color", "white").lower()} | ({"bold"} if linha.get("bold") else set())
+
+
+vazia, titulo, corpo = {"text": ""}, {"text": "Item", "bold": True}, consumiveis.linha("Texto.")
+marca = html.unescape(re.search(r'data-class-consumir="([^"]*)"', consumiveis.telas()[0][1])[1])
+pede = re.fullmatch(r"lines\.size < 3 \? 1 == 0 : lines\[1\]\.color_(\w+)", marca)
+liga = lambda linhas: f"tt-{pede[1]}" in classes(linhas[1])  # noqa: E731
+conferir("a tela reconhece a marca depois de o jogo montar as linhas", pede and liga([vazia, consumiveis.MARCA, titulo]), marca)
+conferir("a tela não muda a dica dos outros itens", pede and not liga([vazia, titulo, vazia]) and not liga([titulo, vazia, corpo]), marca)
+rcss = re.sub(r"/\*.*?\*/", "", (RAIZ / "launcher/pacote/Data/Interface/RmlUi/themes/fenrir/dica_habilidade.rcss").read_text(encoding="utf-8"), flags=re.S)
+regras = [(set(re.findall(r"\.([\w-]+)", s.split(".consumir", 1)[1])), corpo_) for seletores, corpo_ in re.findall(r"([^{}]+)\{([^}]*)\}", rcss)
+          for s in seletores.split(",") if ".consumir" in s]
+
+
+def estilo(linha):
+    """O que o rcss dá à linha: vale a regra com mais classes e, no empate, a última."""
+    saida = {}
+    for _, corpo_ in sorted((r for r in regras if r[0] and r[0] <= classes(linha)), key=lambda r: len(r[0])):
+        saida |= dict(re.findall(r"([\w-]+):\s*([^;]+);", corpo_))
+    return saida
+
+
+conferir("a marca não ocupa espaço nem aparece", estilo(consumiveis.MARCA).get("height") == "0px" and "border-top" not in estilo(consumiveis.MARCA), estilo(consumiveis.MARCA))
+conferir("o traço aparece", "border-top" in estilo(consumiveis.TRACO) and estilo(consumiveis.TRACO)["height"] == "0px", estilo(consumiveis.TRACO))
+conferir("o texto fica claro e à esquerda", estilo(corpo) == {"color": "#dccba6", "text-align": "left"}, estilo(corpo))
+for cor in ("white", "yellow"):
+    conferir(f"o título que o jogo pinta de {cor} fica dourado e no centro", estilo({**titulo, "color": cor}) == {"color": "#e8b04a", "text-align": "center"}, estilo({**titulo, "color": cor}))
+
 conferir("toda habilidade ensinada tem nome e descrição", all(len(textos[i]) == 2 for i in consumiveis.ler("consumiveis")["ensina"]))
 
 pasta = Path(sys.argv[1]) if len(sys.argv) > 1 else None
@@ -79,8 +114,8 @@ for k in textos:
         esperado = [t for f, t in textos[k] if f is None or f[0] <= nivel <= f[1]]
         linhas = [x for x in itens[k]["description"] if x.get("after") and aparece(x, nivel)]
         marcas = [m for m in itens[k]["tooltipLayoutChanges"]["add"][-1]["lines"] if aparece(m, nivel)]
-        certo = [""] + esperado if esperado else []
-        if [x["text"] and x["text"]["pt"] for x in linhas] != certo or len(marcas) != bool(esperado):
+        certo = [consumiveis.EM_BRANCO] + esperado if esperado else []
+        if [x["text"]["pt"] for x in linhas] != certo or len(marcas) != bool(esperado):
             errados.append((k, nivel))
 conferir(f"os {len(textos)} itens mostram um traço e o texto certo em cada nível", not errados, errados[:5])
 sys.exit(falhas > 0)
