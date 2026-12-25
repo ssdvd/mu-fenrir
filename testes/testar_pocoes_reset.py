@@ -1,6 +1,6 @@
 """Testa poções nas cidades, pilha de 255 e a pergunta do reset, com um personagem de verdade.
 
-Uso: testar_pocoes_reset.py <container do banco> [cidade] [pilha] [reset] [mercado]   (sem nomes, roda tudo)
+Uso: testar_pocoes_reset.py <container do banco> [cidade] [pilha] [reset] [mercado] [maca]   (sem nomes, roda tudo)
 
 As contas são criadas direto no banco. Só rodar em cópia de teste. Precisa da imagem do bot (testes/carga).
 """
@@ -171,6 +171,27 @@ def mercado():
     return "mercado: mostra a pilha de 255 e aceita vender"
 
 
+def maca():
+    nome = "mac" + sufixo
+    criar(nome)
+    dele = f"""(select "Id" from data."Character" where "Name" = '{nome}')"""
+    atributo = lambda x: f"""(select "Id" from config."AttributeDefinition" where split_part("Designation", '||', 1) = '{x}')"""
+
+    def cura(numero):
+        """Quanto de vida ganha no nível 120, bem abaixo do máximo, com um item destes (ou nenhum) na mochila."""
+        por(nome, 0, 131, 127, itens=[(CASA, numero, 5)] if numero is not None else [])
+        sql("".join(f"""update data."StatAttribute" set "Value" = {v} where "DefinitionId" = {atributo(a)} and "CharacterId" = {dele};"""
+                    for a, v in (("Level", 120), ("Base Vitality", 3000), ("Current Health", 100))))
+        s = jogar(nome, *([f"usar:{CASA}:0"] if numero is not None else []), "esperar:2")
+        assert numero is None or mochila(nome) == {CASA: 4}, (numero, s, mochila(nome))
+        return float(sql(f"""select "Value" from data."StatAttribute" where "DefinitionId" = {atributo("Current Health")} and "CharacterId" = {dele}""")) - 100
+
+    nada, maca, pequena = cura(None), cura(0), cura(1)
+    # 8% contra 10% da vida máxima. O que o personagem recupera sozinho entra nas três medidas.
+    assert maca - nada > 100 and .7 < (maca - nada) / (pequena - nada) < .9, (nada, maca, pequena)
+    return f"maçã: no nível 120 cura {maca - nada:.0f}, e a Pequena Poção de Cura, {pequena - nada:.0f}"
+
+
 # Lugar onde o personagem entra, ao lado do vendedor, e a primeira casa das poções na loja dele.
 CIDADES = [(n + sufixo, *resto) for n, *resto in (
     ("are", "Arena", 253, 6, 99, 116, 0), ("atl", "Atlans", 253, 7, 25, 17, 0), ("aid", "Aida", 253, 33, 86, 10, 0),
@@ -187,7 +208,7 @@ assert sql("""select string_agg(distinct d."Number" || '+' || i."Level" || '=' |
   join config."MonsterDefinition" m on m."MerchantStoreId" = i."ItemStorageId" where d."Group" = 14 and d."Number" <= 8 and i."Durability" <> 255""") == "3+0=3", "poção fora do pacote de 255"
 falhas = 0
 with ThreadPoolExecutor(int(os.environ.get("AO_MESMO_TEMPO", 3))) as p:  # três por vez: é o limite de contas por IP
-    partes = [(cidade, c) for c in CIDADES] + [(pilha,), (reset,), (mercado,)]
+    partes = [(cidade, c) for c in CIDADES] + [(pilha,), (reset,), (mercado,), (maca,)]
     for tarefa in [p.submit(*f) for f in partes if not sys.argv[2:] or f[0].__name__ in sys.argv[2:]]:
         try:
             print("ok", tarefa.result(), flush=True)

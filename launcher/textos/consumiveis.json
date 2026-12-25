@@ -14,7 +14,7 @@
     },
     "13-18": ["Entrada do Blood Castle. Leve ao Mensageiro do Arcanjo, em Devias, na hora do evento.", "Cada número de capa vale para uma faixa de nível."],
 
-    "14-0": ["Recupera 50 de vida, menos o seu nível, em 1 segundo.", "Do nível 50 em diante, não recupera nada."],
+    "14-0": ["Recupera 8% da vida máxima em 1 segundo.", "Antes do nível 50, recupera ainda 50 menos o seu nível."],
     "14-1": ["Recupera 10% da vida máxima em 1 segundo.", "Antes do nível 100, recupera ainda 100 menos o seu nível."],
     "14-2": ["Recupera 20% da vida máxima em 1 segundo.", "Antes do nível 150, recupera ainda 150 menos o seu nível."],
     "14-3": ["Recupera 30% da vida máxima em 1 segundo.", "Antes do nível 200, recupera ainda 200 menos o seu nível."],
