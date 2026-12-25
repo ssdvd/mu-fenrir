@@ -1,4 +1,5 @@
 // Só para o ensaio: o comando /espia mostra no chat os atributos do personagem e os efeitos ligados, como o servidor os vê.
+// "/espia gastar <por cento>" deixa a vida e a mana nessa parte do máximo (na entrada no jogo o servidor enche a mana).
 // "/espia drop <monstro> <vezes>" repete o sorteio de itens daquele monstro e conta em quantos caiu algum item.
 namespace Fenrir.Espia;
 
@@ -23,7 +24,7 @@ public class Espia : IChatCommandPlugIn
         ["nivel"] = Stats.Level, ["nivelmestre"] = Stats.MasterLevel, ["total"] = Stats.TotalLevel,
         ["vida"] = Stats.CurrentHealth, ["vidamax"] = Stats.MaximumHealth, ["recvida"] = Stats.HealthRecoveryMultiplier,
         ["mana"] = Stats.CurrentMana, ["manamax"] = Stats.MaximumMana, ["recmana"] = Stats.ManaRecoveryMultiplier,
-        ["ag"] = Stats.MaximumAbility, ["sd"] = Stats.MaximumShield,
+        ["segura"] = Stats.IsInSafezone, ["ag"] = Stats.MaximumAbility, ["sd"] = Stats.MaximumShield,
         ["ataque"] = Stats.AttackSpeed, ["magico"] = Stats.MagicSpeed, ["defesa"] = Stats.DefenseBase, ["defesafinal"] = Stats.DefenseFinal,
         ["fismin"] = Stats.MinimumPhysBaseDmg, ["fismax"] = Stats.MaximumPhysBaseDmg,
         ["magmin"] = Stats.MinimumWizBaseDmg, ["magmax"] = Stats.MaximumWizBaseDmg,
@@ -48,6 +49,13 @@ public class Espia : IChatCommandPlugIn
             }
 
             await player.ShowBlueMessageAsync($"espia drop {numero} {com} de {vezes}").ConfigureAwait(false);
+            return;
+        }
+
+        if (partes is [_, "gastar", var porCento])
+        {
+            player.Attributes![Stats.CurrentHealth] = player.Attributes[Stats.MaximumHealth] * int.Parse(porCento) / 100;
+            player.Attributes[Stats.CurrentMana] = player.Attributes[Stats.MaximumMana] * int.Parse(porCento) / 100;
             return;
         }
 
