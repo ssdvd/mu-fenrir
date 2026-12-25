@@ -206,6 +206,11 @@ class Entrada(BaseModel):
     senha: str = Field(max_length=100)
 
 
+class TrocaEmail(BaseModel):
+    email: str = Field("", max_length=300)
+    senha: str = Field(max_length=100)
+
+
 class PedidoRecuperar(BaseModel):
     email: str = Field("", max_length=300)
 
@@ -346,7 +351,17 @@ def sair():
 def conta(request: Request):
     leituras.usar(ip_de(request))
     usuario = usuario_atual(request)
-    return {"usuario": usuario, "personagens": com_classe(consultar("select * from site.personagens(%s)", usuario))}
+    return {"usuario": usuario, "email": consultar("select site.email(%s) e", usuario)[0]["e"] or "", "personagens": com_classe(consultar("select * from site.personagens(%s)", usuario))}
+
+
+@app.post("/api/email")
+def trocar_email(dados: TrocaEmail, request: Request):
+    usuario = usuario_atual(request)
+    email = validar_email(dados.email)
+    conferir(usuario, dados.senha, request)
+    if not consultar("select site.trocar_email(%s, %s) ok", usuario, email)[0]["ok"]:
+        raise HTTPException(401, "Entre de novo na sua conta.")
+    return {"email": email}
 
 
 @app.post("/api/senha")
@@ -370,7 +385,8 @@ def gravar_senha(usuario: str, nova: str, motivo: str, em_jogo: str) -> JSONResp
 
 
 # ---------- recuperação de senha ----------
-# O link leva o usuário e a marca da senha atual, assinados. Trocou a senha, a marca muda e o link morre: não há o que guardar no banco.
+# O link leva o usuário e uma marca da senha e do e-mail atuais, assinados. Trocou um dos dois, a marca muda e o link morre: não há o que
+# guardar no banco.
 @app.post("/api/recuperar")
 def recuperar(dados: PedidoRecuperar, request: Request, depois: BackgroundTasks):
     """Responde igual e no mesmo tempo com ou sem conta, para ninguém descobrir quem joga aqui."""
@@ -395,7 +411,7 @@ def conta_do_link(chave: str) -> str:
         usuario, marca = recuperacoes.loads(chave, max_age=MINUTOS_DO_LINK * 60)
     except (BadSignature, ValueError):
         usuario = marca = None
-    if not marca or consultar("select site.marca(%s) m", usuario)[0]["m"] != marca:
+    if not marca or consultar("select site.marca_do_link(%s) m", usuario)[0]["m"] != marca:
         raise HTTPException(410, "Este link venceu ou já foi usado. Peça outro.")
     return usuario
 

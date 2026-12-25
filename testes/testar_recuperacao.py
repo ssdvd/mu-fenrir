@@ -2,6 +2,7 @@
 
 Uso: testar_recuperacao.py <container do banco> <container do site> <url do site>. Só rodar em cópia de teste.
 """
+import http.cookiejar
 import json
 import secrets
 import subprocess
@@ -13,6 +14,9 @@ BANCO, SITE, URL = sys.argv[1], sys.argv[2], sys.argv[3].rstrip("/")
 sufixo = secrets.token_hex(2)
 UMA, OUTRA, GM, SEM = "rec" + sufixo, "red" + sufixo, "reg" + sufixo, "res" + sufixo
 EMAIL, SENHA, NOVA = f"rec{sufixo}@exemplo.com", secrets.token_hex(8), secrets.token_hex(8)
+
+
+navegador = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
 
 def rodar(*comando, entrada=None):
@@ -28,7 +32,7 @@ def sql(texto, *opcoes):
 def pedir(caminho, dados):
     req = urllib.request.Request(URL + caminho, json.dumps(dados).encode(), {"Content-Type": "application/json", "Origin": URL})
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with navegador.open(req, timeout=20) as r:
             return r.status, json.load(r)
     except urllib.error.HTTPError as e:
         return e.code, json.load(e)
@@ -46,9 +50,14 @@ assert contas(EMAIL) == [UMA, OUTRA], contas(EMAIL)
 assert contas("") == [] and contas("%") == [] and contas("ninguem" + EMAIL) == []
 print("ok banco: acha as contas do e-mail, sem as da equipe nem as que não têm e-mail")
 
-chave = rodar(SITE, "python", "-c", "import sys; from app import principal as p; "
-              "print(p.recuperacoes.dumps([sys.argv[2], next(c['marca'] for c in p.consultar('select * from site.recuperar(%s)', sys.argv[1]) if c['usuario'] == sys.argv[2])]))",
-              EMAIL, UMA)
+def link(conta, email):
+    """A chave do link que o site mandaria."""
+    return rodar(SITE, "python", "-c", "import sys; from app import principal as p; "
+                 "print(p.recuperacoes.dumps([sys.argv[2], next(c['marca'] for c in p.consultar('select * from site.recuperar(%s)', sys.argv[1]) if c['usuario'] == sys.argv[2])]))",
+                 email, conta)
+
+
+chave = link(UMA, EMAIL)
 assert pedir("/api/recuperar/conta", {"chave": chave}) == (200, {"usuario": UMA})
 assert pedir("/api/recuperar/conta", {"chave": chave[:-2] + "xx"})[0] == 410
 assert pedir("/api/recuperar/senha", {"chave": chave, "nova": "curta"})[0] == 400
@@ -59,6 +68,16 @@ assert pedir("/api/entrar", {"usuario": UMA, "senha": SENHA})[0] == 401
 assert pedir("/api/entrar", {"usuario": UMA, "senha": NOVA})[0] == 200
 assert pedir("/api/entrar", {"usuario": OUTRA, "senha": SENHA})[0] == 200, "mexeu na outra conta do mesmo e-mail"
 print("ok site: o link troca a senha uma vez só, e só da conta dele")
+
+assert pedir("/api/entrar", {"usuario": SEM, "senha": SENHA})[0] == 200
+assert pedir("/api/email", {"email": "errado" + EMAIL, "senha": "outra-senha"})[0] == 401
+assert pedir("/api/email", {"email": "errado" + EMAIL, "senha": SENHA})[0] == 200
+antigo = link(SEM, "errado" + EMAIL)
+assert pedir("/api/email", {"email": "certo" + EMAIL, "senha": SENHA})[0] == 200
+assert contas("certo" + EMAIL) == [SEM] and contas("errado" + EMAIL) == []
+assert pedir("/api/recuperar/conta", {"chave": antigo})[0] == 410, "o link do e-mail errado continuou valendo"
+assert pedir("/api/recuperar/conta", {"chave": link(SEM, "certo" + EMAIL)})[0] == 200
+print("ok site: conta sem e-mail cadastra um, e corrigir o endereço mata o link antigo")
 
 # O ensaio não tem a senha da caixa: nada sai daqui.
 codigo, corpo = pedir("/api/recuperar", {"email": EMAIL})

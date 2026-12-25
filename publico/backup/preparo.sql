@@ -328,13 +328,21 @@ $$ select site.marca(u) from data."Account" where "LoginName" = u and "PasswordH
 create or replace function site.personagens(u text) returns table (nome text, classe text, nivel int, master int, resets int, pk int, mapa text)
 language sql stable security definer set search_path = pg_catalog as
 $$ select nome, classe, nivel, master, resets, pk, mapa from site.personagens_todos where usuario = u order by nivel desc, nome $$;
+-- O e-mail da conta: o jogador vê e troca em Minha conta, e o site confere a senha antes.
+create or replace function site.email(u text) returns text language sql stable security definer set search_path = pg_catalog as
+$$ select "EMail" from data."Account" where "LoginName" = u and "State" in (0, 1) $$;
+create or replace function site.trocar_email(u text, e text) returns boolean language sql security definer set search_path = pg_catalog as
+$$ with t as (update data."Account" set "EMail" = e where "LoginName" = u and "State" in (0, 1) returning 1) select exists (select from t) $$;
+-- A marca do link de recuperação muda também com o e-mail: corrigiu um endereço errado, o link que foi para lá morre.
+create or replace function site.marca_do_link(u text) returns text language sql stable security definer set search_path = pg_catalog as
+$$ select left(encode(sha256(convert_to("PasswordHash" || ' ' || "EMail", 'UTF8')), 'hex'), 16) from data."Account" where "LoginName" = u and "State" in (0, 1) $$;
 -- As contas de um e-mail, para a recuperação de senha. As da equipe e as bloqueadas ficam de fora, como em site.marca.
 create or replace function site.recuperar(e text) returns table (usuario text, marca text)
 language sql stable security definer set search_path = pg_catalog as
-$$ select "LoginName", site.marca("LoginName") from data."Account" where e <> '' and lower(trim("EMail")) = lower(e) and "State" in (0, 1)
+$$ select "LoginName", site.marca_do_link("LoginName") from data."Account" where e <> '' and lower(trim("EMail")) = lower(e) and "State" in (0, 1)
    order by "RegistrationDate" desc limit 10 $$;
-revoke all on function site.marca(text), site.conferir(text, text), site.personagens(text), site.recuperar(text) from public;
-grant execute on function site.marca(text), site.conferir(text, text), site.personagens(text), site.recuperar(text) to site;
+revoke all on function site.marca(text), site.conferir(text, text), site.personagens(text), site.recuperar(text), site.email(text), site.trocar_email(text, text), site.marca_do_link(text) from public;
+grant execute on function site.marca(text), site.conferir(text, text), site.personagens(text), site.recuperar(text), site.email(text), site.trocar_email(text, text), site.marca_do_link(text) to site;
 grant select on site.ranking, site.guildas, site.taxas to site;
 
 -- 5. Mensagens do servidor em português. O OpenMU cria toda conta em inglês e não deixa escolher outro idioma na criação.

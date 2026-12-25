@@ -26,6 +26,7 @@ DESFECHOS = {"pago": "confirmada", "vencido": "vencida", "diferente": "aguardand
 doacoes = []
 modo = sys.argv[1] if len(sys.argv) > 1 else "vazio"
 contas = {"joana": "senha-boa-1", "novato": "senha-boa-1"}
+emails = {"joana": "joana@exemplo.com"}
 sorte = random.Random(4)
 NOMES = ("Bragi Sigrun Torvald Astrid Ulfgar Freydis Halvard Ingrid Ragnhild Eirik Yrsa Knut Solveig Leif Gudrun "
          "Arne Runa Bjorn Thyra Sten Hilda Orm Signy Vidar Asta Rolf Dagny Skadi Frode Liv").split()
@@ -132,6 +133,11 @@ def banco(sql, *v):
         return mercado_de_mentira(sql)
     if "recuperar" in sql:
         return [{"usuario": u, "marca": "marca-" + s} for u, s in contas.items()] if v[0] == "joana@exemplo.com" else []
+    if "trocar_email" in sql:
+        emails[v[0]] = v[1]
+        return [{"ok": True}]
+    if "site.email" in sql:
+        return [{"e": emails.get(v[0], "")}]
     if "conferir" in sql:
         return [{"m": "marca-" + v[1] if contas.get(v[0]) == v[1] else None}]
     if "marca" in sql:

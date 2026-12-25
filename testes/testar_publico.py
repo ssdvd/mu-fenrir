@@ -60,7 +60,7 @@ assert codigo == 201, corpo
 assert pedir("/api/cadastro", {"usuario": usuario, "email": email, "senha": senha})[0] == 409
 assert pedir("/api/entrar", {"usuario": usuario, "senha": nova})[0] == 401
 assert pedir("/api/entrar", {"usuario": usuario, "senha": senha})[0] == 200
-assert pedir("/api/conta")[1] == {"usuario": usuario, "personagens": []}
+assert pedir("/api/conta")[1] == {"usuario": usuario, "email": email, "personagens": []}
 codigo, corpo = pedir("/api/senha", {"atual": senha, "nova": nova})
 assert codigo == 200, corpo
 assert pedir("/api/entrar", {"usuario": usuario, "senha": senha})[0] == 401

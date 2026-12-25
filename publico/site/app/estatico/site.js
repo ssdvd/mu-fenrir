@@ -283,8 +283,9 @@ class ErroDeCampo extends Error {
 function conferirUsuario(usuario) {
   if (!/^[a-z0-9]{4,10}$/i.test(usuario.trim())) throw new ErroDeCampo("usuario", "O usuário precisa ter de 4 a 10 letras ou números, sem acentos.");
 }
-function conferirEmail(email) {
+function conferirEmail(email, repetido = email) {
   if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email.trim())) throw new ErroDeCampo("email", "Digite um e-mail válido, como nome@exemplo.com.");
+  if (email.trim().toLowerCase() !== repetido.trim().toLowerCase()) throw new ErroDeCampo("email2", "Os dois e-mails estão diferentes.");
 }
 function conferirSenha(campo, senha) {
   if (!/^[\x21-\x7e]{8,20}$/.test(senha)) throw new ErroDeCampo(campo, "A senha precisa ter de 8 a 20 caracteres, sem espaços nem acentos.");
@@ -333,9 +334,9 @@ async function abrirCadastro() {
 }
 $("#outra").addEventListener("click", () => { abrirCadastro(); $("#c-usuario").focus(); });
 
-formulario("#form-cadastro", "Criando...", async ({ usuario, email, senha, senha2, apelido }) => {
+formulario("#form-cadastro", "Criando...", async ({ usuario, email, email2, senha, senha2, apelido }) => {
   conferirUsuario(usuario);
-  conferirEmail(email);
+  conferirEmail(email, email2);
   conferirSenha("senha", senha);
   if (senha !== senha2) throw new ErroDeCampo("senha2", "As duas senhas estão diferentes.");
   const r = await api("cadastro", { usuario, email, senha, apelido });
@@ -477,6 +478,19 @@ formulario("#form-senha", "Trocando...", async ({ atual: antiga, nova, nova2 }) 
   return "Senha trocada. Use a nova no jogo e aqui.";
 });
 
+function mostrarEmail(email) {
+  $("#sem-email").hidden = !!email;
+  $("#email-titulo").textContent = email ? "Trocar o e-mail" : "Cadastrar o e-mail";
+  $("#email-atual").textContent = email ? `Hoje: ${email}` : "";
+  $("#email-atual").hidden = !email;
+}
+formulario("#form-email", "Salvando...", async ({ email, email2, senha }) => {
+  conferirEmail(email, email2);
+  if (!senha) throw new ErroDeCampo("senha", "Digite a senha da conta.");
+  mostrarEmail((await api("email", { email, senha })).email);
+  return "E-mail salvo.";
+});
+
 async function abrirConta() {
   let conta = null;
   try { conta = await api("conta"); } catch (erro) { if (erro.status !== 401) $("#form-entrar .aviso").textContent = erro.message; }
@@ -484,6 +498,7 @@ async function abrirConta() {
   $("#conta-dentro").hidden = $("#sair").hidden = !conta;
   $("#conta-titulo").textContent = conta ? `Olá, ${conta.usuario}` : "Minha conta";
   if (conta) {
+    mostrarEmail(conta.email);
     preencher($("#personagens"), "personagens", conta.personagens);
     if (conta.personagens.length) recado($("#personagens-recado"));
     else recado($("#personagens-recado"), "Nenhum personagem ainda", "O primeiro se cria dentro do jogo.", atalho("Baixar o jogo", "#baixar"));

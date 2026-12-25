@@ -44,7 +44,14 @@ def site(monkeypatch):
 
     def banco(sql, *v):
         if "recuperar" in sql:
-            return [{"usuario": u, "marca": "marca-" + contas[u]} for u, e in emails.items() if e == v[0]]
+            return [{"usuario": u, "marca": f"link-{contas[u]}-{e}"} for u, e in emails.items() if e == v[0]]
+        if "marca_do_link" in sql:
+            return [{"m": f"link-{contas[v[0]]}-{emails.get(v[0], '')}" if v[0] in contas else None}]
+        if "trocar_email" in sql:
+            emails[v[0]] = v[1]
+            return [{"ok": True}]
+        if "site.email" in sql:
+            return [{"e": emails.get(v[0], "")}]
         if "conferir" in sql:
             return [{"m": "marca-" + v[1] if contas.get(v[0]) == v[1] else None}]
         if "marca" in sql:
@@ -168,7 +175,7 @@ def test_recuperar_chave_ruim_ou_vencida(caixa, monkeypatch):
     sessao = p.sessoes.dumps(["joana", "marca-senha-boa-1"])  # o cookie de sessão não serve de link
     for chave in ("", "x", sessao, p.recuperacoes.dumps(["joana", None]), p.recuperacoes.dumps(["ninguem", "marca-x"])):
         assert caixa.post("/api/recuperar/conta", json={"chave": chave}).status_code == 410
-    boa = p.recuperacoes.dumps(["joana", "marca-senha-boa-1"])
+    boa = p.recuperacoes.dumps(["joana", "link-senha-boa-1-joana@exemplo.com"])
     assert caixa.post("/api/recuperar/conta", json={"chave": boa}).status_code == 200
     monkeypatch.setattr(p, "MINUTOS_DO_LINK", -1)
     assert caixa.post("/api/recuperar/senha", json={"chave": boa, "nova": "senha-nova-2"}).status_code == 410
@@ -177,7 +184,7 @@ def test_recuperar_chave_ruim_ou_vencida(caixa, monkeypatch):
 
 def test_recuperar_com_a_conta_no_jogo(caixa, monkeypatch):
     monkeypatch.setattr(p, "chamar_jogo", lambda *a, **kw: Resposta(409))
-    r = caixa.post("/api/recuperar/senha", json={"chave": p.recuperacoes.dumps(["joana", "marca-senha-boa-1"]), "nova": "senha-nova-2"})
+    r = caixa.post("/api/recuperar/senha", json={"chave": p.recuperacoes.dumps(["joana", "link-senha-boa-1-joana@exemplo.com"]), "nova": "senha-nova-2"})
     assert r.status_code == 409 and "no jogo" in r.json()["detail"]
 
 
@@ -186,6 +193,21 @@ def test_recuperar_tem_limites(caixa):
     assert codigos == [200, 200, 200, 429] and len(caixa.enviados) == 3
     codigos = [caixa.post("/api/recuperar", json={"email": f"a{i}@exemplo.com"}).status_code for i in range(2)]
     assert codigos == [200, 429]  # 5 por IP
+
+
+def test_trocar_email(caixa):
+    novo = {"email": " Joana.Nova@Exemplo.com", "senha": "senha-boa-1"}
+    assert caixa.post("/api/email", json=novo).status_code == 401  # sem entrar
+    caixa.post("/api/recuperar", json={"email": "joana@exemplo.com"})
+    [antigo] = links(caixa.enviados[0])
+    caixa.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
+    assert caixa.get("/api/conta").json()["email"] == "joana@exemplo.com"
+    assert caixa.post("/api/email", json={**novo, "senha": "errada-123"}).status_code == 401
+    assert caixa.post("/api/email", json={**novo, "email": "joana"}).status_code == 400
+    assert caixa.emails["joana"] == "joana@exemplo.com"
+    assert caixa.post("/api/email", json=novo).json() == {"email": "joana.nova@exemplo.com"}
+    assert caixa.get("/api/conta").json()["email"] == "joana.nova@exemplo.com"
+    assert caixa.post("/api/recuperar/conta", json={"chave": antigo}).status_code == 410  # o link do endereço antigo morre
 
 
 def test_recuperar_sem_a_caixa(site):

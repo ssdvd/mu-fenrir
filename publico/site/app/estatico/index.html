@@ -108,6 +108,8 @@
           <label for="c-email">E-mail</label>
           <input id="c-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="100" required aria-describedby="d-email">
           <small id="d-email">Use um que você abre: é por ele que se recupera a senha. Não aparece para os outros jogadores.</small>
+          <label for="c-email2">Repita o e-mail</label>
+          <input id="c-email2" name="email2" type="email" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" required>
           <label for="c-senha">Senha</label>
           <input id="c-senha" name="senha" type="password" autocomplete="new-password" maxlength="20" required aria-describedby="d-senha">
           <small id="d-senha">De 8 a 20 caracteres, sem espaços nem acentos.</small>
@@ -283,7 +285,7 @@
   </section>
 
   <section data-pagina="conta" hidden>
-    <header class="faixa"><div><h1 id="conta-titulo">Minha conta</h1><p>Veja seus personagens e troque a senha.</p></div><button class="botao vazado" type="button" id="sair" hidden>Sair</button></header>
+    <header class="faixa"><div><h1 id="conta-titulo">Minha conta</h1><p>Veja seus personagens e troque a senha ou o e-mail.</p></div><button class="botao vazado" type="button" id="sair" hidden>Sair</button></header>
     <div class="miolo dupla" id="conta-fora">
       <form id="form-entrar" class="laje" novalidate>
         <label for="e-usuario">Usuário</label>
@@ -302,10 +304,29 @@
       </aside>
     </div>
     <div class="miolo" id="conta-dentro" hidden>
+      <p class="placa" id="sem-email" hidden>Esta conta está sem e-mail. Cadastre um aqui embaixo: sem ele, não há como recuperar a senha pelo site.</p>
       <h2>Seus personagens</h2>
       <div class="laje quadro">
         <table id="personagens" aria-label="Seus personagens"><thead></thead><tbody></tbody></table>
         <div class="recado-grande" id="personagens-recado"></div>
+      </div>
+      <div class="dupla trocar">
+        <form id="form-email" class="laje" novalidate>
+          <h2 id="email-titulo">Trocar o e-mail</h2>
+          <p class="nota" id="email-atual"></p>
+          <label for="m-email">E-mail novo</label>
+          <input id="m-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="100" required>
+          <label for="m-email2">Repita o e-mail</label>
+          <input id="m-email2" name="email2" type="email" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" required>
+          <label for="m-senha">Senha da conta</label>
+          <input id="m-senha" name="senha" type="password" autocomplete="current-password" maxlength="20" required>
+          <button class="botao grande" type="submit">Salvar o e-mail</button>
+          <p class="aviso" role="alert"></p>
+        </form>
+        <aside class="lembretes">
+          <h2>Para que serve</h2>
+          <p>É por este e-mail que você cria outra senha se esquecer a sua. Confira letra por letra: quem abre essa caixa consegue entrar na conta.</p>
+        </aside>
       </div>
       <div class="dupla trocar">
         <form id="form-senha" class="laje" novalidate>
@@ -351,7 +372,7 @@
         <ul>
           <li><b>Esqueceu o usuário?</b> O e-mail traz o nome de cada conta cadastrada com ele.</li>
           <li><b>Saia do jogo antes.</b> Com a conta em jogo a troca de senha é recusada.</li>
-          <li><b>A conta não tem e-mail?</b> As criadas antes de 23 de dezembro de 2026 podem não ter. Escreva para <a href="mailto:suporte@mufenrironline.com.br">suporte@mufenrironline.com.br</a>.</li>
+          <li><b>A conta não tem e-mail?</b> As criadas antes de 23 de dezembro de 2026 podem não ter. Se você ainda sabe a senha, cadastre um em <a href="#conta">Minha conta</a>. Se não, escreva para <a href="mailto:suporte@mufenrironline.com.br">suporte@mufenrironline.com.br</a>.</li>
         </ul>
       </aside>
     </div>

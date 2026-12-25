@@ -149,6 +149,7 @@ small { color: var(--texto-suave); font-size: .95rem; margin-top: .35rem; }
 .marcar { display: flex; align-items: center; gap: .6rem; font-weight: 500; min-height: 2.75rem; margin-top: .6rem; cursor: pointer; }
 .marcar input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--fogo-claro); }
 form .botao { margin-top: .9rem; }
+form .nota { margin: .5rem 0 0; }
 .esqueci { margin: 1.1rem 0 0; }
 input[readonly] { color: var(--texto-suave); border-color: var(--linha); }
 .isca { position: absolute; left: -999px; }
