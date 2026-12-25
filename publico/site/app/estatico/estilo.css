@@ -149,6 +149,8 @@ small { color: var(--texto-suave); font-size: .95rem; margin-top: .35rem; }
 .marcar { display: flex; align-items: center; gap: .6rem; font-weight: 500; min-height: 2.75rem; margin-top: .6rem; cursor: pointer; }
 .marcar input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--fogo-claro); }
 form .botao { margin-top: .9rem; }
+.esqueci { margin: 1.1rem 0 0; }
+input[readonly] { color: var(--texto-suave); border-color: var(--linha); }
 .isca { position: absolute; left: -999px; }
 .aviso { margin: 0; max-width: none; }
 .aviso:not(:empty) { margin-top: 1.1rem; padding: .7rem 1rem; border-radius: 4px; background: #33130e; color: #ffd9cd; border: 1px solid #8c3d2b; }

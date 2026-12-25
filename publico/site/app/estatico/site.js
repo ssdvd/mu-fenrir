@@ -29,12 +29,12 @@ async function api(caminho, dados) {
 
 /* ---------- páginas ---------- */
 const paginas = [...document.querySelectorAll("[data-pagina]")];
-const aoAbrir = { inicio: abrirInicio, cadastro: abrirCadastro, rankings: () => abrirRanking("nivel"), novidades: abrirNovidades, conta: abrirConta, doar: abrirDoar };
+const aoAbrir = { inicio: abrirInicio, cadastro: abrirCadastro, rankings: () => abrirRanking("nivel"), novidades: abrirNovidades, conta: abrirConta, doar: abrirDoar, recuperar: abrirRecuperar, "nova-senha": abrirNovaSenha };
 const TITULO = document.title;
 let atual = "";
 
 function navegar(foco) {
-  const pedida = location.hash.slice(1);
+  const pedida = location.hash.slice(1).split("=")[0]; // #nova-senha=<chave do e-mail>
   if (pedida === "conteudo") return;
   atual = paginas.some((p) => p.dataset.pagina === pedida) ? pedida : "inicio";
   paginas.forEach((p) => { p.hidden = p.dataset.pagina !== atual; });
@@ -490,6 +490,67 @@ async function abrirConta() {
   }
 }
 $("#sair").addEventListener("click", async () => { await api("sair", {}).catch(() => {}); abrirConta(); });
+
+/* ---------- recuperar a conta ---------- */
+function abrirRecuperar() {
+  $("#recuperar-pronto").hidden = true;
+  $("#form-recuperar").hidden = false;
+}
+$("#recuperar-outro").addEventListener("click", () => { abrirRecuperar(); $("#r-email").focus(); });
+
+formulario("#form-recuperar", "Enviando...", async ({ email }) => {
+  conferirEmail(email);
+  await api("recuperar", { email });
+  $("#recuperar-email").textContent = email.trim();
+  $("#form-recuperar").hidden = true;
+  $("#recuperar-pronto").hidden = false;
+  $("#recuperar-pronto").focus();
+});
+
+const chaveDoLink = () => location.hash.split("=")[1] ?? "";
+function recadoNovaSenha(titulo, texto, ...acoes) {
+  const alvo = $("#nova-senha-recado"), botoes = el("p", null, "acoes");
+  acoes.forEach((a) => a.classList.add("grande"));
+  botoes.append(...acoes);
+  alvo.replaceChildren(el("h2", titulo), el("p", texto), ...(acoes.length ? [botoes] : []));
+  $("#form-nova-senha").hidden = $("#nova-senha-lembretes").hidden = true;
+  alvo.hidden = false;
+}
+async function abrirNovaSenha() {
+  const chave = chaveDoLink();
+  recadoNovaSenha("Conferindo o link...", "");
+  try {
+    if (!chave) throw Object.assign(new Error("Abra o link que chegou no seu e-mail, ou peça outro."), { status: 410 });
+    const { usuario } = await api("recuperar/conta", { chave });
+    if (chaveDoLink() !== chave) return; // já abriram outro link
+    $("#form-nova-senha").reset();
+    $("#n-usuario").value = usuario;
+    $("#nova-senha-recado").hidden = true;
+    $("#form-nova-senha").hidden = $("#nova-senha-lembretes").hidden = false;
+  } catch (erro) {
+    if (chaveDoLink() !== chave) return;
+    if (erro.status === 410) return recadoNovaSenha("Este link não serve mais", erro.message, atalho("Pedir outro link", "#recuperar"));
+    const botao = el("button", "Tentar de novo", "botao");
+    botao.type = "button";
+    botao.addEventListener("click", abrirNovaSenha);
+    recadoNovaSenha("Não deu para conferir o link", erro.message, botao);
+  }
+}
+
+formulario("#form-nova-senha", "Salvando...", async ({ usuario, nova, nova2 }) => {
+  conferirSenha("nova", nova);
+  if (nova !== nova2) throw new ErroDeCampo("nova2", "As duas senhas novas estão diferentes.");
+  try { await api("recuperar/senha", { chave: chaveDoLink(), nova }); }
+  catch (erro) {
+    if (erro.status !== 410) throw erro;
+    return recadoNovaSenha("Este link não serve mais", erro.message, atalho("Pedir outro link", "#recuperar"));
+  }
+  history.replaceState(null, "", "#nova-senha"); // o link já foi usado
+  const baixar = atalho("Baixar o jogo", "#baixar");
+  baixar.classList.add("vazado");
+  recadoNovaSenha("Senha nova salva", `Use-a com o usuário ${usuario}, no jogo e aqui.`, atalho("Ver minha conta", "#conta"), baixar);
+  $("#nova-senha-recado").focus();
+});
 
 /* ---------- copiar e enviar ---------- */
 function responder(botao, texto) {

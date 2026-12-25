@@ -38,6 +38,7 @@ case "${1:-}" in
           com_robo testar_baus "$banco"
           # O site conta as entradas por IP na memória, e aqui todos os testes saem do mesmo.
           compor restart mu-online-site 2>/dev/null; compor up -d --wait mu-online-site 2>/dev/null
+          fazer testar_recuperacao python3 testes/testar_recuperacao.py "$banco" "$(compor ps -q mu-online-site)" "$SITE_ORIGEM"
           com_robo testar_loja_jogo "$banco" "$SITE_ORIGEM"
           com_robo testar_doacao_simultanea "$banco"
           com_robo testar_efeitos "$banco"

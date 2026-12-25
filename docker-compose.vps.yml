@@ -106,6 +106,8 @@ services:
       # Access Token e assinatura secreta da aplicação no Mercado Pago. Com os dois, o Pix sai por lá e a doação se confirma sozinha.
       SITE_MP_TOKEN: ${SITE_MP_TOKEN:-}
       SITE_MP_SEGREDO: ${SITE_MP_SEGREDO:-}
+      # Senha da caixa suporte@mufenrironline.com.br, que envia a recuperação de senha. Sem ela, a página manda escrever para o suporte.
+      SITE_EMAIL_SENHA: ${SITE_EMAIL_SENHA:-}
       JOGO_URL: http://mu-online:8080
     expose:
       - "8000"

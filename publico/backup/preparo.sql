@@ -328,8 +328,13 @@ $$ select site.marca(u) from data."Account" where "LoginName" = u and "PasswordH
 create or replace function site.personagens(u text) returns table (nome text, classe text, nivel int, master int, resets int, pk int, mapa text)
 language sql stable security definer set search_path = pg_catalog as
 $$ select nome, classe, nivel, master, resets, pk, mapa from site.personagens_todos where usuario = u order by nivel desc, nome $$;
-revoke all on function site.marca(text), site.conferir(text, text), site.personagens(text) from public;
-grant execute on function site.marca(text), site.conferir(text, text), site.personagens(text) to site;
+-- As contas de um e-mail, para a recuperação de senha. As da equipe e as bloqueadas ficam de fora, como em site.marca.
+create or replace function site.recuperar(e text) returns table (usuario text, marca text)
+language sql stable security definer set search_path = pg_catalog as
+$$ select "LoginName", site.marca("LoginName") from data."Account" where e <> '' and lower(trim("EMail")) = lower(e) and "State" in (0, 1)
+   order by "RegistrationDate" desc limit 10 $$;
+revoke all on function site.marca(text), site.conferir(text, text), site.personagens(text), site.recuperar(text) from public;
+grant execute on function site.marca(text), site.conferir(text, text), site.personagens(text), site.recuperar(text) to site;
 grant select on site.ranking, site.guildas, site.taxas to site;
 
 -- 5. Mensagens do servidor em português. O OpenMU cria toda conta em inglês e não deixa escolher outro idioma na criação.

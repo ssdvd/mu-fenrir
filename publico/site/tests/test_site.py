@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 
 os.environ.update(SITE_ORIGEM="https://mu.teste", SITE_HOST_ANTIGO="antigo.teste www.mu.teste", SITE_CHAVE_API="chave", SITE_SEGREDO_SESSAO="segredo", SITE_DB_PW="x")
 
@@ -42,6 +43,8 @@ def site(monkeypatch):
         return Resposta(200)
 
     def banco(sql, *v):
+        if "recuperar" in sql:
+            return [{"usuario": u, "marca": "marca-" + contas[u]} for u, e in emails.items() if e == v[0]]
         if "conferir" in sql:
             return [{"m": "marca-" + v[1] if contas.get(v[0]) == v[1] else None}]
         if "marca" in sql:
@@ -61,7 +64,7 @@ def site(monkeypatch):
     monkeypatch.setattr(p, "consultar", banco)
     p._cache.clear()
     for limite in (p.pedidos_cadastro, p.contas_por_ip, p.contas_total, p.entradas_ip, p.entradas_conta, p.entradas_total, p.leituras,
-                   p.negocios, p.senhas_bau, p.gerar_pix):
+                   p.negocios, p.senhas_bau, p.gerar_pix, p.recuperar_ip, p.recuperar_email, p.recuperar_total):
         limite.usos.clear()
     c = TestClient(p.app, base_url="https://mu.teste", headers=ORIGEM)
     c.contas, c.chamadas, c.emails = contas, chamadas, emails
@@ -116,6 +119,109 @@ def test_emails_recusados(site, email):
 def test_cadastro_sem_email_e_recusado(site):
     assert site.post("/api/cadastro", json={"usuario": "maria", "senha": "outra-boa-1"}).status_code == 400
     assert not site.chamadas
+
+
+@pytest.fixture
+def caixa(site, monkeypatch):
+    """O site com o e-mail ligado e a Joana cadastrada. `enviados` guarda as mensagens."""
+    site.emails["joana"], site.enviados = "joana@exemplo.com", []
+    monkeypatch.setattr(p.correio, "SENHA", "x")
+    monkeypatch.setattr(p.correio, "enviar", site.enviados.append)
+    return site
+
+
+def links(mensagem):
+    return re.findall(r"https://mu\.teste/#nova-senha=(\S+)", mensagem.get_body(("plain",)).get_content())
+
+
+def test_recuperar_senha(caixa):
+    assert caixa.post("/api/recuperar", json={"email": " Joana@Exemplo.com "}).json() == {"ok": True}
+    [m] = caixa.enviados
+    [chave] = links(m)
+    assert m["To"] == "joana@exemplo.com" and "suporte@mufenrironline.com.br" in m["From"]
+    html = m.get_body(("html",)).get_content()
+    assert chave in html and "joana" in html and "60 minutos" in html
+    assert caixa.post("/api/recuperar/conta", json={"chave": chave}).json() == {"usuario": "joana"}
+    assert caixa.post("/api/recuperar/senha", json={"chave": chave, "nova": "curta"}).status_code == 400
+    assert caixa.contas["joana"] == "senha-boa-1"
+    assert caixa.post("/api/recuperar/senha", json={"chave": chave, "nova": "senha-nova-2"}).status_code == 200
+    assert caixa.contas["joana"] == "senha-nova-2"
+    assert caixa.get("/api/conta").json()["usuario"] == "joana"  # já sai conectada
+    assert caixa.post("/api/recuperar/senha", json={"chave": chave, "nova": "senha-nova-3"}).status_code == 410  # uma vez só
+    assert caixa.contas["joana"] == "senha-nova-2"
+
+
+def test_recuperar_nao_conta_quem_tem_conta(caixa):
+    com, sem = (caixa.post("/api/recuperar", json={"email": e}) for e in ("joana@exemplo.com", "ninguem@exemplo.com"))
+    assert (com.status_code, com.json()) == (sem.status_code, sem.json()) and len(caixa.enviados) == 1
+
+
+def test_recuperar_varias_contas(caixa):
+    criar(caixa, "maria")
+    criar(caixa, "maria2")
+    caixa.post("/api/recuperar", json={"email": "maria@exemplo.com"})
+    chaves = links(caixa.enviados[0])
+    assert [caixa.post("/api/recuperar/conta", json={"chave": c}).json()["usuario"] for c in chaves] == ["maria", "maria2"]
+
+
+def test_recuperar_chave_ruim_ou_vencida(caixa, monkeypatch):
+    sessao = p.sessoes.dumps(["joana", "marca-senha-boa-1"])  # o cookie de sessão não serve de link
+    for chave in ("", "x", sessao, p.recuperacoes.dumps(["joana", None]), p.recuperacoes.dumps(["ninguem", "marca-x"])):
+        assert caixa.post("/api/recuperar/conta", json={"chave": chave}).status_code == 410
+    boa = p.recuperacoes.dumps(["joana", "marca-senha-boa-1"])
+    assert caixa.post("/api/recuperar/conta", json={"chave": boa}).status_code == 200
+    monkeypatch.setattr(p, "MINUTOS_DO_LINK", -1)
+    assert caixa.post("/api/recuperar/senha", json={"chave": boa, "nova": "senha-nova-2"}).status_code == 410
+    assert caixa.contas["joana"] == "senha-boa-1"
+
+
+def test_recuperar_com_a_conta_no_jogo(caixa, monkeypatch):
+    monkeypatch.setattr(p, "chamar_jogo", lambda *a, **kw: Resposta(409))
+    r = caixa.post("/api/recuperar/senha", json={"chave": p.recuperacoes.dumps(["joana", "marca-senha-boa-1"]), "nova": "senha-nova-2"})
+    assert r.status_code == 409 and "no jogo" in r.json()["detail"]
+
+
+def test_recuperar_tem_limites(caixa):
+    codigos = [caixa.post("/api/recuperar", json={"email": "joana@exemplo.com"}).status_code for _ in range(4)]
+    assert codigos == [200, 200, 200, 429] and len(caixa.enviados) == 3
+    codigos = [caixa.post("/api/recuperar", json={"email": f"a{i}@exemplo.com"}).status_code for i in range(2)]
+    assert codigos == [200, 429]  # 5 por IP
+
+
+def test_recuperar_sem_a_caixa(site):
+    r = site.post("/api/recuperar", json={"email": "joana@exemplo.com"})
+    assert r.status_code == 503 and "suporte@mufenrironline.com.br" in r.json()["detail"]
+
+
+def test_envio_tenta_de_novo_e_nao_registra_o_endereco(monkeypatch, capsys):
+    tentativas = []
+
+    class Servidor:
+        def __init__(self, *a, **kw):
+            tentativas.append(a)
+            if len(tentativas) == 1:
+                raise TimeoutError("joana@exemplo.com")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+        def login(self, *a):
+            if len(tentativas) == 3:
+                raise p.correio.smtplib.SMTPAuthenticationError(535, b"joana@exemplo.com")
+
+        def send_message(self, m):
+            pass
+
+    monkeypatch.setattr(p.correio.smtplib, "SMTP_SSL", Servidor)
+    monkeypatch.setattr(p.correio.time, "sleep", lambda s: None)
+    m = p.correio.recuperacao("joana@exemplo.com", [("joana", "https://mu.teste/#nova-senha=x")], "https://mu.teste", 60)
+    assert p.correio.enviar(m) and len(tentativas) == 2
+    assert not p.correio.enviar(m) and len(tentativas) == 3  # senha errada da caixa: não insiste
+    saida = capsys.readouterr().out
+    assert "SMTPAuthenticationError 535" in saida and "joana" not in saida
 
 
 def test_doacao(site, monkeypatch):

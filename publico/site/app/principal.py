@@ -11,12 +11,13 @@ import unicodedata
 from collections import deque
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from urllib.parse import quote
 from uuid import UUID, uuid4
 
 import httpx
 import psycopg
 import segno
-from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Body, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -24,6 +25,8 @@ from itsdangerous import BadSignature, URLSafeTimedSerializer
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as ErroHttp
+
+from app import correio
 
 ORIGEM = os.environ["SITE_ORIGEM"].rstrip("/")
 # Endereços que o site já teve, separados por espaço. As páginas mudam para o novo. O que o launcher busca segue respondendo ali, porque os
@@ -42,6 +45,7 @@ MP_API, AVISO_MP = "https://api.mercadopago.com", "/api/doacao/aviso"
 SEGURO = ORIGEM.startswith("https://")
 COOKIE = "__Host-conta" if SEGURO else "conta"
 VALIDADE = 2 * 3600
+MINUTOS_DO_LINK = 60
 ESTATICO = Path(__file__).parent / "estatico"
 FORA_DO_AR = "O servidor está iniciando ou em manutenção. Tente em instantes."
 
@@ -60,6 +64,7 @@ CLASSES = {
 }
 
 sessoes = URLSafeTimedSerializer(os.environ["SITE_SEGREDO_SESSAO"], salt="conta")
+recuperacoes = URLSafeTimedSerializer(os.environ["SITE_SEGREDO_SESSAO"], salt="recuperar")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 
@@ -102,6 +107,9 @@ leituras = Limite(120, 60)
 negocios = Limite(40, 60)
 senhas_bau = Limite(10, 600)
 gerar_pix = Limite(10, 3600)
+recuperar_ip = Limite(5, 3600)
+recuperar_email = Limite(3, 3600)
+recuperar_total = Limite(300, 86400)  # a caixa manda até 1.000 por dia, e o suporte usa a mesma
 
 
 def consultar(sql: str, *valores):
@@ -196,6 +204,18 @@ class Cadastro(BaseModel):
 class Entrada(BaseModel):
     usuario: str = Field(max_length=50)
     senha: str = Field(max_length=100)
+
+
+class PedidoRecuperar(BaseModel):
+    email: str = Field("", max_length=300)
+
+
+class ChaveRecuperar(BaseModel):
+    chave: str = Field(max_length=500)
+
+
+class SenhaRecuperada(ChaveRecuperar):
+    nova: str = Field(max_length=100)
 
 
 class TrocaSenha(BaseModel):
@@ -334,15 +354,65 @@ def trocar_senha(dados: TrocaSenha, request: Request):
     usuario = usuario_atual(request)
     validar_senha(dados.nova, usuario)
     conferir(usuario, dados.atual, request)
-    r = chamar_jogo("PUT", f"/api/accounts/{usuario}/password", json={"password": dados.nova, "reason": "Troca pelo site"})
+    return gravar_senha(usuario, dados.nova, "Troca pelo site", "Saia do jogo antes de trocar a senha.")
+
+
+def gravar_senha(usuario: str, nova: str, motivo: str, em_jogo: str) -> JSONResponse:
+    r = chamar_jogo("PUT", f"/api/accounts/{quote(usuario, safe='')}/password", json={"password": nova, "reason": motivo})
     if r.status_code == 409:
-        raise HTTPException(409, "Saia do jogo antes de trocar a senha.")
+        raise HTTPException(409, em_jogo)
     if r.status_code >= 300:
         print("senha: resposta", r.status_code, flush=True)
         raise HTTPException(502, "Não foi possível trocar a senha agora. Se estiver no jogo, saia e tente de novo.")
     resposta = JSONResponse({"ok": True})
     abrir_sessao(resposta, usuario, consultar("select site.marca(%s) m", usuario)[0]["m"])
     return resposta
+
+
+# ---------- recuperação de senha ----------
+# O link leva o usuário e a marca da senha atual, assinados. Trocou a senha, a marca muda e o link morre: não há o que guardar no banco.
+@app.post("/api/recuperar")
+def recuperar(dados: PedidoRecuperar, request: Request, depois: BackgroundTasks):
+    """Responde igual e no mesmo tempo com ou sem conta, para ninguém descobrir quem joga aqui."""
+    if not correio.ligado():
+        raise HTTPException(503, f"A recuperação por e-mail ainda não abriu. Escreva para {correio.CAIXA}.")
+    email = validar_email(dados.email)
+    recuperar_ip.usar(ip_de(request))
+    recuperar_email.usar(email)
+    if not recuperar_total.livre("todas"):
+        print("recuperação: limite do dia atingido", flush=True)
+        raise HTTPException(503, f"Não dá para enviar mais e-mails hoje. Escreva para {correio.CAIXA}.")
+    contas = consultar("select usuario, marca from site.recuperar(%s)", email)
+    if contas:
+        recuperar_total.usar("todas")
+        links = [(c["usuario"], f"{ORIGEM}/#nova-senha={recuperacoes.dumps([c['usuario'], c['marca']])}") for c in contas]
+        depois.add_task(correio.enviar, correio.recuperacao(email, links, ORIGEM, MINUTOS_DO_LINK))
+    return {"ok": True}
+
+
+def conta_do_link(chave: str) -> str:
+    try:
+        usuario, marca = recuperacoes.loads(chave, max_age=MINUTOS_DO_LINK * 60)
+    except (BadSignature, ValueError):
+        usuario = marca = None
+    if not marca or consultar("select site.marca(%s) m", usuario)[0]["m"] != marca:
+        raise HTTPException(410, "Este link venceu ou já foi usado. Peça outro.")
+    return usuario
+
+
+@app.post("/api/recuperar/conta")
+def recuperar_conta(dados: ChaveRecuperar, request: Request):
+    leituras.usar(ip_de(request))
+    return {"usuario": conta_do_link(dados.chave)}
+
+
+@app.post("/api/recuperar/senha")
+def recuperar_senha(dados: SenhaRecuperada, request: Request):
+    leituras.usar(ip_de(request))
+    usuario = conta_do_link(dados.chave)
+    validar_senha(dados.nova, usuario)
+    return gravar_senha(usuario, dados.nova, "Recuperação por e-mail",
+                        "Esta conta está no jogo agora. Saia dele e tente de novo, com este mesmo link. Se ficou no /offlevel, espere terminar ou escreva para o suporte.")
 
 
 # ---------- mercado: as regras ficam em publico/backup/mercado.sql ----------

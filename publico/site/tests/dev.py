@@ -2,6 +2,7 @@
 
 Dentro de publico/site: python tests/dev.py [vazio|povoado|fora]
 O modo também muda com o site no ar, sem reiniciar: http://127.0.0.1:8095/dev/povoado
+A recuperação de senha acha contas em joana@exemplo.com e escreve o e-mail aqui no terminal.
 A doação sai por um Mercado Pago de mentira, sem rede: http://127.0.0.1:8095/dev/pago faz o Pix cair, /dev/vencido e /dev/diferente mudam o desfecho.
 """
 import json
@@ -129,6 +130,8 @@ def banco(sql, *v):
         return doacao_de_mentira(sql, v)
     if "mercado" in sql:
         return mercado_de_mentira(sql)
+    if "recuperar" in sql:
+        return [{"usuario": u, "marca": "marca-" + s} for u, s in contas.items()] if v[0] == "joana@exemplo.com" else []
     if "conferir" in sql:
         return [{"m": "marca-" + v[1] if contas.get(v[0]) == v[1] else None}]
     if "marca" in sql:
@@ -156,6 +159,7 @@ def trocar_modo(request):
 
 
 p.chamar_jogo, p.consultar, p.criar_pedido = jogo, banco, pedido_de_mentira
+p.correio.SENHA, p.correio.enviar = "dev", lambda m: print(m.get_body(("plain",)).get_content(), flush=True)
 p.MP_TOKEN = p.MP_SEGREDO = "" if os.environ.get("DEV_SEM_MP") else "dev"
 p.app.router.routes.insert(0, Route("/dev/{modo}", trocar_modo))
 

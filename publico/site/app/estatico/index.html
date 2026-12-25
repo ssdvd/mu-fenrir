@@ -11,8 +11,8 @@
 <meta property="og:description" content="Season 6 com PvP, a 400x. Com VIP, 500x.">
 <meta property="og:image" content="https://mufenrironline.com.br/capa.jpg?v=10">
 <link rel="icon" href="/favicon.png?v=6" type="image/png">
-<link rel="stylesheet" href="/estilo.css?v=10">
-<script src="/site.js?v=10" defer></script>
+<link rel="stylesheet" href="/estilo.css?v=11">
+<script src="/site.js?v=11" defer></script>
 <script src="/mercado.js?v=10" defer></script>
 </head>
 <body>
@@ -107,7 +107,7 @@
           <small id="d-usuario">De 4 a 10 letras ou números, sem acentos.</small>
           <label for="c-email">E-mail</label>
           <input id="c-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="100" required aria-describedby="d-email">
-          <small id="d-email">Serve para a equipe confirmar que a conta é sua. Não aparece para os outros jogadores.</small>
+          <small id="d-email">Use um que você abre: é por ele que se recupera a senha. Não aparece para os outros jogadores.</small>
           <label for="c-senha">Senha</label>
           <input id="c-senha" name="senha" type="password" autocomplete="new-password" maxlength="20" required aria-describedby="d-senha">
           <small id="d-senha">De 8 a 20 caracteres, sem espaços nem acentos.</small>
@@ -128,7 +128,7 @@
         <h2>Antes de escolher a senha</h2>
         <ul>
           <li><b>Use uma senha só deste jogo.</b> O protocolo antigo do MU a protege mal no caminho.</li>
-          <li><b>Guarde a senha.</b> Ainda não há recuperação automática: só a equipe consegue recuperar a conta, conferindo o e-mail do cadastro. Escreva dele para <a href="mailto:suporte@mufenrironline.com.br">suporte@mufenrironline.com.br</a>.</li>
+          <li><b>Confira o e-mail.</b> Se você esquecer a senha, o link para criar outra vai para ele.</li>
         </ul>
         <p>Já tem conta? <a href="#conta">Entrar em Minha conta</a></p>
       </aside>
@@ -293,6 +293,7 @@
         <label class="marcar"><input type="checkbox" data-mostrar> Mostrar a senha</label>
         <button class="botao grande" type="submit">Entrar</button>
         <p class="aviso" role="alert"></p>
+        <p class="esqueci"><a href="#recuperar">Esqueci a senha ou o usuário</a></p>
       </form>
       <aside class="lembretes">
         <h2>Entre com a conta do jogo</h2>
@@ -325,6 +326,62 @@
           <p>Com a conta em jogo a troca é recusada. Depois dela, use a senha nova no jogo e aqui.</p>
         </aside>
       </div>
+    </div>
+  </section>
+
+  <section data-pagina="recuperar" hidden>
+    <header class="faixa"><div><h1>Recuperar a conta</h1><p>Enviamos um link para o e-mail do cadastro.</p></div></header>
+    <div class="miolo dupla">
+      <div>
+        <form id="form-recuperar" class="laje" novalidate>
+          <label for="r-email">E-mail do cadastro</label>
+          <input id="r-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="100" required>
+          <button class="botao grande" type="submit">Enviar o link</button>
+          <p class="aviso" role="alert"></p>
+        </form>
+        <div class="laje pronto" id="recuperar-pronto" tabindex="-1" hidden>
+          <h2>Confira o seu e-mail</h2>
+          <p>Se houver conta com <b id="recuperar-email"></b>, o link chega em alguns minutos e vale por 60 minutos.</p>
+          <p>Não chegou? Olhe também a caixa de spam.</p>
+          <p class="acoes"><button class="botao grande vazado" type="button" id="recuperar-outro">Usar outro e-mail</button></p>
+        </div>
+      </div>
+      <aside class="lembretes">
+        <h2>Como funciona</h2>
+        <ul>
+          <li><b>Esqueceu o usuário?</b> O e-mail traz o nome de cada conta cadastrada com ele.</li>
+          <li><b>Saia do jogo antes.</b> Com a conta em jogo a troca de senha é recusada.</li>
+          <li><b>A conta não tem e-mail?</b> As criadas antes de 23 de dezembro de 2026 podem não ter. Escreva para <a href="mailto:suporte@mufenrironline.com.br">suporte@mufenrironline.com.br</a>.</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <section data-pagina="nova-senha" hidden>
+    <header class="faixa"><div><h1>Criar senha nova</h1><p>Ela vale no jogo e no site.</p></div></header>
+    <div class="miolo dupla">
+      <div>
+        <form id="form-nova-senha" class="laje" novalidate>
+          <label for="n-usuario">Conta</label>
+          <input id="n-usuario" name="usuario" autocomplete="username" readonly>
+          <label for="n-nova">Senha nova</label>
+          <input id="n-nova" name="nova" type="password" autocomplete="new-password" maxlength="20" required aria-describedby="d-n-nova">
+          <small id="d-n-nova">De 8 a 20 caracteres, sem espaços nem acentos.</small>
+          <label for="n-nova2">Repita a senha nova</label>
+          <input id="n-nova2" name="nova2" type="password" autocomplete="new-password" maxlength="20" required>
+          <label class="marcar"><input type="checkbox" data-mostrar> Mostrar as senhas</label>
+          <button class="botao grande" type="submit">Salvar a senha</button>
+          <p class="aviso" role="alert"></p>
+        </form>
+        <div class="laje pronto" id="nova-senha-recado" tabindex="-1" role="status" hidden></div>
+      </div>
+      <aside class="lembretes" id="nova-senha-lembretes">
+        <h2>Antes de salvar</h2>
+        <ul>
+          <li><b>Saia do jogo.</b> Com a conta em jogo a troca é recusada.</li>
+          <li><b>Use uma senha só deste jogo.</b> O protocolo antigo do MU a protege mal no caminho.</li>
+        </ul>
+      </aside>
     </div>
   </section>
 
@@ -394,7 +451,7 @@
       </div>
       <div>
         <h2>Seus dados</h2>
-        <p>Guardamos o usuário, o e-mail, a senha de forma cifrada, as doações, os personagens e registros técnicos com o endereço IP para evitar abuso. O site usa um único cookie, que mantém você conectado por 2 horas.</p>
+        <p>Guardamos o usuário, o e-mail (usado para recuperar a senha), a senha de forma cifrada, as doações, os personagens e registros técnicos com o endereço IP para evitar abuso. O site usa um único cookie, que mantém você conectado por 2 horas.</p>
         <p>Quando a doação é paga pelo Mercado Pago, o e-mail digitado na hora vai para ele, que processa o Pix. Nós não guardamos esse e-mail.</p>
       </div>
       <div>
