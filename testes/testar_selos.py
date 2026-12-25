@@ -1,6 +1,6 @@
 """Testa os selos e pergaminhos da loja: o ícone e o bônus continuam ao trocar de mapa, e cada um dá o que o texto promete.
 
-Uso: testar_selos.py <container do banco> [troca|xp|drop|atributos|grupo...]   (sem nomes, roda tudo)
+Uso: testar_selos.py <container do banco> [troca|xp|drop|atributos|recupera|grupo...]   (sem nomes, roda tudo)
 
 As contas são criadas direto no banco. Só rodar em cópia de teste. Precisa da imagem do bot (testes/carga) e do plugin testes/espia no jogo.
 """
@@ -293,12 +293,7 @@ def atributos():
 
     def ficha(nome, *efeitos):
         ligar(nome, *efeitos)
-        sql(f"""update data."StatAttribute" s set "Value" = 1 from config."AttributeDefinition" d where d."Id" = s."DefinitionId" and s."CharacterId" = {dele(nome)}
-          and split_part(d."Designation", '||', 1) in ('Current Health', 'Current Mana')""")
-        antes, depois = espia(jogar(nome, "esperar:3", "diz:/espia", "esperar:21", "diz:/espia"))
-        antes["curou"] = (depois["vida"] - antes["vida"]) / antes["vidamax"]
-        antes["curoumana"] = (depois["mana"] - antes["mana"]) / antes["manamax"]
-        return antes
+        return espia(jogar(nome, "esperar:3", "diz:/espia"))[0]
 
     with ThreadPoolExecutor(3) as p:
         tres = p.submit(lambda: (ficha(comum), ficha(comum, RAPIDEZ)))
@@ -317,7 +312,6 @@ def atributos():
         if abs(ganho - prometido) > prometido * .02:
             falhas.append(f"{nome}: {ganho:+.4g}, e devia ser +{prometido:g}")
     print(f"defesa final: {nada['defesafinal']:g} para {todos['defesafinal']:g}")
-    print(f"em 21 s, vida: {nada['curou']:.0%} sem e {todos['curou']:.0%} com a Cura; mana: {nada['curoumana']:.0%} sem e {sd['curoumana']:.0%} com a Divindade")
 
     # Crítico e excelente de verdade: a cor do dano de cada golpe.
     a, b = spots(2, 60, 94)
@@ -344,6 +338,56 @@ def atributos():
     return "atributos dos pergaminhos, das auras e da recuperação, e golpes críticos e excelentes"
 
 
+def recupera():
+    """Vida e mana gastas até 10%, fora da zona segura e em pé: quanto voltam em 66 segundos, pelos avisos que o cliente recebe.
+
+    O servidor soma a cada 3 s. De fábrica a mana volta 3,7% a cada 3 s e a vida não volta; o selo soma 5% a cada 3 s na mana e a cada 7 s na vida.
+    """
+    x, y = sql("""select g."X1", g."Y1" from config."EnterGate" g join config."GameMapDefinition" m on m."Id" = g."GameMapDefinitionId"
+      join config."ExitGate" s on s."Id" = g."TargetGateId" join config."GameMapDefinition" d on d."Id" = s."MapId" where m."Number" = 0 and d."Number" = 2 limit 1""").split("|")
+
+    def medir(caso):
+        conta, classe, coluna, selo = caso
+        criar(conta, 0, x, y, nivel=400, classe=classe)
+        sql(f"""update data."StatAttribute" s set "Value" = 30000 from config."AttributeDefinition" d where d."Id" = s."DefinitionId" and s."CharacterId" = {dele(conta)}
+          and split_part(d."Designation", '||', 1) = 'Base Energy'""")
+        medidas = []
+        for efeitos in ([], [selo]):
+            ligar(conta, *efeitos)
+            saida = jogar(conta, "esperar:2", "diz:/espia", "barras:66:10", "diz:/espia")
+            antes, fim = espia(saida)
+            assert antes["segura"] == 0, "o personagem está na zona segura"
+            maximo = antes[coluna + "max"]
+            avisos = [tuple(map(int, a.split("="))) for a in re.search(r"barras: (.*)", saida)[1].split()]
+            pontos = [((t - avisos[0][0]) / 1000, (vida if coluna == "vida" else mana) / maximo) for t, vida, mana in avisos]
+            while len(pontos) > 1 and pontos[0][1] > .2:  # aviso que já vinha a caminho quando a barra foi gasta
+                pontos.pop(0)
+            cheia = next((t for t, parte in pontos if parte >= .999), None)
+            subindo = [(t, parte) for t, parte in pontos if parte < .999]
+            ritmo = (subindo[-1][1] - subindo[0][1]) / (subindo[-1][0] - subindo[0][0]) if len(subindo) > 1 and subindo[-1][0] > subindo[0][0] else 0
+            medidas.append((ritmo, pontos[0][1], pontos[-1][1], cheia, len(pontos), fim[coluna] / maximo))
+        return medidas
+
+    casos = [("Divindade, mana, guerreiro", ("rea" + sufixo, None, "mana", DIVINDADE), 3, .037, .087),
+             ("Divindade, mana, mago", ("reb" + sufixo, 0, "mana", DIVINDADE), 3, .037, .087),
+             ("Cura, vida, guerreiro", ("rec" + sufixo, None, "vida", CURA), 7, 0, .05)]
+    falhas = []
+    print("caso | selo | ritmo prometido | medido no cliente | começo | fim em 66 s | cheia em | avisos | no servidor")
+    with ThreadPoolExecutor(3) as p:
+        for (nome, _, cada, *prometidos), medidas in zip(casos, p.map(medir, [c[1] for c in casos])):
+            for selo, prometido, (ritmo, comeco, fim, cheia, avisos, servidor) in zip(("sem", "com"), prometidos, medidas):
+                medido = ritmo * cada
+                print(f"{nome} | {selo} | {prometido:.1%} a cada {cada} s | {medido:.1%} | {comeco:.0%} | {fim:.0%} | {f'{cheia:.0f} s' if cheia else 'não encheu'} | {avisos} | {servidor:.0%}")
+                if abs(medido - prometido) > max(prometido * .15, .003):
+                    falhas.append(f"{nome}, {selo} o selo: {medido:.1%} a cada {cada} s, e devia ser {prometido:.1%}")
+                if comeco > .2:
+                    falhas.append(f"{nome}, {selo} o selo: começou com {comeco:.0%}")
+                if abs(servidor - fim) > .1:
+                    falhas.append(f"{nome}, {selo} o selo: o cliente mostra {fim:.0%} e o servidor tem {servidor:.0%}")
+    assert not falhas, "\n- ".join(["", *falhas])
+    return "a vida e a mana voltam no ritmo dos selos, e a barra do cliente acompanha"
+
+
 def grupo():
     """Cada um da party ganha pela própria taxa: o selo de um não passa para o outro."""
     def party(caso):
@@ -365,7 +409,7 @@ def grupo():
     return "em party, o selo dobra só a parte de quem o usa"
 
 
-partes = {f.__name__: f for f in (troca, xp, drop, atributos, grupo)}
+partes = {f.__name__: f for f in (troca, xp, drop, atributos, recupera, grupo)}
 falharam = []
 for parte in sys.argv[2:] or partes:
     try:

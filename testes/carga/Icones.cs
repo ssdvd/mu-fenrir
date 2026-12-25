@@ -10,6 +10,7 @@ sealed partial class Bot
 
     private readonly ConcurrentDictionary<byte, long> _icones = new(); // efeito e quando acaba; 0 = sem tempo na tela
     private readonly ConcurrentDictionary<int, int> _golpes = new(); // golpes deste personagem por tipo (2 = excelente, 3 = crítico)
+    private readonly ConcurrentQueue<string> _barras = new(); // relógio (ms), vida e mana de cada aviso que o servidor mandou
     private int _caidos;
 
     private void MostrarIcones()
@@ -28,6 +29,9 @@ sealed partial class Bot
                 }
 
                 Console.WriteLine($"apareceu: {p[EfeitosNoPacote]} efeitos no pacote");
+                break;
+            case 0x26 when sub == 0xFF && p.Length >= 24:
+                _barras.Enqueue($"{Environment.TickCount64}={BitConverter.ToUInt32(p, 4)}={BitConverter.ToUInt32(p, 12)}");
                 break;
             case 0xF3 when sub == 0x04:
                 _icones.Clear();

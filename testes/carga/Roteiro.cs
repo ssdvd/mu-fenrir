@@ -158,6 +158,12 @@ sealed partial class Bot
                 case "portal": await c.SendEnterGateRequestAsync(ushort.Parse(p[1]), 0, 0); break;
                 case "magia": await c.SendTargetedSkillAsync(ushort.Parse(p[1]), _id); break;
                 case "icones": MostrarIcones(); break;
+                case "barras": // o que a vida e a mana mostraram na tela por tantos segundos
+                    _barras.Clear();
+                    await c.SendPublicChatMessageAsync(personagem!, $"/espia gastar {p[2]}");
+                    await Pausa(1000 * N(1));
+                    Console.WriteLine($"barras: {string.Join(' ', _barras)}");
+                    break;
                 case "contas": Console.WriteLine($"contas: itens {_caidos} golpes {string.Join(' ', _golpes.Select(g => $"{g.Key}={g.Value}"))}"); break;
                 case "trocar":
                     _voltou = new(TaskCreationOptions.RunContinuationsAsynchronously);
