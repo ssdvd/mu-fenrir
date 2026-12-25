@@ -49,7 +49,8 @@ case "${1:-}" in
           com_robo testar_arena_livre "$banco"
           com_robo testar_combo "$banco"
           com_robo testar_vip "$banco" "$jogo"
-          com_robo testar_selos "$banco"
+          # As medidas de XP e de drop levam 12 minutos e estourariam o prazo do CI: rodam com SO_TESTES=testar_selos.
+          com_robo testar_selos "$banco" $([ -n "${SO_TESTES:-}" ] || echo troca grupo)
           com_robo testar_spots "$banco"
           docker stats --no-stream --format 'memória e CPU do jogo: {{.MemUsage}} {{.CPUPerc}}' "$jogo"
           # Por último: muda a fase de itens e reinicia o jogo.

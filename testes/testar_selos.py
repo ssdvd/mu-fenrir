@@ -158,18 +158,18 @@ def troca():
         if set(na_tela) - set(esperados):
             falhas.append(f"{caso}: ícones a mais {set(na_tela) - set(esperados)}")
 
-    # Buffs que não são da loja: magias de outras classes e a cerveja.
+    # Buffs que não são da loja: magias de outras classes e um item de consumir. Fora da zona segura, onde a magia não pega.
     def buffs(caso):
         oque, conta, classe, passos, quantos = caso
-        criar(conta, 0, 135, 125, classe=classe)
+        criar(conta, 0, portal[1], portal[2], classe=classe)
         sql(f"""update data."StatAttribute" s set "Value" = 30000 from config."AttributeDefinition" d where d."Id" = s."DefinitionId" and s."CharacterId" = {dele(conta)}
             and split_part(d."Designation", '||', 1) in ('Base Energy', 'Current Mana', 'Current Ability');
           insert into data."SkillEntry" ("Id", "SkillId", "CharacterId", "Level") select gen_random_uuid(), s."Id", {dele(conta)}, 0 from config."Skill" s where s."Number" in (16, 27, 28);
           insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
-            select gen_random_uuid(), c."InventoryId", d."Id", 40, 1, 0, false, 0, 0 from data."Character" c, config."ItemDefinition" d where c."Name" = '{conta}' and d."Group" = 14 and d."Number" = 9;""")
+            select gen_random_uuid(), c."InventoryId", d."Id", 40, 1, 0, false, 0, 0 from data."Character" c, config."ItemDefinition" d where c."Name" = '{conta}' and d."Group" = 14 and d."Number" = 46;""")
         return oque, quantos, icones(jogar(conta, "esperar:2", *passos, "esperar:1", "icones", f"teleporte:{ate[3]}", "esperar:3", "icones"))
 
-    outros = [("Barreira de Alma", "bar" + sufixo, 2, ["magia:16"], 1), ("Ataque e Defesa da Elfa", "elf" + sufixo, 8, ["magia:27", "esperar:1", "magia:28"], 2), ("cerveja", "cer" + sufixo, None, ["usar:40:0"], 1)]
+    outros = [("Barreira de Alma", "bar" + sufixo, 2, ["magia:16"], 1), ("Ataque e Defesa da Elfa", "elf" + sufixo, 8, ["magia:27", "esperar:1", "magia:28"], 2), ("Bênção do Jack O'Lantern", "jac" + sufixo, None, ["usar:40:0"], 1)]
     with ThreadPoolExecutor(3) as p:
         for oque, quantos, ((h1, antes), (h2, depois)) in p.map(buffs, outros):
             print(f"{oque}: na tela {antes} e, em outra cidade, {depois}")
