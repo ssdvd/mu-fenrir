@@ -10,7 +10,7 @@ from ctypes import wintypes as w
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "launcher"))
-from programa import Programa  # noqa: E402
+from programa import DA_POCAO, Programa  # noqa: E402
 
 arquivo = Path(sys.argv[1]).resolve()
 dados = arquivo.read_bytes()
@@ -124,6 +124,36 @@ for expandido in (0, 1):  # sem argumento, o clique original: só abre a parte d
 u64(real(0x14ABF0130)).value = 0
 assert clicar(1) == []
 print("ok abas: 1 a 10 pedem o baú, 11 pede o saldo, 12 organiza, o resto não faz nada, e o botão de baú expandido continua igual")
+
+# 1b. Inventário: o mesmo clique serve ao inventário expandido, à poção automática e ao botão de organizar.
+u64(real(0x14ABF0130)).value = c.addressof(conexao)
+mochila = c.create_string_buffer(0x400)
+aberta = [False]
+u64(c.addressof(sistema) + 0x58).value = c.addressof(mochila)
+trocar(DA_POCAO["IsClassSet"][0], c.CFUNCTYPE(B, P, P), lambda elemento, texto: aberta[0])
+trocar(DA_POCAO["PlayBuffer"][0], c.CFUNCTYPE(I, I, P, I), lambda som, objeto, repete: 0)
+CLIQUE_MOCHILA = 0x140376E90
+assert c.string_at(real(CLIQUE_MOCHILA), 1) == b"\xe9" and destino(real(CLIQUE_MOCHILA)) % 16 == 0
+chamar = c.CFUNCTYPE(None, P, P, P, P)(ponte(area + 5120, real(CLIQUE_MOCHILA)))
+so_isto = lambda: [x for x in feito if x[0] not in ("tela",)]  # noqa: E731
+fecha = (tela, "sobre", False)
+clicar(101)
+assert so_isto() == [fecha, (0x7770, "Heroi", "/organizar")], feito
+for n in range(0, 91, 10):
+    clicar(n)
+    assert so_isto() == [fecha, (0x7770, "Heroi", f"/pocao {n}")], feito
+for aberta[0] in (False, True):
+    clicar(100)
+    assert so_isto() == [(tela, "sobre", not aberta[0])], feito
+for n in (91, 99, 102, -1, 2**31 - 1):
+    clicar(n)
+    assert so_isto() == [fecha], (n, feito)
+clicar()
+assert so_isto() == [("original", True, 15)], feito
+u64(real(0x14ABF0130)).value = 0
+clicar(101)
+assert so_isto() == [fecha], feito
+print("ok inventário: 101 organiza, a poção automática e o inventário expandido continuam iguais")
 
 # 2. Pacote 0x82, a partir do ponto em que ProcessPacket o trata. O fim do caso vira um "ret", só neste teste.
 pacote = c.create_string_buffer(16)

@@ -505,7 +505,7 @@ def caos():
             ordens = ["guardiao", "esperar 60"]
             for _ in range(dado.randint(3, 9)):
                 casa, inv = dado.randint(0, 15), dado.randint(68, 75)
-                ordens.append(dado.choice([f"mover 2 {casa} 0 {inv}"] * 4 + [f"mover 0 {inv} 2 {casa}"] * 4 + [f"diz /bau {dado.randint(1, 5)}"] * 3 +
+                ordens.append(dado.choice([f"mover 2 {casa} 0 {inv}"] * 4 + [f"mover 0 {inv} 2 {casa}"] * 4 + [f"diz /bau {dado.randint(1, 5)}"] * 3 + ["diz /organizar", "diz /organizar bau"] +
                                           ["esperar 60"] * 3 + [f"mover 2 {casa} 2 {dado.randint(0, 24)}", f"zen guardar {dado.randint(1, 9999)}", f"zen tirar {dado.randint(1, 9999)}", "fechar"]))
             total += len(ordens)
             j.mandar(*ordens, f"esperar {dado.choice((0, 20, 150))}")
@@ -519,6 +519,9 @@ def caos():
 def arruma():
     """/organizar no baú e na mochila: só os lugares mudam, e um pedido feito com os lugares antigos não pega o item errado."""
     c = contas["arruma"]
+    # Baú 1 expandido e mochila com duas extensões (casas 76 a 139).
+    sql(f"""insert into baus.expandidos (conta, numero) select "Id", 1 from data."Account" where "LoginName" = '{c}';
+        update data."Character" set "InventoryExtensions" = 2 where "AccountId" = (select "Id" from data."Account" where "LoginName" = '{c}')""")
     j = Jogador(c)
 
     def pedir(texto, resposta, *junto):
@@ -531,7 +534,7 @@ def arruma():
     pedir("/organizar bau", "Abra o baú")
     j.abrir()
     # Bagunça: a espada para o meio, joias para o fundo e uma para cada canto da mochila.
-    j.mandar("mover 2 0 2 60", "mover 2 5 2 119", "mover 2 13 2 88", "mover 2 3 0 75", "mover 2 4 0 40")
+    j.mandar("mover 2 0 2 60", "mover 2 5 2 239", "mover 2 13 2 130", "mover 2 3 0 75", "mover 2 4 0 110")
     v = j.ver()
     assert v["parados"] == 0 and len(v["itens"]) == 10, v
     v = pedir("/organizar bau", "Baú organizado")
@@ -551,7 +554,7 @@ def arruma():
     j.sair()
     casas = onde(c)
     na_mochila = sorted(k[1] for k in casas if k[0] == 0 and k[1] >= 12)
-    assert 75 not in na_mochila and 40 not in na_mochila and na_mochila[0] == 12 and sum(v == "14-13+0" for k, v in casas.items() if k[0] == 0) == 2, casas
+    assert max(na_mochila) < 75 and na_mochila[0] == 12 and sum(v == "14-13+0" for k, v in casas.items() if k[0] == 0) == 2, casas
     conferir(c, "organizar o baú e a mochila só muda os lugares")
     # Pedido atrasado: o cliente ainda não viu a lista nova e larga e move pela casa antiga. Nada pode sair do lugar.
     j = Jogador(c)
@@ -564,9 +567,29 @@ def arruma():
     casas = onde(c)
     assert (0, 60) in casas and (0, 12) not in casas, ("depois da resposta, mover devia voltar a valer", casas)
     conferir(c, "pedido com o lugar antigo é recusado até o cliente ver a lista nova")
+    # Organizar e trocar de baú no mesmo instante, nas duas ordens: vale a troca, e o baú 1 fica inteiro.
+    j = Jogador(c)
+    j.abrir(1)
+    j.mandar("mover 2 0 2 60", "esperar 300")
+    v = j.trocar(2, "diz /organizar bau")
+    assert v["itens"] == {} and any("Espere o baú" in a for a in j.avisos), (v, j.avisos)
+    j.trocar(1)
+    j.avisos.clear()
+    j.mandar("esperar 3000", "diz /organizar bau", "diz /bau 2", "diz /organizar")
+    v = j.ver(1500)
+    assert v["janela"] and v["aberto"] == 2 and v["itens"] == {} and v["parados"] == 0, (v, j.avisos)
+    assert len(j.trocar(1)["itens"]) == 10
+    # Cliques repetidos: só o primeiro vale.
+    j.mandar("esperar 3000")
+    j.avisos.clear()
+    j.mandar(*["diz /organizar bau"] * 6)
+    v = j.ver(1500)
+    assert v["janela"] and len(v["itens"]) == 10 and sum("Espere" in a for a in j.avisos) == 5, (v, j.avisos)
+    j.sair()
+    conferir(c, "organizar e trocar de baú juntos, e 6 cliques seguidos, não perdem nada")
     # Queda logo depois de organizar.
     j = Jogador(c)
-    j.abrir()
+    j.abrir(1)
     j.mandar("mover 2 0 2 60", "esperar 300", "diz /organizar bau", "esperar 30")
     j.cair()
     conferir(c, "queda no meio de organizar")

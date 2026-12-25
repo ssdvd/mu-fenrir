@@ -1,7 +1,8 @@
 [
   {
-    "resumo": "Os itens de consumir agora dizem o que fazem.",
+    "resumo": "Os itens de consumir agora dizem o que fazem, e um botão organiza o inventário e o baú.",
     "novo": [
+      "Botão de organizar, ao lado do Zen: um clique junta os itens por tipo, no inventário ou no baú aberto. O que você está vestindo e a sua loja pessoal ficam como estão. Também dá para digitar /organizar ou /organizar bau.",
       "Passe o mouse em uma poção, comida, joia, caixa, selo ou pergaminho para ver o que faz, quanto e por quanto tempo. Os pergaminhos e orbes de habilidade contam o que a habilidade faz."
     ],
     "melhorou": [
