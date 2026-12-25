@@ -103,7 +103,14 @@ public class PocaoAutomatica : IPeriodicTaskPlugIn, IAttackableGotHitPlugIn
                 return;
             }
 
-            await Consumo.HandleConsumeRequestAsync(player, pocao.ItemSlot, pocao.ItemSlot, FruitUsage.Undefined).ConfigureAwait(false);
+            ValueTask gole;
+            lock (Organizacao.Trava(player))
+            {
+                // O /organizar pode ter mudado a poção de lugar: o lugar é lido e usado de uma vez.
+                gole = Consumo.HandleConsumeRequestAsync(player, pocao.ItemSlot, pocao.ItemSlot, FruitUsage.Undefined);
+            }
+
+            await gole.ConfigureAwait(false);
         }
         catch (Exception e)
         {

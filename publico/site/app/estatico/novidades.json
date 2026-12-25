@@ -1,7 +1,8 @@
 [
   {
-    "resumo": "Um vendedor para cada classe nas quatro cidades, e a descrição do efeito em todos os itens de consumir.",
+    "resumo": "Botão de organizar, um vendedor para cada classe nas quatro cidades e a descrição do efeito em todos os itens de consumir.",
     "novo": [
+      "Botão de organizar, ao lado do Zen: um clique junta os itens por tipo, no inventário ou no baú aberto. O que você está vestindo e a sua loja pessoal ficam como estão. Também dá para digitar /organizar ou /organizar bau.",
       "Vendedores por classe em Lorencia, Devias, Noria e Elvenland: cada um vende os primeiros sets, as armas e as magias ou orbes básicos da classe dele.",
       "O bilhete do Chaos Castle entrou na loja do jogo (tecla X).",
       "Passe o mouse em uma poção, comida, joia, caixa, selo ou pergaminho para ver o que faz, quanto e por quanto tempo. Os pergaminhos e orbes de habilidade contam o que a habilidade faz."

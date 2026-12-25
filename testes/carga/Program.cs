@@ -391,6 +391,7 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
     private uint _zenBau, _zen;
     private int _erros, _aberto, _liberados; // os dois últimos e o de baixo chegam no pacote 0x82, para as abas e a parte de baixo
     private bool _expandido;
+    private volatile bool _segurar;
     private Dictionary<string, string>? _saldo, _saldoNaLista;
 
     public async Task OrdemAsync(string[] o)
@@ -417,6 +418,37 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
                 await _conexao!.SendVaultMoveMoneyRequestAsync(
                     o[1] == "guardar" ? VaultMoveMoneyRequest.VaultMoneyMoveDirection.InventoryToVault : VaultMoveMoneyRequest.VaultMoneyMoveDirection.VaultToInventory,
                     uint.Parse(o[2]));
+                break;
+            case "largar":
+                await _conexao!.SendDropItemRequestAsync(_x, _y, byte.Parse(o[1]));
+                break;
+            case "npc": // qualquer um que esteja na tela, pelo número
+                await _conexao!.SendTalkToNpcRequestAsync(_porTipo[int.Parse(o[1])]);
+                break;
+            case "fecharmaquina":
+                await _conexao!.SendCraftingDialogCloseRequestAsync();
+                break;
+            case "pedirtroca": // a quem está na tela, pelo nome
+                await _conexao!.SendTradeRequestAsync(_vistos[o[1]]);
+                break;
+            case "aceitartroca":
+                await _conexao!.SendTradeRequestResponseAsync(true);
+                break;
+            case "cancelartroca":
+                await _conexao!.SendTradeCancelAsync();
+                break;
+            case "abrirloja": // a pessoal
+                await _conexao!.SendPlayerShopOpenAsync("loja");
+                break;
+            case "fecharloja":
+                await _conexao!.SendPlayerShopCloseAsync();
+                break;
+            case "segurar": // como uma rede lenta: a resposta à lista nova só sai com "responder"
+                _segurar = true;
+                break;
+            case "responder":
+                _segurar = false;
+                await _conexao!.SendPingResponseAsync();
                 break;
             case "pin":
                 await _conexao!.SendUnlockVaultAsync(ushort.Parse(o[1]));
@@ -634,6 +666,9 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
             case 0xF1 when sub == 0x01:
                 _login.TrySetResult(p[4]);
                 break;
+            case 0x71 when !_segurar: // o cliente responde assim que lê, depois de tudo que veio antes
+                await _conexao!.SendPingResponseAsync();
+                break;
             case 0xF3 when sub == 0x00:
                 _personagens = p[6];
                 _lista.TrySetResult();
@@ -653,10 +688,17 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
                 _monstros.Clear();
                 await _conexao!.SendClientReadyAfterMapChangeAsync();
                 break;
+            case 0x12 when longo && p.Length >= 26: // jogador entrou na tela
+                _vistos[Encoding.ASCII.GetString(p, 16, 10).TrimEnd('\0')] = (ushort)(BitConverter.ToUInt16(p, 4) & 0x7FFF);
+                break;
+            case 0x36 or 0x37 when personagem is not null: // pedido de troca, e a resposta (1 abre a janela)
+                Console.WriteLine(codigo == 0x36 ? "troca: pedido" : $"troca: resposta {p[3]}");
+                break;
             case 0x13 when longo: // monstros entraram na tela
                 for (int i = 0, pos = 5; i < p[4] && pos + 10 <= p.Length; i++)
                 {
                     var tipo = (p[pos + 2] << 8) | p[pos + 3];
+                    _porTipo[tipo & 0x7FFF] = (ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1]);
                     if (tipo == 240)
                     {
                         _guardiao = (ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1]);

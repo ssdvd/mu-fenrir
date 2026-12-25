@@ -105,11 +105,12 @@ def janela_do_bau() -> list[tuple[str, str]]:
     titulos = "".join(f"""<div class="titulo-bau titulo-{chr(96 + n)}"><span class="sharp-text sharp-centre t-titulo-bau" data-class-trancado="title_locked">"""
                       f"""Baú {n} ({{{{title_locked ? 'Trancado' : 'Aberto'}}}})</span></div>""" for n in range(1, 11))
     saldo = """<div id="btn_saldo" class="stor-btn stor-btn-saldo" data-event-click="storage_expand_click(11)" data-hint="Saldo de joias e caixas"></div>"""
+    organizar = """<div class="zen-ponta"></div><div class="stor-btn fo-botao" data-event-click="storage_expand_click(12)" data-hint="Organizar este baú"></div>"""
     return [
-        ('href="storage.rcss"/>', 'href="storage.rcss"/><link type="text/rcss" href="baus.rcss"/>'),
+        ('href="storage.rcss"/>', 'href="storage.rcss"/><link type="text/rcss" href="baus.rcss"/><link type="text/rcss" href="organizar_bau.rcss"/>'),
         ("""data-style---text-px="text_px + 'px'">""", """data-style---text-px="text_px + 'px'" data-class-com-parte="expand_visible">"""),
         ("<!-- The item_grid grid", f'<div id="abas">{abas}</div>{titulos}<!-- The item_grid grid'),
-        ('<div id="btn_expand"', saldo + '<div id="btn_expand"'),
+        ('<div id="btn_expand"', organizar + saldo + '<div id="btn_expand"'),
     ]
 
 
@@ -173,9 +174,11 @@ def botao_da_pocao() -> list[tuple[str, str]]:
     novo = ("""<div class="inv-btn fp-botao fp-com-vip" data-event-click="my_inventory_expand_click(100)" data-hint="Poção automática: clique para escolher"></div>"""
             """<div class="inv-btn fp-botao fp-sem-vip" data-event-click="my_inventory_expand_click(50)" data-hint="Poção automática: só para VIP. O VIP está na loja do jogo (X)"></div>"""
             """<div class="inv-btn fp-letra"><span id="co-pct" class="sharp-text sharp-right fp-numero fp-com-vip"></span><span class="sharp-text sharp-right fp-numero fp-sem-vip">VIP</span></div>""")
+    # Antes do quadro: aberto, ele fica por cima deste botão também.
+    organizar = """<div class="zen-ponta"></div><div class="inv-btn fo-botao" data-event-click="my_inventory_expand_click(101)" data-hint="Organizar o inventário"></div>"""
     quadro = ("""<div class="fp-quadro"><span class="sharp-text fp-frase">Bebe com vida ou mana abaixo de (%):</span>"""
               f"""<div class="fp-fechar" data-event-click="my_inventory_expand_click(100)"><span class="sharp-text sharp-centre">×</span></div>{casas}</div>""")
-    return [('href="my_inventory.rcss"/>', 'href="my_inventory.rcss"/><link type="text/rcss" href="pocao.rcss"/>'), ('<!-- Set/Socket option header:', novo + quadro + '<!-- Set/Socket option header:')]
+    return [('href="my_inventory.rcss"/>', 'href="my_inventory.rcss"/><link type="text/rcss" href="pocao.rcss"/><link type="text/rcss" href="organizar.rcss"/>'), ('<!-- Set/Socket option header:', organizar + novo + quadro + '<!-- Set/Socket option header:')]
 
 
 # Rótulos do painel do MU Helper trocados na tela: os do jogo não cabem ou não dizem o que a opção faz. O número é a largura, em unidades.

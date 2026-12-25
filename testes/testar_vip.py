@@ -301,10 +301,10 @@ def pocao():
         criar(n)
     vip(dono, 30)
 
-    def ferido(nome, *passos):
+    def ferido(nome, *passos, itens=((14, 3, 0, 12, 10, False), (14, 6, 0, 13, 10, False), (14, 70, 0, 14, 10, False))):
         """Entra com 10 de vida e 10 poções de cada, e devolve quantas sobraram (vida, mana) e o que apareceu."""
         por(nome, 0, 140, 125)
-        mochila(nome, [(14, 3, 0, 12, 10, False), (14, 6, 0, 13, 10, False), (14, 70, 0, 14, 10, False)])
+        mochila(nome, itens)
         sql(f"""update data."StatAttribute" s set "Value" = 10 from config."AttributeDefinition" d where d."Id" = s."DefinitionId" and s."CharacterId" = {dele(nome)}
           and split_part(d."Designation", '||', 1) in ('Current Health', 'Current Mana')""")
         s = jogar(nome, *passos, "esperar:5")
@@ -316,6 +316,9 @@ def pocao():
     sobra, s = ferido(dono, "diz:/pocao")
     assert sobra[0] < 10 and sobra[2] == 10 and "menos de 50%" in s, (sobra, s)
     bebidas = 10 - sobra[0]
+    # Organizar no meio: as poções mudam de lugar, e ele continua bebendo só delas. A joia e a de elite ficam onde a poção estava ou perto.
+    sobra, s = ferido(dono, "diz:/organizar", "esperar:2", "diz:/organizar", itens=((14, 13, 0, 70, 1, False), (14, 70, 0, 71, 10, False), (14, 3, 0, 50, 10, False), (14, 6, 0, 45, 10, False)))
+    assert "Inventário organizado" in s and sobra[0] < 10 and sobra[2:] == (1, 10), (sobra, s)
     s = jogar(dono, "diz:/pocao 0")
     assert "desligada" in s and "tela: vip 1 poção 50" in s and "tela: vip 1 poção 0 " in s, s
     sobra, s = ferido(dono)
