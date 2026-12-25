@@ -11,11 +11,18 @@ compor() { docker compose -p "$P" -f docker-compose.vps.yml -f docker-compose.vp
 # Teste com robô: ele entra no jogo pela rede do ensaio.
 # Uma falha não para os outros testes; no fim, a lista do que falhou.
 falhas=""
-fazer() { echo "== $1 $(date +%T)"; "${@:2}" || falhas="$falhas $1"; }
+# SO_TESTES="testar_selos testar_efeitos" roda só esses.
+fazer() { [[ -z "${SO_TESTES:-}" || " $SO_TESTES " == *" $1 "* ]] || return 0; echo "== $1 $(date +%T)"; "${@:2}" || falhas="$falhas $1"; }
 com_robo() { IP_BOT=$ip_jogo REDE_BOT="--network ${P}_default" fazer "$1" python3 "testes/$1.py" "${@:2}"; }
 case "${1:-}" in
   subir) docker network inspect coolify >/dev/null 2>&1 || docker network create coolify >/dev/null
          compor up -d --build --wait --wait-timeout 420
+         # Plugin de teste (/espia), só dentro deste contêiner; o jogo o carrega na subida de baixo.
+         docker build -q --output "type=local,dest=testes/espia/saida" testes/espia
+         docker cp testes/espia/saida/Fenrir.Espia.dll "$(compor ps -q mu-online):/app/plugins/"
+         docker exec -i "$(compor ps -q mu-online-db)" psql -qX -v ON_ERROR_STOP=1 -U postgres -d openmu -c "
+           insert into config.\"PlugInConfiguration\" (\"Id\", \"GameConfigurationId\", \"TypeId\", \"IsActive\", \"ExternalAssemblyName\")
+           select t, \"Id\", t, true, 'Fenrir.Espia.dll' from config.\"GameConfiguration\", (select '7c0c1e52-54d3-4c0b-9e9e-455350494131'::uuid t) x on conflict do nothing"
          # O preparo.sql muda servidores e limites no banco; o jogo só lê na subida.
          compor restart mu-online && compor up -d --wait --wait-timeout 300 ;;
   testar) docker build -q -t "$IMAGEM_BOT" testes/carga >/dev/null
@@ -42,6 +49,8 @@ case "${1:-}" in
           com_robo testar_arena_livre "$banco"
           com_robo testar_combo "$banco"
           com_robo testar_vip "$banco" "$jogo"
+          # As medidas de XP e de drop levam 12 minutos e estourariam o prazo do CI: rodam com SO_TESTES=testar_selos.
+          com_robo testar_selos "$banco" $([ -n "${SO_TESTES:-}" ] || echo troca grupo)
           com_robo testar_spots "$banco"
           docker stats --no-stream --format 'memória e CPU do jogo: {{.MemUsage}} {{.CPUPerc}}' "$jogo"
           # Por último: muda a fase de itens e reinicia o jogo.

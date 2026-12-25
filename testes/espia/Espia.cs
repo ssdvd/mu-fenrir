@@ -1,0 +1,62 @@
+// Só para o ensaio: o comando /espia mostra no chat os atributos do personagem e os efeitos ligados, como o servidor os vê.
+// "/espia drop <monstro> <vezes>" repete o sorteio de itens daquele monstro e conta em quantos caiu algum item.
+namespace Fenrir.Espia;
+
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using MUnique.OpenMU.AttributeSystem;
+using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+using MUnique.OpenMU.PlugIns;
+
+[PlugIn]
+[Display(Name = "Espia do ensaio", Description = "Só existe no servidor de teste.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-455350494131")]
+public class Espia : IChatCommandPlugIn
+{
+    private static readonly Dictionary<string, AttributeDefinition> Atributos = new()
+    {
+        ["xp"] = Stats.ExperienceRate, ["mestre"] = Stats.MasterExperienceRate, ["amais"] = Stats.BonusExperienceRate,
+        ["nivel"] = Stats.Level, ["nivelmestre"] = Stats.MasterLevel, ["total"] = Stats.TotalLevel,
+        ["vida"] = Stats.CurrentHealth, ["vidamax"] = Stats.MaximumHealth, ["recvida"] = Stats.HealthRecoveryMultiplier,
+        ["mana"] = Stats.CurrentMana, ["manamax"] = Stats.MaximumMana, ["recmana"] = Stats.ManaRecoveryMultiplier,
+        ["ag"] = Stats.MaximumAbility, ["sd"] = Stats.MaximumShield,
+        ["ataque"] = Stats.AttackSpeed, ["magico"] = Stats.MagicSpeed, ["defesa"] = Stats.DefenseBase, ["defesafinal"] = Stats.DefenseFinal,
+        ["fismin"] = Stats.MinimumPhysBaseDmg, ["fismax"] = Stats.MaximumPhysBaseDmg,
+        ["magmin"] = Stats.MinimumWizBaseDmg, ["magmax"] = Stats.MaximumWizBaseDmg,
+        ["critico"] = Stats.CriticalDamageChance, ["excelente"] = Stats.ExcellentDamageChance,
+    };
+
+    public string Key => "/espia";
+
+    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
+
+    public async ValueTask HandleCommandAsync(Player player, string command)
+    {
+        var partes = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (partes is [_, "drop", var numero, var vezes])
+        {
+            var monstro = player.GameContext.Configuration.Monsters.First(m => m.Number == short.Parse(numero));
+            var com = 0;
+            for (var i = 0; i < int.Parse(vezes); i++)
+            {
+                var (itens, _) = await player.GameContext.DropGenerator.GenerateItemDropsAsync(monstro, 0, player).ConfigureAwait(false);
+                com += itens.Any() ? 1 : 0;
+            }
+
+            await player.ShowBlueMessageAsync($"espia drop {numero} {com} de {vezes}").ConfigureAwait(false);
+            return;
+        }
+
+        // Em pedaços, porque a mensagem do chat tem tamanho máximo.
+        foreach (var grupo in Atributos.Select(a => $"{a.Key}={player.Attributes![a.Value].ToString("0.####", CultureInfo.InvariantCulture)}").Chunk(6))
+        {
+            await player.ShowBlueMessageAsync("espia " + string.Join(' ', grupo)).ConfigureAwait(false);
+        }
+
+        await player.ShowBlueMessageAsync("espia efeitos=" + string.Join(',', player.MagicEffectList.GetActiveEffectsSnapshot().Select(e => e.Id))).ConfigureAwait(false);
+    }
+}
