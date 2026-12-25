@@ -6,7 +6,7 @@
 -- terreno do nosso. Chefe não entra em spot. "fora do guia" é o spot que o F1 não mostra, para o jogador descobrir: ao mudar, rode launcher/extrair-ajuda.py.
 -- Cada ponto de chegada do menu de mover tem quatro spots ou mais por perto, e o nome dele é o do menu ("Devias 3"). Os monstros ficam mais fortes
 -- aos poucos, conforme se afasta da chegada: spot vizinho, ou no caminho até ele, nunca é muito mais forte. testes/testar_guia.py confere os vizinhos.
--- No fim, a chance dos itens das missões da segunda classe.
+-- No fim, a chance dos itens das missões da segunda classe e a retirada das peças do Illusion Temple.
 -- As portas dos cercados da Arena são abertas pelo plugin (publico/jogo/trava/Arena.cs). Vale na próxima subida do jogo.
 create schema if not exists preparo;
 create table if not exists preparo.aplicado (lote text primary key, quando timestamptz not null default now());
@@ -557,4 +557,26 @@ do $$ declare grupos uuid[]; begin
   update config."DropItemGroup" set "Chance" = 0.005 where "Id" = any (grupos) and "Chance" = 0.001; -- valor mudado no painel fica
 end $$;
 insert into preparo.aplicado (lote) values ('segunda-classe-1');
+\endif
+
+-- Illusion Temple: o OpenMU 0.10.1 tem os mapas e a combinação, mas não a partida. As peças do convite (Pergaminho Antigo, 13-49, e Pacto do
+-- Feiticeiro da Ilusão, 13-50) saem dos mapas, e a combinação sai do Goblin do Caos. Nada é apagado e quem já tem as peças continua com elas.
+-- Quando o evento existir, é só ligar de novo os 12 grupos aos mapas dos grupos do Osso de Sangue e a combinação 37 ao Goblin do Caos (238).
+select not exists (select from preparo.aplicado where lote = 'sem-illusion-temple-1') as falta_templo \gset
+\if :falta_templo
+do $$ declare grupos uuid[]; begin
+  select array_agg(distinct x."DropItemGroupId") into grupos from config."DropItemGroupItemDefinition" x
+    join config."ItemDefinition" d on d."Id" = x."ItemDefinitionId" where d."Group" = 13 and d."Number" in (49, 50);
+  if coalesce(cardinality(grupos), 0) <> 12 then -- duas peças, seis níveis
+    raise exception 'illusion temple: esperava 12 grupos de drop, achei %', coalesce(cardinality(grupos), 0);
+  end if;
+  if exists (select from config."DropItemGroupItemDefinition" x join config."ItemDefinition" d on d."Id" = x."ItemDefinitionId"
+      where x."DropItemGroupId" = any (grupos) and not (d."Group" = 13 and d."Number" in (49, 50))) then
+    raise exception 'illusion temple: um dos grupos também solta outro item';
+  end if;
+  delete from config."GameMapDefinitionDropItemGroup" where "DropItemGroupId" = any (grupos);
+  update config."ItemCrafting" c set "MonsterDefinitionId" = null from config."MonsterDefinition" m
+    where m."Id" = c."MonsterDefinitionId" and m."Number" = 238 and c."Number" = 37;
+end $$;
+insert into preparo.aplicado (lote) values ('sem-illusion-temple-1');
 \endif

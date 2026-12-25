@@ -101,6 +101,11 @@ def lojas():
     assert convites == "0" and not fora, (convites, fora)
     # O que o convite tem no lugar do NPC: cai de monstro.
     assert sql("""select count(*) from config."DropItemGroup" g join config."GameMapDefinitionDropItemGroup" x on x."DropItemGroupId" = g."Id" where g."Id" = 'f3e41701-0007-4000-8000-000000000001'""") > "50"
+    # O Illusion Temple não existe no OpenMU 0.10.1: as peças não caem e o Goblin do Caos não monta o convite.
+    templo = sql("""select count(*) from config."GameMapDefinitionDropItemGroup" x join config."DropItemGroupItemDefinition" y on y."DropItemGroupId" = x."DropItemGroupId"
+      join config."ItemDefinition" d on d."Id" = y."ItemDefinitionId" where d."Group" = 13 and d."Number" in (49, 50, 51)""")
+    receita = sql("""select count(*) from config."ItemCrafting" c join config."MonsterDefinition" m on m."Id" = c."MonsterDefinitionId" where c."Number" = 37""")
+    assert (templo, receita) == ("0", "0"), (templo, receita)
     return f"{len(tem)} lojas sem casa vazia no meio, sem item em cima de outro e sem convite de evento"
 
 
