@@ -36,7 +36,7 @@ def conceder(pagina, moeda, valor, motivo):
     pagina.locator("#coinType").select_option(label=moeda)
     pagina.locator("#amount").fill(str(valor))
     pagina.locator("#reason").fill(motivo)
-    pagina.locator("form button[type=submit]").last.click()
+    pagina.get_by_role("button", name="Conceder moedas").click()
 
 
 sql(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
@@ -51,8 +51,11 @@ with sync_playwright() as p:
         pagina.locator("#login-password").fill(os.environ["OPENMU_ADMIN_PASSWORD"])
         pagina.locator("form button[type=submit]").click()
         expect(pagina.locator("h1")).to_contain_text(CONTA, timeout=30_000)
+        # O painel manda a página pronta e só depois liga os botões, apagando o que já foi digitado.
+        pagina.wait_for_load_state("networkidle")
+        pagina.wait_for_timeout(4000)
         moedas = [m.strip() for m in pagina.locator("#coinType option").all_text_contents()]
-        assert moedas[0] == "Fenrir Coins" and len(moedas) == 2, moedas
+        assert moedas == ["Fenrir Coins", "Pontos Goblin"], moedas
         print("ok as moedas da tela:", moedas)
 
         conceder(pagina, "Fenrir Coins", 250, "vencedor do evento")

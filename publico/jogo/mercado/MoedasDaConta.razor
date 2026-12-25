@@ -135,7 +135,7 @@ else
 
     protected override Task OnParametersSetAsync() => this.CarregarAsync();
 
-    private static string Nome(Moeda moeda) => moeda == Moeda.FenrirCoins ? "Fenrir Coins" : CashShopCoinCaption.Get(CashShopCoinType.GoblinPoints);
+    private static string Nome(Moeda moeda) => moeda == Moeda.FenrirCoins ? "Fenrir Coins" : "Pontos Goblin";
 
     private static string Pendente(CashShopCoinSummary resumo)
     {
@@ -153,7 +153,7 @@ else
                 var (coins, entregas) = await MoedasNoPainel.LerAsync(resumo.LoginName);
                 this._coins = coins;
                 this._concessoes = entregas
-                    .Concat(resumo.Grants.Select(g => new Concessao(g.CreatedAt, CashShopCoinCaption.Get(g.CoinType), g.Amount, g.Reason, g.GrantedBy, g.AppliedAt)))
+                    .Concat(resumo.Grants.Select(g => new Concessao(g.CreatedAt, g.CoinType == CashShopCoinType.GoblinPoints ? Nome(Moeda.PontosGoblin) : CashShopCoinCaption.Get(g.CoinType), g.Amount, g.Reason, g.GrantedBy, g.AppliedAt)))
                     .OrderByDescending(c => c.Quando).Take(50).ToList();
             }
         }
