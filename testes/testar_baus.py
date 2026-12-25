@@ -66,7 +66,7 @@ class Jogador:
                     self.avisos.append(linha[7:])
             elif linha.startswith("{"):
                 visto = json.loads(linha)
-            elif linha.startswith("presente: "):
+            elif linha.startswith(("presente: ", "troca: ")):
                 self.avisos.append(linha)
             elif linha.startswith("falhou"):
                 return False
@@ -152,7 +152,7 @@ create or replace view baus_teste.depositos as
   select a."LoginName" conta, 0 numero, c."InventoryId" id from data."Account" a join data."Character" c on c."AccountId" = a."Id"
   union all select "LoginName", 1, "VaultId" from data."Account" where "VaultId" is not null
   union all select a."LoginName", b.numero, b.deposito from baus.baus b join data."Account" a on a."Id" = b.conta""")
-contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "raro", "loja", "junto", "morte", "arruma", "recusa", "parceiro")}
+contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "raro", "loja", "junto", "morte", "arruma", "recusa", "par")}
 sql("\n".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
   values (gen_random_uuid(), '{c}', public.crypt('{SENHA}', public.gen_salt('bf', 6)), '', '', now(), 0, 0, '{"1234" if n == "pin" else ""}', {str(n == "raro").lower()});""" for n, c in contas.items()))
 with ThreadPoolExecutor(2) as p:
@@ -498,14 +498,14 @@ def caos():
     """Pedidos sorteados e colados, sem esperar, com quedas. Vale qualquer resultado, menos item perdido, repetido ou alterado."""
     c, dado = contas["caos"], random.Random(int(os.environ.get("SEMENTE", "7")))
     total = 0
-    for _ in range(4):
+    for _ in range(6):
         j = Jogador(c)
         j.abrir(dado.randint(1, 5))
         for _ in range(25):
             ordens = ["guardiao", "esperar 60"]
             for _ in range(dado.randint(3, 9)):
-                casa, inv = dado.randint(0, 15), dado.randint(68, 75)
-                ordens.append(dado.choice([f"mover 2 {casa} 0 {inv}"] * 4 + [f"mover 0 {inv} 2 {casa}"] * 4 + [f"diz /bau {dado.randint(1, 5)}"] * 3 + ["diz /organizar", "diz /organizar bau"] +
+                casa, inv = dado.randint(0, 15), dado.randint(68, 75)  # o /organizar enche as primeiras casas: o sorteio também tira delas e guarda mais embaixo
+                ordens.append(dado.choice([f"mover 2 {casa} 0 {inv}"] * 4 + [f"mover 0 {inv} 2 {casa}", f"mover 0 {dado.randint(12, 23)} 2 {dado.randint(16, 100)}"] * 2 + [f"diz /bau {dado.randint(1, 5)}"] * 5 + ["diz /organizar", "diz /organizar bau"] +
                                           ["esperar 60"] * 3 + [f"mover 2 {casa} 2 {dado.randint(0, 24)}", f"zen guardar {dado.randint(1, 9999)}", f"zen tirar {dado.randint(1, 9999)}", "fechar"]))
             total += len(ordens)
             j.mandar(*ordens, f"esperar {dado.choice((0, 20, 150))}")
@@ -597,7 +597,7 @@ def arruma():
 
 def recusas():
     """/organizar durante troca, loja pessoal e máquina do caos: recusa com aviso, nada muda, e volta a valer depois."""
-    c, outro = contas["recusa"], contas["parceiro"]
+    c, outro = contas["recusa"], contas["par"]
     j, k = Jogador(c), Jogador(outro)
 
     def pedir(resposta):
@@ -607,10 +607,13 @@ def recusas():
 
     j.abrir()
     j.mandar("mover 2 3 0 75", "mover 2 4 0 60", "esperar 300", "fechar", "esperar 500")
-    id_dele = k.ver()["id"]
-    j.mandar(f"pedirtroca {id_dele}", "esperar 500")
+    j.mandar(f"pedirtroca {outro}", "esperar 500")
+    k.mandar("esperar 100")
+    assert "troca: pedido" in k.avisos, ("o pedido de troca não chegou", j.avisos, k.avisos)
     pedir("durante uma troca")
     k.mandar("aceitartroca", "esperar 700")
+    j.mandar("esperar 100")
+    assert "troca: resposta 1" in j.avisos, ("a troca não abriu", j.avisos)
     j.mandar("mover 0 75 1 0", "esperar 300")
     pedir("durante uma troca")
     j.mandar("cancelartroca", "esperar 700", "abrirloja", "esperar 500")
@@ -640,6 +643,8 @@ assert sql(f"""select string_agg(p."PriceSequence" || ':' || p."Price", ' ' orde
   where c."PackageSequence" in ({BAU_EXTRA.split()[0]}, {EXPANSAO.split()[0]})""") == f"{OPCAO_EXPANSAO}:{PRECO_EXPANSAO} {OPCAO_EXTRA}:{PRECO}", "o banco está com outro catálogo"
 assert sql("""select "IsActive" from config."PlugInConfiguration" where "TypeId" = '1f7f1a32-63de-429d-96a5-2eeb1b0f2b5b'""") == "f", "a expansão de fábrica, da conta inteira, está ligada"
 testes = [troca, clique, queda, pin, especiais, caos, loja, corrida, arruma, recusas]
+if os.environ.get("SO"):  # só estas partes, por nome
+    testes = [t for t in testes if t.__name__ in os.environ["SO"].split()]
 # O jogo aceita 3 contas por IP. Em cópia com esse limite desligado, JUNTOS=5 roda tudo ao mesmo tempo.
 with ThreadPoolExecutor(int(os.environ.get("JUNTOS", "2"))) as p:
     falhas = [e for e in (f.exception() for f in [p.submit(t) for t in testes]) if e]
@@ -648,7 +653,8 @@ for e in falhas:
 if falhas:
     sys.exit(f"{len(falhas)} FALHAS")
 
-print(f"ok {len(demoras)} trocas medidas: a mais lenta levou {max(demoras):.1f} s, a do meio {sorted(demoras)[len(demoras) // 2]:.2f} s")
+if demoras:
+    print(f"ok {len(demoras)} trocas medidas: a mais lenta levou {max(demoras):.1f} s, a do meio {sorted(demoras)[len(demoras) // 2]:.2f} s")
 
 if JOGO:
     c = contas["morte"]

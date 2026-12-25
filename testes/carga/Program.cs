@@ -428,8 +428,8 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
             case "fecharmaquina":
                 await _conexao!.SendCraftingDialogCloseRequestAsync();
                 break;
-            case "pedirtroca": // o "id" que o "ver" do outro mostra
-                await _conexao!.SendTradeRequestAsync(ushort.Parse(o[1]));
+            case "pedirtroca": // a quem está na tela, pelo nome
+                await _conexao!.SendTradeRequestAsync(_vistos[o[1]]);
                 break;
             case "aceitartroca":
                 await _conexao!.SendTradeRequestResponseAsync(true);
@@ -474,7 +474,7 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
             case "ver":
                 lock (_bau)
                 {
-                    Console.WriteLine(JsonSerializer.Serialize(new { id = _id, janela = _janela, itens = _bau, zenBau = _zenBau, zen = _zen, aberto = _aberto, liberados = _liberados, expandido = _expandido, saldo = _saldo, erros = _erros, parados = _movimentos.Count, guardiao = _guardiao, x = _x, y = _y }));
+                    Console.WriteLine(JsonSerializer.Serialize(new { janela = _janela, itens = _bau, zenBau = _zenBau, zen = _zen, aberto = _aberto, liberados = _liberados, expandido = _expandido, saldo = _saldo, erros = _erros, parados = _movimentos.Count, guardiao = _guardiao, x = _x, y = _y }));
                 }
 
                 break;
@@ -686,6 +686,12 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
                 (_x, _y) = (p[7], p[8]);
                 _monstros.Clear();
                 await _conexao!.SendClientReadyAfterMapChangeAsync();
+                break;
+            case 0x12 when longo && p.Length >= 26: // jogador entrou na tela
+                _vistos[Encoding.ASCII.GetString(p, 16, 10).TrimEnd('\0')] = (ushort)(BitConverter.ToUInt16(p, 4) & 0x7FFF);
+                break;
+            case 0x36 or 0x37 when personagem is not null: // pedido de troca, e a resposta (1 abre a janela)
+                Console.WriteLine(codigo == 0x36 ? "troca: pedido" : $"troca: resposta {p[3]}");
                 break;
             case 0x13 when longo: // monstros entraram na tela
                 for (int i = 0, pos = 5; i < p[4] && pos + 10 <= p.Length; i++)
