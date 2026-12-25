@@ -39,11 +39,11 @@ def recuperacao(para: str, links: list[tuple[str, str]], origem: str, minutos: i
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#181e2b" style="background:#181e2b;border:1px solid #262e3e;border-radius:6px"><tr><td style="padding:18px 20px 20px;{letra}">
 <p style="margin:0 0 14px;font-size:17px;line-height:1.4;color:#98a2b4">Conta <b style="color:#f1ede6">{escape(usuario)}</b></p>
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#cc3a20" style="background:#cc3a20;border-radius:4px"><a href="{escape(link)}" style="display:inline-block;padding:14px 28px;{letra};font-size:17px;font-weight:700;color:#ffffff;text-decoration:none">Criar senha nova</a></td></tr></table>
+<p style="margin:14px 0 0;font-size:14px;line-height:1.5;color:#98a2b4">Se o botão não abrir, copie este endereço no navegador:<br><a href="{escape(link)}" style="color:#ccd2dc;word-break:break-all">{escape(link)}</a></p>
 </td></tr></table></td></tr>""" for usuario, link in links)
     m.add_alternative(f"""<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark"><title>{assunto}</title></head>
-<body bgcolor="#07090f" style="margin:0;padding:0;background:#07090f">
-<div style="display:none;max-height:0;overflow:hidden">O link vale por {minutos} minutos.</div>
+<body bgcolor="#07090f" text="#ccd2dc" link="#f1ede6" style="margin:0;padding:0;background:#07090f;color:#ccd2dc">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#07090f" style="background:#07090f"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#0f131d" style="max-width:560px;background:#0f131d;border:1px solid #262e3e;border-radius:6px">
 <tr><td bgcolor="#07090f"><a href="{escape(origem)}/"><img src="{escape(origem)}/capa.jpg?v=10" width="560" alt="MU Fenrir" style="display:block;width:100%;height:auto;border:0;border-radius:6px 6px 0 0;{letra};font-size:32px;color:#f1ede6;text-align:center"></a></td></tr>
