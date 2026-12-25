@@ -1,5 +1,19 @@
 [
   {
+    "versao": "1.5.0",
+    "data": "2026-12-25",
+    "resumo": "Os bosses agora deixam Caixas de Kundun, até 20 de uma vez, e um drop especial.",
+    "novo": [
+      "Os bosses agora deixam Caixas de Kundun, de 2 a 20 conforme a dificuldade, e um drop especial, sem Zen. Erohim e Selupan deixam 20 da +5. A lista está no guia (F1), em Eventos.",
+      "Death Beam Knight, Dark Phoenix e Hell Maine são a exceção: não deixam caixa e seguem com o item da missão da terceira classe."
+    ],
+    "melhorou": [
+      "Soldado, Vepar e Roda Dourada também deixam Caixa de Kundun.",
+      "Balrog e Hydra renascem em 30 minutos, e Zaikan em 1 hora.",
+      "As peças do convite do Illusion Temple não caem mais, e o Goblin do Caos não monta mais o convite: o evento ainda não existe no servidor. Quem já tem as peças continua com elas."
+    ]
+  },
+  {
     "versao": "1.4.0",
     "data": "2026-12-25",
     "resumo": "Botão de organizar, um vendedor para cada classe nas quatro cidades e a descrição do efeito em todos os itens de consumir.",
