@@ -5,7 +5,8 @@
       "Passe o mouse em uma poção, comida, joia, caixa, selo ou pergaminho para ver o que faz, quanto e por quanto tempo. Os pergaminhos e orbes de habilidade contam o que a habilidade faz."
     ],
     "melhorou": [
-      "A tela de carregamento, na abertura e na troca de mapa, tem a mesma arte do site e do launcher."
+      "A tela de carregamento, na abertura e na troca de mapa, tem a mesma arte do site e do launcher.",
+      "Os itens das missões da segunda classe caem 5 vezes mais: 1 a cada 200 mortes, em média. Continuam caindo só com a missão ativa."
     ],
     "corrigido": [
       "O convite de duelo pela tecla D, aceito na tela do jogo, volta a começar a luta.",

@@ -6,6 +6,7 @@
 -- terreno do nosso. Chefe não entra em spot. "fora do guia" é o spot que o F1 não mostra, para o jogador descobrir: ao mudar, rode launcher/extrair-ajuda.py.
 -- Cada ponto de chegada do menu de mover tem quatro spots ou mais por perto, e o nome dele é o do menu ("Devias 3"). Os monstros ficam mais fortes
 -- aos poucos, conforme se afasta da chegada: spot vizinho, ou no caminho até ele, nunca é muito mais forte. testes/testar_guia.py confere os vizinhos.
+-- No fim, a chance dos itens das missões da segunda classe.
 -- As portas dos cercados da Arena são abertas pelo plugin (publico/jogo/trava/Arena.cs). Vale na próxima subida do jogo.
 create schema if not exists preparo;
 create table if not exists preparo.aplicado (lote text primary key, quando timestamptz not null default now());
@@ -541,4 +542,19 @@ update config."ExitGate" g set "IsSpawnGate" = false from config."GameMapDefinit
   where m."Id" = g."MapId" and m."Number" = 6 and g."X1" = 107 and g."Y1" in (114, 115) and g."IsSpawnGate";
 
 insert into preparo.aplicado (lote) values ('spots-4');
+\endif
+
+-- Itens das missões da segunda classe (Pergaminho do Imperador, Espada Quebrada, Lágrima do Elfo, Fragmento da Alma do Mago e Olho Abissal):
+-- 5 em 1.000 por morte, e não 1. Continuam caindo só com a missão ativa. As missões do nível 220 em diante usam outros grupos e não mudam.
+select not exists (select from preparo.aplicado where lote = 'segunda-classe-1') as falta_missao \gset
+\if :falta_missao
+do $$ declare grupos uuid[]; begin
+  select array_agg(r."DropItemGroupId") into grupos from config."QuestDefinition" q join config."QuestItemRequirement" r on r."QuestDefinitionId" = q."Id"
+    where q."Group" = 0 and q."Number" in (0, 1) and r."DropItemGroupId" is not null;
+  if coalesce(cardinality(grupos), 0) <> 8 then -- duas missões, quatro classes
+    raise exception 'segunda classe: esperava 8 grupos de drop, achei %', coalesce(cardinality(grupos), 0);
+  end if;
+  update config."DropItemGroup" set "Chance" = 0.005 where "Id" = any (grupos) and "Chance" = 0.001; -- valor mudado no painel fica
+end $$;
+insert into preparo.aplicado (lote) values ('segunda-classe-1');
 \endif

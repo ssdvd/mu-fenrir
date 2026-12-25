@@ -97,10 +97,10 @@
    ["titulo", "Segunda classe", "A partir do nível 150, com a Sevina, em Devias (183, 32)."],
    ["passos", [
     "Aceite a primeira missão da Sevina. Custa *1 milhão de Zen*.",
-    "Consiga o *Pergaminho do Imperador*. Cai de monstros do nível *45 ao 60*, como os de Lost Tower.",
+    "Consiga o *Pergaminho do Imperador*. Cai de monstros do nível *45 ao 60*, como os de Lost Tower: *1 a cada 200 mortes*, em média.",
     "Entregue o pergaminho e ganhe 10 pontos.",
     "Aceite a segunda missão. Custa *2 milhões de Zen*.",
-    "Consiga o item da sua classe, na tabela abaixo. Cai de monstros do nível *62 ao 76*, como os de Atlans e Tarkan.",
+    "Consiga o item da sua classe, na tabela abaixo. Cai de monstros do nível *62 ao 76*, como os de Atlans e Tarkan, com a mesma chance.",
     "Entregue à Sevina. Você muda de classe e ganha mais 10 pontos."]],
    ["tabela", ["", "Sua classe", "Vira", "Item"], [["<i 14-24>", "Cavaleiro Negro", "Cavaleiro da Lâmina", "Espada Quebrada"], ["<i 14-26>", "Mago Negro", "Mestre das Almas", "Fragmento da Alma do Mago"], ["<i 14-25>", "Elfa", "Elfa Musa", "Lágrima do Elfo"], ["<i 14-68>", "Invocadora", "Invocadora Sangrenta", "Olho Abissal"]]],
    ["aviso", "14-53", "Gladiador, Lorde e Lutador pulam esta etapa."]]},
