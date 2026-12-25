@@ -14,7 +14,7 @@ using Microsoft.Win32;
 internal static class Programa
 {
     public const string Nome = "MU Fenrir";
-    public const string Site = "https://mu-fenrir.ssdvdlab.tech/";
+    public const string Site = "https://mufenrironline.com.br/";
     private const string Registro = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MU-Fenrir";
 
     public static string Eu => Path.GetFullPath(Assembly.GetExecutingAssembly().Location);

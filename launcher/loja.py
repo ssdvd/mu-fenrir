@@ -10,7 +10,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).parent
 SQL = AQUI.parent / "publico/backup/loja.sql"
-SITE = "https://mu-fenrir.ssdvdlab.tech/#doar"
+SITE = "https://mufenrironline.com.br/#doar"
 # Número no servidor e no cliente. "C" são as Fenrir Coins, no lugar da W Coin (C): quem cobra é o Loja.cs.
 MOEDAS = {"C": (0, 508), "G": (2, 0)}
 GUARDADOS = 9000  # pacote fora da venda com os produtos que saíram das abas: quem comprou e ainda não usou precisa deles para receber
@@ -105,7 +105,7 @@ def arquivos() -> dict[str, bytes]:
         saida[f"{pasta}{nome}.txt"] = ("\ufeff" + "\r\n".join(textos) + "\r\n").encode()
     # O jogo só abre o endereço se a imagem do banner existir. A tela não a mostra: quem clica é o botão Recarregar.
     banner = "Data/InGameShopBanner/{}.{}.{:03d}/".format(583, *loja["versao"][1:])
-    saida[banner + "IBSBanner.txt"] = f"1@Doar@https://mu-fenrir.ssdvdlab.tech/doar.jpg@1@66@20260101@20991231@{SITE}".encode("ascii")
+    saida[banner + "IBSBanner.txt"] = f"1@Doar@https://mufenrironline.com.br/doar.jpg@1@66@20260101@20991231@{SITE}".encode("ascii")
     saida[banner + "doar.jpg"] = (AQUI / "textos/loja-banner.jpg").read_bytes()
     return saida
 
