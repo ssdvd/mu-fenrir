@@ -181,8 +181,10 @@ assert pedras, f"a Gemstone não caiu em Kanturu: {em_kanturu}"
 print(f"ok monstros: {len(em_lorencia)} itens em Lorencia, com {len(joias)} tipos de joia e nada de Kanturu; {len(em_kanturu)} em Kanturu, com o pendente e {pedras} Gemstones; todos da fase 1")
 
 
-def cacar_na_missao(numero, minimo, maximo):
-    """Com a missão ativa (ou sem nenhuma), mata dois monstros da faixa de nível e devolve o que caiu das missões da segunda classe."""
+def cacar_na_missao(mapa, numero, minimo, maximo):
+    """Com a missão ativa (ou sem nenhuma), mata dois monstros da faixa de nível e devolve o que caiu das missões da segunda classe.
+
+    Cada caça é em um mapa: o OpenMU só guarda 512 quedas no chão por mapa, cada uma por 1 minuto, e o /killall quase enche."""
     monstro = sql(f"""select m."Number" from config."MonsterDefinition" m join config."MonsterAttribute" a on a."MonsterDefinitionId" = m."Id"
       join config."AttributeDefinition" d on d."Id" = a."AttributeDefinitionId" join config."MonsterSpawnArea" s on s."MonsterDefinitionId" = m."Id"
       where split_part(d."Designation", '||', 1) = 'Level' and a."Value" between {minimo} and {maximo} and s."Id"::text like 'f3e41700-%' order by 1 limit 1""")
@@ -190,13 +192,15 @@ def cacar_na_missao(numero, minimo, maximo):
     insert into data."CharacterQuestState" ("Id", "ActiveQuestId", "CharacterId", "Group", "ClientActionPerformed")
       select gen_random_uuid(), q."Id", c."Id", 0, false from data."Character" c, config."QuestDefinition" q join config."CharacterClass" k on k."Id" = q."QualifiedCharacterId"
       where c."Name" = '{GM}' and k."Number" = 4 and q."Group" = 0 and q."Number" = {numero}""")
-    lugar(GM, 0, 134, 78)
-    saida = itens(bot("itens", GM, *[f"dizer:/createmonster {monstro}"] * 2, "dizer:/killall", "esperar:4000"))
+    lugar(GM, mapa, *sql(f"""select s."X1", s."Y1" from config."MonsterSpawnArea" s join config."GameMapDefinition" g on g."Id" = s."GameMapId"
+      where g."Number" = {mapa} and s."Id"::text like 'f3e41700-%' order by 1, 2 limit 1""").split("|"))
+    saida = itens(bot("itens", GM, *[f"dizer:/createmonster {monstro}"] * 2, "esperar:1500", "dizer:/killall", "esperar:4000"))  # o monstro demora a entrar no mapa
+    assert saida, f"nada caiu no mapa {mapa}"
     return {i["item"] for i in saida} & {"14-23", "14-24", "14-25", "14-26", "14-68"}
 
 
 # O robô é Cavaleiro Negro. A chance está em 100%: o que não cair é porque a regra não deixa.
-vistos = [cacar_na_missao(*c) for c in ((-1, 45, 60), (0, 45, 60), (0, 62, 76), (1, 62, 76), (1, 45, 60))]
+vistos = [cacar_na_missao(*c) for c in ((80, -1, 45, 60), (81, 0, 45, 60), (57, 0, 62, 76), (34, 1, 62, 76), (33, 1, 45, 60))]
 assert vistos == [set(), {"14-23"}, set(), {"14-24"}, set()], f"itens das missões da segunda classe: {vistos}"
 sql(f"""delete from data."CharacterQuestState" where "CharacterId" = (select "Id" from data."Character" where "Name" = '{GM}')""")
 missoes("0, 1", 0.005)
