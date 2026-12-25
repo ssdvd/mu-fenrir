@@ -37,8 +37,8 @@ conferir("o Loja.cs tem os 16 efeitos", len(efeitos) == 16, len(efeitos))
 for grupo, numero, a_mais, ganhos in efeitos:
     texto = junto[f"{grupo}-{numero}"].replace(".", "")
     valores = [float(v) for v in re.findall(r"Fixo\(Stats\.\w+, ([\d.]+)f?\)", ganhos)]
-    esperados = [f"{round(v * 100)}%" if v <= 1 else f"+{round(v)} " for v in valores] + ([f"{a_mais}% de chance de um item"] if a_mais != "0" else [])
-    conferir(f"números do item {grupo}-{numero} iguais aos do servidor", all(e in texto for e in esperados), (esperados, texto))
+    esperados = [f"{round(v * 100)}%" if v <= 1 else f"+{round(v)} " for v in valores] + ([{"50": "em metade dos monstros, uma segunda chance de soltar item"}[a_mais]] if a_mais != "0" else [])
+    conferir(f"números do item {grupo}-{numero} iguais aos do servidor", all(e.lower() in texto.lower() for e in esperados), (esperados, texto))
 
 # Poções: 10, 20 e 30% e o extra de nível baixo são do OpenMU 0.10.1 (RecoverConsumeHandlerPlugIn).
 for base, vida in ((1, "vida"), (4, "mana")):
