@@ -1,7 +1,7 @@
 """Abre e usa o cliente da prova em uma área de trabalho invisível do Windows: nada aparece na tela, e o mouse e o teclado seguem livres.
 
 Uso: jogo.py <ip> <passo> [passo...], com os passos na ordem:
-  abrir  focar  fechar  espera:SEG  foto:NOME  tecla:CÓDIGO  texto:ABC  clique:X,Y  direito:X,Y  arrastar:X,Y,X,Y  mouse:X,Y  tamanho:LARGURAxALTURA
+  abrir  focar  fechar  espera:SEG  foto:NOME  tecla:CÓDIGO  texto:ABC  clique:X,Y  direito:X,Y  arrastar:X,Y,X,Y  puxar:X,Y,X,Y  mouse:X,Y  tamanho:LARGURAxALTURA
 Antes do primeiro clique: carregar o mouse.js no processo do jogo.pid com o Frida e rodar focar. Tudo vai por mensagem direto para a janela do jogo da prova. As fotos ficam em cliente/prova-unica/fotos.
 """
 import ctypes as c
@@ -167,6 +167,20 @@ def arrastar(x, y, ate_x, ate_y):
     clique(ate_x, ate_y)
 
 
+def puxar(x, y, ate_x, ate_y):
+    """Arrasta com o botão apertado, como no mapa do TAB."""
+    mouse(x, y)
+    lugar(x, y, 1)
+    mandar(0x201, 1, y << 16 | x)
+    for i in range(1, 11):
+        time.sleep(.05)
+        lugar(x + (ate_x - x) * i // 10, y + (ate_y - y) * i // 10, 1)
+    time.sleep(.1)
+    lugar(ate_x, ate_y)
+    mandar(0x202, 0, ate_y << 16 | ate_x)
+    time.sleep(.3)
+
+
 def tamanho(largura, altura):
     h, fora, dentro = janela(), w.RECT(), w.RECT()
     u.GetWindowRect(h, c.byref(fora))
@@ -180,7 +194,7 @@ if __name__ == "__main__":
         nome, _, valor = passo.partition(":")
         if nome == "abrir":
             abrir(sys.argv[1])
-        elif nome in ("clique", "direito", "arrastar", "mouse", "tamanho"):
+        elif nome in ("clique", "direito", "arrastar", "puxar", "mouse", "tamanho"):
             globals()[nome](*map(int, valor.replace("x", ",").split(",")))
         elif nome == "tecla":
             tecla(int(valor, 0))

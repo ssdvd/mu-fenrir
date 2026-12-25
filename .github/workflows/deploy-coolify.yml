@@ -1,0 +1,104 @@
+# Deploy de um app no Coolify, chamado pelo workflow de CI de cada repo depois dos testes.
+#
+# O Coolify só responde pela tailnet (middleware tailscale-only). Por isso o runner entra
+# no Tailscale como nó efêmero com a tag tag:ci, que pela ACL só alcança a porta 443 da VPS.
+# O login no Tailscale é por OIDC (trust credential do GitHub): não existe segredo do
+# Tailscale guardado no GitHub, e a credencial só aceita a branch main dos repos ssdvd
+# (subject repo:ssdvd@78829964/*:ref:refs/heads/main). O deploy na API é POST.
+#
+# Uso no repo do app:
+#   deploy:
+#     needs: testes
+#     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+#     permissions: { contents: read, id-token: write }
+#     uses: ssdvd/ssdvdlab-ci/.github/workflows/deploy-coolify.yml@main
+#     with: { app-uuid: <uuid do app no Coolify> }
+#     secrets: { COOLIFY_DEPLOY_TOKEN: "${{ secrets.COOLIFY_DEPLOY_TOKEN }}" }
+name: deploy-coolify
+
+on:
+  workflow_call:
+    inputs:
+      app-uuid:
+        description: UUID do app no Coolify (GET /api/v1/applications)
+        required: true
+        type: string
+      timeout-minutes:
+        description: Quanto esperar o build do Coolify terminar
+        required: false
+        type: number
+        default: 20
+    secrets:
+      COOLIFY_DEPLOY_TOKEN:
+        description: Token da API do Coolify só com permissão de deploy
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  # Não são segredos: identificam a trust credential do Tailscale (OIDC do GitHub).
+  TS_CLIENT_ID: Ts5J6pr5Hz11CNTRL-kX3qv1ce5k11CNTRL
+  TS_AUDIENCE: api.tailscale.com/Ts5J6pr5Hz11CNTRL-kX3qv1ce5k11CNTRL
+  # IP da VPS na tailnet (srv2082640). Se mudar, mudar aqui e no repo vps-ssdvdlab.
+  COOLIFY_HOST: coolify.priv.ssdvdlab.tech
+  COOLIFY_IP: 100.89.6.32
+
+concurrency:
+  # Um deploy por app de cada vez; o seguinte espera em vez de cancelar o que está rodando.
+  group: deploy-coolify-${{ inputs.app-uuid }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Entrar na tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ env.TS_CLIENT_ID }}
+          audience: ${{ env.TS_AUDIENCE }}
+          tags: tag:ci
+          log-mode: quiet
+
+      - name: Pedir o deploy e acompanhar até o fim
+        env:
+          TOKEN: ${{ secrets.COOLIFY_DEPLOY_TOKEN }}
+          UUID: ${{ inputs.app-uuid }}
+          LIMITE: ${{ inputs.timeout-minutes }}
+        run: |
+          set -euo pipefail
+          # --resolve força o caminho pela tailnet, seja qual for o DNS do runner.
+          # Uso: api MÉTODO caminho
+          api() {
+            curl -fsS --retry 3 -X "$1" --resolve "$COOLIFY_HOST:443:$COOLIFY_IP" \
+              -H "Authorization: Bearer $TOKEN" "https://$COOLIFY_HOST/api/v1/$2"
+          }
+
+          resposta=$(api POST "deploy?uuid=$UUID")
+          deploy=$(echo "$resposta" | jq -r '.deployments[0].deployment_uuid // empty')
+          if [ -z "$deploy" ]; then
+            echo "::error::O Coolify não aceitou o deploy: $resposta"
+            exit 1
+          fi
+          echo "Deploy $deploy na fila."
+
+          fim=$(( $(date +%s) + LIMITE * 60 ))
+          while [ "$(date +%s)" -lt "$fim" ]; do
+            status=$(api GET "deployments/$deploy" | jq -r '.status')
+            case "$status" in
+              finished)
+                echo "Deploy concluído."
+                exit 0 ;;
+              failed|cancelled*|error)
+                echo "::error::Deploy terminou como '$status'. Veja o log no Coolify."
+                exit 1 ;;
+              *)
+                echo "$(date +%T) $status"
+                sleep 15 ;;
+            esac
+          done
+          echo "::error::Deploy não terminou em $LIMITE minutos."
+          exit 1

@@ -90,7 +90,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: ssdvd/ssdvdlab-ci/.github/workflows/deploy-coolify.yml@main
+    # Cópia do ssdvd/ssdvdlab-ci: repositório público não pode chamar workflow de um privado. Com o mu-fenrir privado de novo, volte para
+    # ssdvd/ssdvdlab-ci/.github/workflows/deploy-coolify.yml@main e apague a cópia.
+    uses: ./.github/workflows/deploy-coolify.yml
     with:
       app-uuid: pwpg6z0wax6dkc2hte7r5end
     secrets:

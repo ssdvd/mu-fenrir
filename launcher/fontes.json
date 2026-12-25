@@ -1,7 +1,7 @@
 {
   "exe_original": "cliente/Main.original.exe",
   "exe_sha256": "5639790a5663e4796effae8aa5ad1e543981e763d8a1164a58be058cf6c0fc92",
-  "launcher_versao": "1.3.0",
+  "launcher_versao": "1.4.0",
   "servidor": {"ip": "200.141.19.88", "porta": 44406},
   "pacotes": [
     {"id": "dados", "nome": "mapas e modelos", "url": "https://github.com/Mutizens/MuMain/releases/download/data-1dca1ec64c46e125/MuMain-data-1dca1ec64c46e125.tar.gz",

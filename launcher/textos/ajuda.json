@@ -468,7 +468,7 @@
  {"nome": "Mercado e loja", "item": "12-30", "abas": [
   {"nome": "Mercado do site", "blocos": [
    ["titulo", "Mercado do site", "Compre e venda com outros jogadores, com segurança."],
-   ["passos", ["Entre em *mu-fenrir.ssdvdlab.tech* com a sua conta e abra o Mercado.", "Para vender, guarde o item no *baú 1*, com o Baz. O site não enxerga os outros baús.", "Saia do jogo e passe o item do baú para o Mercado.", "Anuncie. O preço pode ser em Joia da Bênção, Joia da Alma ou Fenrir Coins.", "Comprar e anunciar valem com você dentro do jogo. Para levar ao baú o que comprou, saia do jogo antes."]],
+   ["passos", ["Entre em *mufenrironline.com.br* com a sua conta e abra o Mercado.", "Para vender, guarde o item no *baú 1*, com o Baz. O site não enxerga os outros baús.", "Saia do jogo e passe o item do baú para o Mercado.", "Anuncie. O preço pode ser em Joia da Bênção, Joia da Alma ou Fenrir Coins.", "Comprar e anunciar valem com você dentro do jogo. Para levar ao baú o que comprou, saia do jogo antes."]],
    ["aviso", "14-53", "Troca combinada fora do mercado é por sua conta. No mercado, o site guarda o item e o pagamento."]]},
   {"nome": "Loja do jogo", "blocos": [
    ["titulo", "Loja do jogo", "Abre com a tecla X. Cada item explica o que faz."],
