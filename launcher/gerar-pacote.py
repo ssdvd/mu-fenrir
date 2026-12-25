@@ -22,6 +22,7 @@ import derivar
 import descricoes
 import loja
 import programa
+import vendedores
 
 AQUI = Path(__file__).parent
 CLIENTE = Path(os.environ.get("CLIENTE_MU") or AQUI.parent / "cliente")  # a variável serve a outra worktree
@@ -404,7 +405,10 @@ def minimapa(dados: bytes, a_mais: list = ()) -> bytes:
     nomes, corpo, saida = textos("arquivos")["minimapa"], conferir(dados, 0x2BC1), []
     for r in por_registro(corpo[:11600], 116):
         nome = r[16:].split(b"\0")[0].decode("cp1252")
+        if nome == "Lahap" and any(x[-1] == nome for x in a_mais):
+            continue  # um por cidade: o original deu lugar ao que está ao lado do baú
         saida.append(r[:16] + campo(nomes[nome], 100) if r[0] and nome in nomes else r)
+    saida += [bytes(116)] * (100 - len(saida))
     for *numeros, nome in a_mais:
         saida[next(i for i, r in enumerate(saida) if not r[0])] = struct.pack("<4i", *numeros) + campo(nome, 100)
     return somado(saida, 0x2BC1, corpo[11600:])
@@ -539,6 +543,12 @@ NPCS_NOVOS = [
       "model": "MODEL_DUEL_NPC_TITUS",
       "scale": 1.1,
 
+"""),
+    # Os sete vendedores de classe (vendedores.py), na mesma linha da estátua: a receita troca linha por linha.
+    ("""    {
+      "name": {"en": "Cursed Statue"},
+""", "    " + vendedores.monstros() + """{
+      "name": {"en": "Cursed Statue"},
 """),
 ]
 

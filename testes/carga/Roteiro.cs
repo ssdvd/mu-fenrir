@@ -10,6 +10,8 @@
 //         desafiar:<personagem>  aceitar:<personagem>  recusar:<personagem>  bater:<personagem>:<segundos>  teleporte:<número na lista>  onde (mostra o lugar)
 //         combo:<personagem>:<habilidade>:<habilidade>:<habilidade>:<vezes>
 //         aguardar:<número> (até chegar esse aviso de duelo: 1 resposta, 3 encerrado, 7 começou, 12 acabou)
+//         portal:<número>  magia:<número> (em si mesmo)  trocar:<personagem>[:novo] (volta à seleção e entra com ele)  icones (os efeitos na tela)
+//         contas (golpes por tipo e itens que caíram)
 //         sim  sim3 (três de uma vez)  andar:<direção>  esperar:<segundos>  entrar (botão da janela do Jerint)
 using System.Collections.Concurrent;
 using System.Net;
@@ -24,6 +26,7 @@ sealed partial class Bot
     private readonly ConcurrentDictionary<ushort, (byte X, byte Y, long Chegada)> _casas = new();
     private readonly ConcurrentDictionary<int, bool> _duelo = new(); // avisos de duelo que já chegaram
     private bool _roteiro, _medir;
+    private TaskCompletionSource _voltou = new();
 
     private static async Task AteAsync(Func<bool> pronto, int segundos, string oque)
     {
@@ -102,7 +105,7 @@ sealed partial class Bot
                 case "cacar":
                     for (var ate = Environment.TickCount64 + (1000 * N(2)); NoJogo && Environment.TickCount64 < ate;)
                     {
-                        foreach (var id in _monstros.Keys.Where(id => _tipos.GetValueOrDefault(id, -1) == N(1)))
+                        foreach (var id in _monstros.Keys.Where(id => _tipos.GetValueOrDefault(id, -1) == int.Parse(p[1])))
                         {
                             await c.SendHitRequestAsync(id, 120, 0);
                         }
@@ -152,6 +155,26 @@ sealed partial class Bot
 
                     break;
                 case "teleporte": await c.SendWarpCommandRequestAsync(0, N(1)); break; // da lista do M
+                case "portal": await c.SendEnterGateRequestAsync(ushort.Parse(p[1]), 0, 0); break;
+                case "magia": await c.SendTargetedSkillAsync(ushort.Parse(p[1]), _id); break;
+                case "icones": MostrarIcones(); break;
+                case "contas": Console.WriteLine($"contas: itens {_caidos} golpes {string.Join(' ', _golpes.Select(g => $"{g.Key}={g.Value}"))}"); break;
+                case "trocar":
+                    _voltou = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                    await c.SendLogOutAsync(LogOutType.BackToCharacterSelection);
+                    await _voltou.Task.WaitAsync(TimeSpan.FromSeconds(20));
+                    _icones.Clear();
+                    await c.SendRequestCharacterListAsync(0);
+                    await Pausa(1000);
+                    if (p.Length > 2) // ":novo" cria o personagem antes
+                    {
+                        await c.SendCreateCharacterAsync(p[1], CharacterClassNumber.DarkKnight);
+                        await Pausa(2000);
+                    }
+
+                    await c.SendSelectCharacterAsync(p[1]);
+                    await Pausa(1500);
+                    break;
                 case "onde": Console.WriteLine($"lugar: {_x} {_y}"); break;
                 case "esperar": await Pausa(1000 * N(1)); break;
                 default: throw new ArgumentException(passo);
@@ -219,7 +242,10 @@ sealed partial class Bot
             case 0x20: Console.WriteLine("chão: " + Convert.ToHexString(p)); break;
             case 0x23: Console.WriteLine($"largou: {p[3]}"); break;
             case 0x2A: Console.WriteLine($"quantidade: casa {p[3]} = {p[4]}"); break;
-            case 0xF1 when sub == 0x02: Console.WriteLine($"saída: {p[4]}"); break;
+            case 0xF1 when sub == 0x02:
+                Console.WriteLine($"saída: {p[4]}");
+                _voltou.TrySetResult();
+                break;
         }
     }
 }

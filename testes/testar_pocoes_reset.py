@@ -1,6 +1,6 @@
 """Testa poções nas cidades, pilha de 255 e a pergunta do reset, com um personagem de verdade.
 
-Uso: testar_pocoes_reset.py <container do banco> [cidade] [pilha] [reset] [mercado]   (sem nomes, roda tudo)
+Uso: testar_pocoes_reset.py <container do banco> [cidade] [pilha] [reset] [mercado] [maca]   (sem nomes, roda tudo)
 
 As contas são criadas direto no banco. Só rodar em cópia de teste. Precisa da imagem do bot (testes/carga).
 """
@@ -62,22 +62,28 @@ def zen(nome):
     return int(sql(f"""select s."Money" from data."ItemStorage" s join data."Character" c on c."InventoryId" = s."Id" where c."Name" = '{nome}'"""))
 
 
+def casas_da_vida_grande(npc):
+    return [int(c) for c in sql(f"""select i."ItemSlot" from data."Item" i join config."MonsterDefinition" m on m."MerchantStoreId" = i."ItemStorageId" and m."Number" = {npc}
+      join config."ItemDefinition" d on d."Id" = i."DefinitionId" and d."Group" = 14 and d."Number" = 3 where i."Level" = 0 order by i."Durability" desc""").split()]
+
+
 def cidade(caso):
     nome, lugar, npc, mapa, x, y, casa = caso
     criar(nome)
     por(nome, mapa, x, y)
-    # Vida grande em pacote de 255 e no de 3, o da combinação: 1.500 por unidade nos dois.
-    saida = jogar(nome, f"falar:{npc}", f"comprar:{casa + 3}", f"comprar:{casa + 4}", "fechar")
-    assert mochila(nome) == {CASA: 255, CASA + 1: 3} and zen(nome) == 10_000_000 - 258 * 1500, (lugar, saida, mochila(nome), zen(nome))
+    grande = casas_da_vida_grande(npc)[0]
+    saida = jogar(nome, f"falar:{npc}", f"comprar:{grande}", "fechar")
+    assert mochila(nome) == {CASA: 255} and zen(nome) == 10_000_000 - 255 * 1500, (lugar, saida, mochila(nome), zen(nome))
     return "compra em " + lugar
 
 
 def pilha():
     nome = "pil" + sufixo
     criar(nome)
-    por(nome, 7, 25, 17, itens=[(CASA, 3, 249)])
+    grande, de_tres = casas_da_vida_grande(242)  # a Lala, em Noria, é quem vende o pacote de 3 da combinação
+    por(nome, 3, 174, 124, itens=[(CASA, 3, 249)])
     # 249 + 3 + 3 fecha 255; os 3 seguintes abrem outra pilha, e o pacote de 255 sempre vem inteiro.
-    s = jogar(nome, "falar:253", "comprar:4", "comprar:4", "comprar:4", "comprar:3", "fechar")
+    s = jogar(nome, "falar:242", *[f"comprar:{de_tres}"] * 3, f"comprar:{grande}", "fechar")
     assert mochila(nome) == {CASA: 255, CASA + 1: 3, CASA + 2: 255} and zen(nome) == 10_000_000 - 264 * 1500, (s, mochila(nome), zen(nome))
 
     por(nome, 7, 25, 17, itens=[(CASA, 3, 200), (CASA + 1, 3, 100), (CASA + 2, 6, 20), (CASA + 3, 6, 30)])
@@ -93,7 +99,7 @@ def pilha():
     assert mochila(nome) == {CASA: 45, CASA + 3: 50} and zen(nome) - antes == 255 * 1500 // 3, (s, mochila(nome), zen(nome) - antes)
     # Pacote de 255 com pilha parcial: abre outra pilha e a parcial fica como estava. O preço de cada pacote vem por unidade.
     por(nome, 7, 25, 17, itens=[(CASA, 3, 100)])
-    jogar(nome, "falar:253", *(f"comprar:{c}" for c in (0, 1, 2, 3, 5, 6, 7, 13)), "fechar")
+    jogar(nome, "falar:253", *(f"comprar:{c}" for c in range(8)), "fechar")
     assert mochila(nome) == {CASA: 100, **{CASA + 1 + i: 255 for i in range(8)}}, mochila(nome)
     pago = 10_000_000 - zen(nome)
     # O mesmo total que o cliente mostra (PrecoDaPilha.cs): sem ele, a média sairia por 84.100.
@@ -104,8 +110,8 @@ def pilha():
     assert "compra: recusada" in s and mochila(nome) == {CASA: 100} and zen(nome) == 382_499, (s, mochila(nome), zen(nome))
     # Mochila cheia: o pacote de 255 é recusado sem cobrar, e o de 3 ainda entra na pilha parcial.
     cheia = {CASA + i: 255 for i in range(64)} | {CASA: 100}
-    por(nome, 7, 25, 17, itens=[(c, 3, q) for c, q in cheia.items()])
-    s = jogar(nome, "falar:253", "comprar:3", "comprar:4", "fechar")
+    por(nome, 3, 174, 124, itens=[(c, 3, q) for c, q in cheia.items()])
+    s = jogar(nome, "falar:242", f"comprar:{grande}", f"comprar:{de_tres}", "fechar")
     assert "compra: recusada" in s and mochila(nome) == cheia | {CASA: 103} and zen(nome) == 10_000_000 - 4500, (s, mochila(nome), zen(nome))
     return "pilha: compra, junta, guarda, tira e vende sem passar de 255; pilha parcial, falta de Zen e mochila cheia"
 
@@ -165,6 +171,27 @@ def mercado():
     return "mercado: mostra a pilha de 255 e aceita vender"
 
 
+def maca():
+    nome = "mac" + sufixo
+    criar(nome)
+    dele = f"""(select "Id" from data."Character" where "Name" = '{nome}')"""
+    atributo = lambda x: f"""(select "Id" from config."AttributeDefinition" where split_part("Designation", '||', 1) = '{x}')"""
+
+    def cura(numero):
+        """Quanto de vida ganha no nível 120, bem abaixo do máximo, com um item destes (ou nenhum) na mochila."""
+        por(nome, 0, 131, 127, itens=[(CASA, numero, 5)] if numero is not None else [])
+        sql("".join(f"""update data."StatAttribute" set "Value" = {v} where "DefinitionId" = {atributo(a)} and "CharacterId" = {dele};"""
+                    for a, v in (("Level", 120), ("Base Vitality", 3000), ("Current Health", 100))))
+        s = jogar(nome, *([f"usar:{CASA}:0"] if numero is not None else []), "esperar:2")
+        assert numero is None or mochila(nome) == {CASA: 4}, (numero, s, mochila(nome))
+        return float(sql(f"""select "Value" from data."StatAttribute" where "DefinitionId" = {atributo("Current Health")} and "CharacterId" = {dele}""")) - 100
+
+    nada, maca, pequena = cura(None), cura(0), cura(1)
+    # 8% contra 10% da vida máxima. O que o personagem recupera sozinho entra nas três medidas.
+    assert maca - nada > 100 and .7 < (maca - nada) / (pequena - nada) < .9, (nada, maca, pequena)
+    return f"maçã: no nível 120 cura {maca - nada:.0f}, e a Pequena Poção de Cura, {pequena - nada:.0f}"
+
+
 # Lugar onde o personagem entra, ao lado do vendedor, e a primeira casa das poções na loja dele.
 CIDADES = [(n + sufixo, *resto) for n, *resto in (
     ("are", "Arena", 253, 6, 99, 116, 0), ("atl", "Atlans", 253, 7, 25, 17, 0), ("aid", "Aida", 253, 33, 86, 10, 0),
@@ -181,7 +208,7 @@ assert sql("""select string_agg(distinct d."Number" || '+' || i."Level" || '=' |
   join config."MonsterDefinition" m on m."MerchantStoreId" = i."ItemStorageId" where d."Group" = 14 and d."Number" <= 8 and i."Durability" <> 255""") == "3+0=3", "poção fora do pacote de 255"
 falhas = 0
 with ThreadPoolExecutor(int(os.environ.get("AO_MESMO_TEMPO", 3))) as p:  # três por vez: é o limite de contas por IP
-    partes = [(cidade, c) for c in CIDADES] + [(pilha,), (reset,), (mercado,)]
+    partes = [(cidade, c) for c in CIDADES] + [(pilha,), (reset,), (mercado,), (maca,)]
     for tarefa in [p.submit(*f) for f in partes if not sys.argv[2:] or f[0].__name__ in sys.argv[2:]]:
         try:
             print("ok", tarefa.result(), flush=True)

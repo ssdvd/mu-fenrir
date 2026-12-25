@@ -1,16 +1,24 @@
 [
   {
-    "resumo": "Os itens de consumir agora dizem o que fazem.",
+    "resumo": "Um vendedor para cada classe nas quatro cidades, e a descrição do efeito em todos os itens de consumir.",
     "novo": [
+      "Vendedores por classe em Lorencia, Devias, Noria e Elvenland: cada um vende os primeiros sets, as armas e as magias ou orbes básicos da classe dele.",
+      "O bilhete do Chaos Castle entrou na loja do jogo (tecla X).",
       "Passe o mouse em uma poção, comida, joia, caixa, selo ou pergaminho para ver o que faz, quanto e por quanto tempo. Os pergaminhos e orbes de habilidade contam o que a habilidade faz."
     ],
     "melhorou": [
+      "Os convites de evento não são mais vendidos por NPC: caem dos monstros ou se compram na loja do jogo. A Armadura do Guarda, do Chaos Castle, agora também cai.",
+      "As lojas dos NPCs foram arrumadas, sem espaços vazios entre os itens.",
+      "Só um Lahap por cidade, ao lado do baú.",
+      "A Maçã agora serve em qualquer nível: recupera 8% da vida máxima. Antes, não curava nada do nível 50 em diante.",
       "A tela de carregamento, na abertura e na troca de mapa, tem a mesma arte do site e do launcher."
     ],
     "corrigido": [
       "O convite de duelo pela tecla D, aceito na tela do jogo, volta a começar a luta.",
       "MU Helper: a lista de outros itens agora salva nomes compridos, como Jewel of Harmony. Ela guarda as 15 primeiras letras.",
-      "MU Helper: buffs em si mesmo, como o de vida do Cavaleiro, saem no lugar. Antes o personagem podia andar até o mouse para lançar."
+      "MU Helper: buffs em si mesmo, como o de vida do Cavaleiro, saem no lugar. Antes o personagem podia andar até o mouse para lançar.",
+      "Os ícones dos selos e pergaminhos não somem mais ao trocar de mapa ou renascer. O bônus nunca parou de valer.",
+      "O tempo que falta de cada buff continua na tela depois da troca de mapa."
     ]
   },
   {

@@ -186,7 +186,7 @@ do $$ begin
   end if;
 end $$;
 
-select not exists (select from config."CashShopConfiguration" where ("ScriptSaleZone", "ScriptYear", "ScriptYearId") = (512, 2026, 4)) as troca_loja \gset
+select not exists (select from config."CashShopConfiguration" where ("ScriptSaleZone", "ScriptYear", "ScriptYearId") = (512, 2026, 5)) as troca_loja \gset
 \if :troca_loja
 
 -- Itens que o OpenMU não conhece. Nunca caem de monstro. A Mochila Mágica serve de molde para os campos que não importam aqui.
@@ -212,6 +212,7 @@ insert into loja_item values
   (13, 104, 'Aura de AG Máximo', 1),
   (13, 105, 'Aura de SD Máximo', 1),
   (13, 106, 'Mascote Unicórnio', 1),
+  (13, 121, 'Chaos Castle', 1),
   (13, 122, 'Anel do Esqueleto', 1),
   (13, 123, 'Mascote Esqueleto', 1),
   (13, 124, 'VIP 30 dias', 1),
@@ -283,9 +284,10 @@ insert into loja_pacote values
   (3032, 'Anel do Esqueleto', 0, true),
   (3033, 'Devil Square', 0, true),
   (3034, 'Blood Castle', 0, true),
-  (3035, 'Poção de Cura Elite', 0, true),
-  (3036, 'Poção de Mana Elite', 0, true),
-  (3037, 'Poção de SD Elite', 0, true),
+  (3035, 'Chaos Castle', 0, true),
+  (3036, 'Poção de Cura Elite', 0, true),
+  (3037, 'Poção de Mana Elite', 0, true),
+  (3038, 'Poção de SD Elite', 0, true),
   (5000, '30 Joias da Bênção', 2, false),
   (5001, '30 Joias da Alma', 2, false),
   (5002, '10 Joias do Caos', 2, false),
@@ -367,9 +369,10 @@ insert into loja_produto values
   (3032, 3030, 3300, 100, 13, 122, 0, 1, 0),
   (3033, 3031, 3310, 10, 13, 46, 0, 1, 0),
   (3034, 3032, 3320, 10, 13, 47, 0, 1, 0),
-  (3035, 3033, 3330, 2, 14, 70, 0, 20, 0),
-  (3036, 3034, 3340, 2, 14, 71, 0, 20, 0),
-  (3037, 3035, 3350, 4, 14, 133, 0, 10, 0),
+  (3035, 3071, 3710, 10, 13, 121, 0, 1, 0),
+  (3036, 3033, 3330, 2, 14, 70, 0, 20, 0),
+  (3037, 3034, 3340, 2, 14, 71, 0, 20, 0),
+  (3038, 3035, 3350, 4, 14, 133, 0, 10, 0),
   (5000, 499, 578, 2000, 12, 30, 2, 1, 0),
   (5001, 500, 579, 2000, 12, 31, 2, 1, 0),
   (5002, 501, 580, 2000, 12, 141, 0, 1, 0),
@@ -1015,5 +1018,5 @@ end $$;
 update config."PlugInConfiguration" set "IsActive" = true, "CustomConfiguration" = replace("CustomConfiguration", '"Points": 10,', '"Points": 100,')
   where "TypeId" = '29a6d015-a94b-4f96-a638-6134ddc9ed0c' and not "IsActive";
 
-update config."CashShopConfiguration" set "ScriptSaleZone" = 512, "ScriptYear" = 2026, "ScriptYearId" = 4, "BannerSaleZone" = 583, "BannerYear" = 2026, "BannerYearId" = 4;
+update config."CashShopConfiguration" set "ScriptSaleZone" = 512, "ScriptYear" = 2026, "ScriptYearId" = 5, "BannerSaleZone" = 583, "BannerYear" = 2026, "BannerYearId" = 5;
 \endif

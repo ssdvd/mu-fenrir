@@ -45,6 +45,9 @@ for base, vida in ((1, "vida"), (4, "mana")):
         texto = junto[f"14-{base + i}"]
         conferir(f"poção 14-{base + i}", f"{10 * (i + 1)}% da {vida} máxima" in texto and texto.count(str(50 * (i + 2))) == 2, texto)
 
+cura = re.search(r'\'"TotalRecoverPercentage": (\d+),\'\)\n  where "TypeId" = \'58518298', (RAIZ / "publico/backup/preparo.sql").read_text(encoding="utf-8"))
+conferir("a Maçã cura o que o preparo.sql manda", cura and f"Recupera {cura[1]}% da vida máxima" in junto["14-0"], junto["14-0"])
+
 conferir("toda habilidade ensinada tem nome e descrição", all(len(textos[i]) == 2 for i in consumiveis.ler("consumiveis")["ensina"]))
 
 pasta = Path(sys.argv[1]) if len(sys.argv) > 1 else None

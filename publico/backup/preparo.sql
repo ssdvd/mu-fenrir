@@ -381,3 +381,9 @@ update config."MasterSkillDefinition" m set "ValueFormula" = '1 / (' || m."Value
 update config."MasterSkillDefinition" m set "ValueFormula" = '1 + (' || m."ValueFormula" || ') / 100'
   from config."Skill" s where s."MasterDefinitionId" = m."Id" and s."Number" in (312, 590)
     and m."ValueFormula" = m."DisplayValueFormula";
+
+-- 9. Maçã: de fábrica cura 50 menos o nível do personagem, então não serve para nada do nível 50 em diante. Passa a curar também 8% da
+--    vida máxima, sempre abaixo da Pequena Poção de Cura (10%). Só mexe no que está de fábrica: o que for mudado no painel fica.
+--    Vale na próxima subida do jogo. Mudou aqui? Mude a dica em launcher/textos/consumiveis.json.
+update config."PlugInConfiguration" set "CustomConfiguration" = regexp_replace("CustomConfiguration", '"TotalRecoverPercentage": 0(\.0)?,', '"TotalRecoverPercentage": 8,')
+  where "TypeId" = '58518298-42bc-48d1-ab07-17a9d83a2103' and "CustomConfiguration" ~ '"TotalRecoverPercentage": 0(\.0)?,';
