@@ -21,7 +21,7 @@
     "selo-ascensao": {"item": [13, 43], "nome": "Selo da Ascensão", "opcoes": [[10, 1], [50, 7], [140, 30]],
       "texto": "+50% de experiência.#Não vale no nível master.#Não soma com o Selo da Riqueza."},
     "selo-riqueza": {"item": [13, 44], "nome": "Selo da Riqueza", "opcoes": [[15, 1], [70, 7], [210, 30]],
-      "texto": "+100% de experiência antes do master e, em metade dos monstros, uma segunda chance de soltar item.#Não soma com o Selo da Ascensão."},
+      "texto": "+100% de experiência antes do master e, em metade dos monstros, uma segunda chance de soltar item.#Não soma com o da Ascensão."},
     "selo-cura": {"item": [13, 62], "nome": "Selo da Cura", "opcoes": [[12, 1], [60, 7]],
       "texto": "+50% de experiência antes do master e recupera 5% da vida aos poucos.#Não soma com o da Divindade."},
     "selo-divindade": {"item": [13, 63], "nome": "Selo da Divindade", "opcoes": [[10, 1], [50, 7]],
