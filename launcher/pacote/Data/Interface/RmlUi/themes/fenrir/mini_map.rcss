@@ -47,7 +47,8 @@ body { pointer-events: none; }
 .ie { left: -2px; bottom: -2px; decorator: image(mm-corner flip-vertical); }
 .id { right: -2px; bottom: -2px; decorator: image(mm-corner rotate-180); }
 
-#painel { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+/* Sem left e top aqui: ter um deles é o sinal de que o mouse arrastou o mapa (MAPA_NOMES, em launcher/programa.py). */
+#painel { position: absolute; width: 100%; height: 100%; }
 
 .hit { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: auto; }
 .close {
