@@ -152,7 +152,7 @@ create or replace view baus_teste.depositos as
   select a."LoginName" conta, 0 numero, c."InventoryId" id from data."Account" a join data."Character" c on c."AccountId" = a."Id"
   union all select "LoginName", 1, "VaultId" from data."Account" where "VaultId" is not null
   union all select a."LoginName", b.numero, b.deposito from baus.baus b join data."Account" a on a."Id" = b.conta""")
-contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "raro", "loja", "junto", "morte", "arruma")}
+contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "raro", "loja", "junto", "morte", "arruma", "recusa", "parceiro")}
 sql("\n".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
   values (gen_random_uuid(), '{c}', public.crypt('{SENHA}', public.gen_salt('bf', 6)), '', '', now(), 0, 0, '{"1234" if n == "pin" else ""}', {str(n == "raro").lower()});""" for n, c in contas.items()))
 with ThreadPoolExecutor(2) as p:
@@ -595,11 +595,51 @@ def arruma():
     conferir(c, "queda no meio de organizar")
 
 
+def recusas():
+    """/organizar durante troca, loja pessoal e máquina do caos: recusa com aviso, nada muda, e volta a valer depois."""
+    c, outro = contas["recusa"], contas["parceiro"]
+    j, k = Jogador(c), Jogador(outro)
+
+    def pedir(resposta):
+        j.avisos.clear()
+        j.mandar("esperar 3100", "diz /organizar", "esperar 500")
+        assert any(resposta in a for a in j.avisos), (resposta, j.avisos)
+
+    j.abrir()
+    j.mandar("mover 2 3 0 75", "mover 2 4 0 60", "esperar 300", "fechar", "esperar 500")
+    id_dele = k.ver()["id"]
+    j.mandar(f"pedirtroca {id_dele}", "esperar 500")
+    pedir("durante uma troca")
+    k.mandar("aceitartroca", "esperar 700")
+    j.mandar("mover 0 75 1 0", "esperar 300")
+    pedir("durante uma troca")
+    j.mandar("cancelartroca", "esperar 700", "abrirloja", "esperar 500")
+    pedir("Feche a sua loja pessoal")
+    j.mandar("fecharloja", "esperar 500")
+    j.sair()
+    k.sair()
+    casas = onde(c)
+    assert casas[(0, 75)] == casas[(0, 60)] == "14-13+0", ("a recusa mudou algum lugar", casas)
+    conferir(c, "organizar é recusado na troca e com a loja pessoal aberta")
+    conferir(outro, "e quem estava do outro lado da troca também fica igual")
+    sql(f"""update data."Character" set "PositionX" = 179, "PositionY" = 102, "CurrentMapId" = (select "Id" from config."GameMapDefinition" where "Number" = 3 and "Discriminator" = 0)
+      where "AccountId" = (select "Id" from data."Account" where "LoginName" = '{c}')""")
+    j = Jogador(c)
+    j.mandar("esperar 1500", "npc 238", "esperar 900", "mover 0 75 3 0", "esperar 300")
+    pedir("Feche a janela aberta")
+    j.mandar("mover 3 0 0 75", "esperar 300", "fecharmaquina", "esperar 1500")
+    pedir("Inventário organizado")
+    j.sair()
+    casas = onde(c)
+    assert (0, 75) not in casas and (0, 60) not in casas and sum(v == "14-13+0" for x, v in casas.items() if x[0] == 0) == 2, casas
+    conferir(c, "organizar é recusado na máquina do caos e volta a valer depois dela")
+
+
 # O jogo lê o catálogo e os plugins quando sobe: sem reiniciar depois do "banco preparado", os testes da loja falhariam por outro motivo.
 assert sql(f"""select string_agg(p."PriceSequence" || ':' || p."Price", ' ' order by p."Price") from config."CashShopProduct" p join config."CashShopPackage" c on c."Id" = p."CashShopPackageId"
   where c."PackageSequence" in ({BAU_EXTRA.split()[0]}, {EXPANSAO.split()[0]})""") == f"{OPCAO_EXPANSAO}:{PRECO_EXPANSAO} {OPCAO_EXTRA}:{PRECO}", "o banco está com outro catálogo"
 assert sql("""select "IsActive" from config."PlugInConfiguration" where "TypeId" = '1f7f1a32-63de-429d-96a5-2eeb1b0f2b5b'""") == "f", "a expansão de fábrica, da conta inteira, está ligada"
-testes = [troca, clique, queda, pin, especiais, caos, loja, corrida, arruma]
+testes = [troca, clique, queda, pin, especiais, caos, loja, corrida, arruma, recusas]
 # O jogo aceita 3 contas por IP. Em cópia com esse limite desligado, JUNTOS=5 roda tudo ao mesmo tempo.
 with ThreadPoolExecutor(int(os.environ.get("JUNTOS", "2"))) as p:
     falhas = [e for e in (f.exception() for f in [p.submit(t) for t in testes]) if e]

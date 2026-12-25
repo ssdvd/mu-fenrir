@@ -422,6 +422,27 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
             case "largar":
                 await _conexao!.SendDropItemRequestAsync(_x, _y, byte.Parse(o[1]));
                 break;
+            case "npc": // qualquer um que esteja na tela, pelo número
+                await _conexao!.SendTalkToNpcRequestAsync(_porTipo[int.Parse(o[1])]);
+                break;
+            case "fecharmaquina":
+                await _conexao!.SendCraftingDialogCloseRequestAsync();
+                break;
+            case "pedirtroca": // o "id" que o "ver" do outro mostra
+                await _conexao!.SendTradeRequestAsync(ushort.Parse(o[1]));
+                break;
+            case "aceitartroca":
+                await _conexao!.SendTradeRequestResponseAsync(true);
+                break;
+            case "cancelartroca":
+                await _conexao!.SendTradeCancelAsync();
+                break;
+            case "abrirloja": // a pessoal
+                await _conexao!.SendPlayerShopOpenAsync("loja");
+                break;
+            case "fecharloja":
+                await _conexao!.SendPlayerShopCloseAsync();
+                break;
             case "segurar": // como uma rede lenta: a resposta à lista nova só sai com "responder"
                 _segurar = true;
                 break;
@@ -453,7 +474,7 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
             case "ver":
                 lock (_bau)
                 {
-                    Console.WriteLine(JsonSerializer.Serialize(new { janela = _janela, itens = _bau, zenBau = _zenBau, zen = _zen, aberto = _aberto, liberados = _liberados, expandido = _expandido, saldo = _saldo, erros = _erros, parados = _movimentos.Count, guardiao = _guardiao, x = _x, y = _y }));
+                    Console.WriteLine(JsonSerializer.Serialize(new { id = _id, janela = _janela, itens = _bau, zenBau = _zenBau, zen = _zen, aberto = _aberto, liberados = _liberados, expandido = _expandido, saldo = _saldo, erros = _erros, parados = _movimentos.Count, guardiao = _guardiao, x = _x, y = _y }));
                 }
 
                 break;
@@ -670,6 +691,7 @@ sealed partial class Bot(int numero, string? conta = null, string senha = "test0
                 for (int i = 0, pos = 5; i < p[4] && pos + 10 <= p.Length; i++)
                 {
                     var tipo = (p[pos + 2] << 8) | p[pos + 3];
+                    _porTipo[tipo & 0x7FFF] = (ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1]);
                     if (tipo == 240)
                     {
                         _guardiao = (ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1]);
