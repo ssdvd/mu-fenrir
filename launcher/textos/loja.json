@@ -1,5 +1,5 @@
 {
-  "versao": [512, 2026, 9],
+  "versao": [512, 2026, 10],
   "itens": {
     "mochila": {"item": [14, 162], "nome": "Mochila Mágica", "antigo": [281, 349], "opcoes": [[7]],
       "texto": "Abre mais 32 espaços no inventário deste personagem (8 x 4).#Cada personagem pode usar até 4.#Os espaços aparecem quando você seleciona o personagem de novo."},
@@ -162,7 +162,7 @@
   ],
   "categorias": {
     "normal": {
-      "Especial": ["mochila", "bau", "bau-extra", "lutador", "fruta-forca", "fruta-agilidade", "fruta-vitalidade", "fruta-energia", "fruta-comando"],
+      "Especial": ["mochila", "bau", "bau-extra", "fruta-forca", "fruta-agilidade", "fruta-vitalidade", "fruta-energia", "fruta-comando"],
       "Selos": ["selo-ascensao", "selo-riqueza", "selo-cura", "selo-divindade", "mestre-ascensao", "mestre-riqueza", "aura-ag", "aura-sd"],
       "Pergaminhos": ["perg-rapidez", "perg-defesa", "perg-ira", "perg-magia", "perg-vida", "perg-mana", "perg-batalha", "perg-forca"],
       "Mascotes": ["demonio", "guardiao", "panda", "unicornio", "esqueleto"],
@@ -181,5 +181,5 @@
       "Goblin": ["troca-g-10", "troca-g-50", "troca-g-100", "troca-g-500", "troca-g-1000"]
     }
   },
-  "sem-presente": ["mochila", "bau", "lutador", "bau-extra"]
+  "sem-presente": ["mochila", "bau", "bau-extra"]
 }

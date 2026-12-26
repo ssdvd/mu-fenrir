@@ -76,7 +76,7 @@
    ["h", "Evolução"], ["etapas", [["Lutador da Fúria", "ao criar"], ["Mestre do Punho", "nível 400"]]],
    ["h", "Atributos ao criar"], ["numeros", [["Força", 32], ["Agilidade", 27], ["Vitalidade", 25], ["Energia", 20]]], ["p", "Ganha 7 pontos por nível. Usa luvas de combate no lugar das do set, e entra nos mapas com um terço a menos do nível pedido."],
    ["h", "Sets, com o nível do monstro que já deixa a peça"], ["sets", 24],
-   ["h", "Como liberar"], ["p", "Tenha um personagem de nível 150 na conta, ou use a carta da loja (tecla X)."]]},
+   ["h", "Como liberar"], ["p", "Tenha um personagem de nível 150 na conta."]]},
   {"nome": "Gladiador Mágico", "detalhe": "220", "blocos": [
    ["titulo", "Gladiador Mágico", "Mistura espada e magia. Começa em Lorencia."],
    ["itens", ["8-15", "9-15", "10-15", "11-15", "0-14"], "Set do Corvo da Tempestade e Espada do Relâmpago"],
@@ -506,7 +506,6 @@
     ["<i 14-13>", "Pacotes de joias", "Bênção, Alma, Caos, Vida e Harmonia, por Pontos Goblin"],
     ["<i 14-162>", "Mochila Mágica", "Mais espaço no inventário do personagem, até 4 vezes"],
     ["<i 14-144>", "Baú Extra e Expansão do Baú", "Mais espaço nos baús da conta, para sempre"],
-    ["<i 14-169>", "Lutador da Fúria", "Libera a classe na sua conta, sem precisar do nível 150"],
     ["<i 13-54>", "Reset de atributo", "Tira até 200 pontos de um atributo e devolve para distribuir"],
     ["<i 13-46>", "Bilhetes", "Entrada do Devil Square, do Blood Castle ou do Chaos Castle"],
     ["<i 14-70>", "Poções de Elite", "Enchem toda a vida, a mana ou o SD"],
