@@ -116,3 +116,8 @@ select '7c0c1e52-54d3-4c0b-9e9e-474f424c494e', "Id", '7c0c1e52-54d3-4c0b-9e9e-47
 insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId", "IsActive", "ExternalAssemblyName", "CustomConfiguration")
 select '7c0c1e52-54d3-4c0b-9e9e-455843414341', "Id", '7c0c1e52-54d3-4c0b-9e9e-455843414341', true, 'Fenrir.Trava.dll', '{"Full": 2, "DuasOpcoes": 5}'
   from config."GameConfiguration" where not exists (select from config."PlugInConfiguration" where "TypeId" = '7c0c1e52-54d3-4c0b-9e9e-455843414341') limit 1;
+
+-- Quem fica parado sai do jogo (publico/jogo/trava/Inatividade.cs): a linha põe os minutos no painel. Só entra se faltar.
+insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId", "IsActive", "ExternalAssemblyName", "CustomConfiguration")
+select '7c0c1e52-54d3-4c0b-9e9e-494e41544956', "Id", '7c0c1e52-54d3-4c0b-9e9e-494e41544956', true, 'Fenrir.Trava.dll', '{"Minutos": 15, "Aviso": 2}'
+  from config."GameConfiguration" where not exists (select from config."PlugInConfiguration" where "TypeId" = '7c0c1e52-54d3-4c0b-9e9e-494e41544956') limit 1;
