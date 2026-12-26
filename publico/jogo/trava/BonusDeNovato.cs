@@ -107,7 +107,7 @@ public class BonusDeNovato : ICharacterCreatedPlugIn, IExperienceCalculationPlug
 
     private static string Tempo(double segundos)
     {
-        var minutos = (int)Math.Ceiling(segundos / 60);
+        var minutos = Math.Max(1, (int)(segundos / 60)); // para baixo: o fim gravado já é arredondado para cima
         return minutos < 60 ? $"{minutos} min" : minutos % 60 == 0 ? $"{minutos / 60} h" : $"{minutos / 60} h {minutos % 60} min";
     }
 

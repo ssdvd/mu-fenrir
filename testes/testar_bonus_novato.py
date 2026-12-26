@@ -6,6 +6,7 @@ Três personagens ao mesmo tempo: um novo, um sem o atributo do bônus (como os 
 import base64
 import json
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -57,7 +58,7 @@ with ThreadPoolExecutor(3) as p:  # a primeira entrada cria o personagem, com o 
 time.sleep(3)  # a saída grava o personagem
 
 for n in casos:
-    assert f"Bônus de novato: XP x2 por mais {HORAS} h, dentro ou fora do jogo." in primeira[n], primeira[n]
+    assert re.search(r"Bônus de novato: XP x2 por mais (24 h|23 h 59 min), dentro ou fora do jogo\.", primeira[n]), primeira[n]
 fim = falta(NOVO)
 resta = lambda: float(sql(f"select {fim} * 60 - extract(epoch from now() - timestamptz '2026-01-01 00:00+00')"))  # noqa: E731
 assert fim and HORAS * 3600 - 90 < resta() <= HORAS * 3600 + 60, f"o tempo de quem acabou de criar está em {resta()}"
