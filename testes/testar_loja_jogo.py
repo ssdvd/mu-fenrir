@@ -9,6 +9,7 @@ import re
 import secrets
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -125,6 +126,27 @@ assert ligados == set(efeitos.split(",")), (ligados, efeitos)
 assert sql(f"""select round(extract(epoch from ate - now()) / 86400) from loja.efeitos e join data."Character" p on p."Id" = e.personagem where p."Name" = '{LIA}' and efeito = 41""") == "2"
 assert "outro efeito que não soma" in de_novo and "Sua classe não usa" in de_novo, de_novo
 print(f"ok {len(ligados)} efeitos voltam ao entrar de novo, o mesmo selo soma o prazo e os rivais são recusados")
+
+# Prazos: só 1 dia à venda, o de 30 comprado antes ainda se usa, e o anel vale 24 horas do relógio, sem gastar.
+assert all(o["dias"] in (0, 1) for p in PACOTES for o in PRODUTOS[p["chave"]]["opcoes"])
+do_rui = f"""(select "Id" from data."Character" where "Name" = '{RUI}')"""
+velho = PRODUTOS["selo-riqueza"]["guardadas"][1]
+assert (velho["seq"], velho["dias"]) == (3092, 30), velho  # o número de quando estava à venda
+sql(f"""insert into data."CashShopStorageItem" ("Id", "AccountId", "ProductSequence", "PriceSequence", "IsGift", "AddedAt")
+  select gen_random_uuid(), "Id", {PRODUTOS["selo-riqueza"]["seq"]}, {velho["seq"]}, false, now() from data."Account" where "LoginName" = '{RUI}'""")
+saida = bot(RUI, f"usar:{velho['seq']}", f"comprar:9000:{velho['seq']}:508", comprar("anel-panda"), usar("anel-panda"), *["/vip"] * 6)
+assert "uso: 0" in saida and saida.count("compra: 0") == 1, saida
+assert sql(f"select round(extract(epoch from ate - now()) / 86400) from loja.efeitos where personagem = {do_rui} and efeito = 41") == "30"
+do_anel = f"""from data."Item" i, config."ItemDefinition" d, data."Character" c where d."Id" = i."DefinitionId" and i."ItemStorageId" = c."InventoryId" and c."Name" = '{RUI}' and d."Group" = 13 and d."Number" = 76"""
+falta, gasto = sql(f"""select i."PetExperience" - extract(epoch from now())::int, i."Durability"::int {do_anel}""").split("|")
+assert 86000 < int(falta) <= 86400 and int(gasto) >= 255, (falta, gasto)
+sql(f"""update data."Item" set "ItemSlot" = 10, "PetExperience" = extract(epoch from now())::int + 25, "Durability" = 200 where "Id" = (select i."Id" {do_anel})""")  # vestido, gasto e quase no fim
+saida = bot(RUI, *["/vip"] * 3)
+assert int(float(sql(f"""select i."Durability" {do_anel}"""))) == 255, "o anel vestido gastou"
+time.sleep(25)  # vence com o jogador fora
+saida = bot(RUI, *["/vip"] * 3)
+assert "as 24 horas acabaram" in saida and sql(f"select count(*) {do_anel}") == "0", saida
+print("ok prazos: só 1 dia à venda, o antigo de 30 vale, e o anel dura 24 horas do relógio sem gastar")
 
 goblin = [c for lista in CONFIG["categorias"]["goblin"].values() for c in lista]
 saida = bot(LIA, *[a for c in goblin[:8] for a in (comprar(c, "Goblin"), usar(c))])

@@ -105,9 +105,18 @@ internal static class EfeitosDaLoja
     {
         foreach (var (numero, ate) in await BancoDaLoja.EfeitosAsync(personagem.GetId()).ConfigureAwait(false))
         {
-            if (player.SelectedCharacter == personagem && PorNumero.TryGetValue((byte)numero, out var efeito))
+            if (player.SelectedCharacter != personagem)
+            {
+                return;
+            }
+
+            if (PorNumero.TryGetValue((byte)numero, out var efeito))
             {
                 await AtivarAsync(player, efeito, ate - DateTime.UtcNow).ConfigureAwait(false);
+            }
+            else
+            {
+                await FestaComPrazo.ReativarAsync(player, numero, ate - DateTime.UtcNow).ConfigureAwait(false);
             }
         }
     }
@@ -473,6 +482,11 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
             var pilha = item.IsStackable() ? Math.Min(falta, (int)definicao.Durability) : 1; // nas poções a durabilidade é a quantidade
             item.Durability = item.IsStackable() ? pilha : definicao.Durability;
             falta -= pilha;
+            if (Prazos.Tem(item))
+            {
+                Prazos.Comecar(item);
+            }
+
             var coube = await lugar.AddItemAsync(item).ConfigureAwait(false);
             if (!coube && bau is null)
             {

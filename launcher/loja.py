@@ -56,12 +56,14 @@ def montar() -> tuple[dict, list[dict], dict[str, dict]]:
         assert "@" not in item["nome"] + texto and "|" not in texto, chave
         opcoes = [{"preco": o[0], "dias": o[1] if len(o) > 1 else 0, "qtd": o[2] if len(o) > 2 else 1,
                    "seq": antigo[1] if antigo else 3000 + 10 * n + i} for i, o in enumerate(item["opcoes"])]
+        # Prazos que saíram da venda: quem comprou e ainda não usou precisa deles. O número continua depois do das opções à venda.
+        guardadas = [{"preco": o[0], "dias": o[1], "qtd": 1, "seq": 3000 + 10 * n + len(opcoes) + i} for i, o in enumerate(item.get("guardadas", []))]
         assert (not antigo or len(opcoes) == 1) and len(opcoes) <= 3, "a janela mostra três opções sem rolar"
         if "ate" in item:  # quantidade à escolha: uma opção por quantidade, e a tela (telas) escolhe pelo número digitado
             faixa, um = QUANTIDADES + 200 * sum("ate" in x for x in list(loja["itens"].values())[:n]), opcoes[0]
             assert item["ate"] <= 199 and faixa + 199 < 10000
             opcoes += [{"preco": um["preco"] * q, "dias": 0, "qtd": q, "seq": faixa + q} for q in range(2, item["ate"] + 1)]
-        produtos[chave] = {**item, "texto": texto, "opcoes": opcoes, "seq": antigo[0] if antigo else 3000 + n, "nivel": item.get("nivel", 0)}
+        produtos[chave] = {**item, "texto": texto, "opcoes": opcoes, "guardadas": guardadas, "seq": antigo[0] if antigo else 3000 + n, "nivel": item.get("nivel", 0)}
     for a, aba in enumerate(loja["abas"]):
         ordem = 0
         for c, (nome, chaves) in enumerate(loja["categorias"][aba["usa"]].items()):
@@ -89,7 +91,7 @@ def arquivos() -> dict[str, bytes]:
                        0, MOEDAS[aba["moeda"]][1], 669])
     for x in produtos.values():
         codigo = x["item"][0] * 512 + x["item"][1]
-        for o in x["opcoes"]:
+        for o in x["opcoes"] + x["guardadas"]:
             propriedades = [("Prazo", o["dias"] * 86400, "s", 10, 140, 386)] if o["dias"] else []
             propriedades.append(("Quantidade", o["qtd"], "un.", 7, 138, 680))
             # A escolha do prazo só mostra o nome do produto.
@@ -234,9 +236,10 @@ def sql() -> str:
         for o in x["opcoes"]:
             linhas_i.append(f"  ({p['seq']}, {x['seq']}, {o['seq']}, {o['preco']}, {x['item'][0]}, {x['item'][1]}, {x['nivel']}, {o['qtd']}, {o['dias']})")
     linhas_p.append(f"  ({GUARDADOS}, 'Fora da venda', 0, false)")
-    for chave in produtos.keys() - {p["chave"] for p in pacotes}:
-        x = produtos[chave]
-        linhas_i += [f"  ({GUARDADOS}, {x['seq']}, {o['seq']}, {o['preco']}, {x['item'][0]}, {x['item'][1]}, {x['nivel']}, {o['qtd']}, {o['dias']})" for o in x["opcoes"]]
+    a_venda = {p["chave"] for p in pacotes}
+    for chave, x in produtos.items():
+        linhas_i += [f"  ({GUARDADOS}, {x['seq']}, {o['seq']}, {o['preco']}, {x['item'][0]}, {x['item'][1]}, {x['nivel']}, {o['qtd']}, {o['dias']})"
+                     for o in x["guardadas"] + ([] if chave in a_venda else x["opcoes"])]
     linhas_i.sort(key=lambda linha: [int(n) for n in linha.strip(" ()").split(", ")])
     novos = {tuple(x["item"]): x["nome"] for x in produtos.values() if x["item"][0] in (13, 14)}
     novos[14, 120] = "Moeda da loja"
