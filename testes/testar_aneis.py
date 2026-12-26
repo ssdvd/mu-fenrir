@@ -16,7 +16,7 @@ BANCO, JOGO = sys.argv[1:3]
 REDE, BOT = os.environ["REDE_BOT"].split(), os.environ.get("IMAGEM_BOT", "mu-online-carga")
 SERIAL = json.loads(base64.b64decode(json.loads((Path(__file__).parent.parent / "publico/site/app/estatico/atualizacao/versao.json").read_text())["dados"]))["serial"]
 NOME, SENHA = "ane" + secrets.token_hex(2), secrets.token_hex(8)
-PLUGIN, GRUPO, ARANHA, EROHIM = "7c0c1e52-54d3-4c0b-9e9e-4d55414e4549", "7e57e000-0000-4000-8000-00000000a4e1", 3, 295
+PLUGIN, CACA, GRUPO, ARANHA, EROHIM = "7c0c1e52-54d3-4c0b-9e9e-4d55414e4549", "7c0c1e52-54d3-4c0b-9e9e-455843414341", "7e57e000-0000-4000-8000-00000000a4e1", 3, 295
 PECAS = "((13, 8), (13, 12), (0, 0))"  # Anel do Gelo, Pendente do Raio e Kris
 
 
@@ -57,6 +57,7 @@ create table teste_aneis.plugin as select "CustomConfiguration" c from config."P
 create table teste_aneis.caixa as select x.* from config."ItemDropItemGroupItemDefinition" x join config."ItemDropItemGroup" g on g."Id" = x."ItemDropItemGroupId"
   join config."ItemDefinition" d on d."Id" = g."ItemDefinitionId" where d."Group" = 14 and d."Number" = 11 and g."SourceItemLevel" = 12;
 update config."PlugInConfiguration" set "CustomConfiguration" = '{{"Mais1": 0, "Mais2": 0, "Mais3": 0, "Mais4": 100}}' where "TypeId" = '{PLUGIN}';
+update config."PlugInConfiguration" set "CustomConfiguration" = '{{"Full": 100, "DuasOpcoes": 0}}' where "TypeId" = '{CACA}';
 delete from config."ItemDropItemGroupItemDefinition" x using teste_aneis.caixa c where c."ItemDropItemGroupId" = x."ItemDropItemGroupId";
 insert into config."ItemDropItemGroupItemDefinition" ("ItemDropItemGroupId", "ItemDefinitionId") select distinct c."ItemDropItemGroupId", d."Id" from teste_aneis.caixa c, config."ItemDefinition" d
   where (d."Group", d."Number") in {PECAS};
@@ -80,7 +81,9 @@ try:
     delete from data."Item" where "ItemSlot" >= 12 and "ItemStorageId" = {dele};
     insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
       select gen_random_uuid(), {dele}, d."Id", 12 + i, 1, 12, false, 0, 0 from config."ItemDefinition" d, generate_series(0, 19) i where d."Group" = 14 and d."Number" = 11""")
-    conferir("monstro comum", jogar(*[f"dizer:/createmonster {ARANHA}"] * 12, "esperar:1000", "dizer:/killall", "esperar:2500"))
+    da_caca = jogar(*[f"dizer:/createmonster {ARANHA}"] * 12, "esperar:1000", "dizer:/killall", "esperar:2500")
+    conferir("monstro comum", da_caca)
+    assert all(i["excelentes"] == 2 for i in da_caca if i["excelentes"]), ("com o full em 100%, todo excelente de monstro tem 2 opções", da_caca)
     conferir("caixa de Kundun", jogar(*(f"largar:{12 + i}" for i in range(20)), "esperar:1000"))
     do_boss = []
     for _ in range(6):
@@ -88,6 +91,7 @@ try:
     conferir("boss (Erohim)", do_boss)
 finally:
     sql(f"""update config."PlugInConfiguration" set "CustomConfiguration" = (select c from teste_aneis.plugin) where "TypeId" = '{PLUGIN}';
+    update config."PlugInConfiguration" set "CustomConfiguration" = '{{"Full": 2, "DuasOpcoes": 5}}' where "TypeId" = '{CACA}';
     delete from config."ItemDropItemGroupItemDefinition" x using teste_aneis.caixa c where c."ItemDropItemGroupId" = x."ItemDropItemGroupId";
     insert into config."ItemDropItemGroupItemDefinition" select * from teste_aneis.caixa;
     delete from config."MonsterDefinitionDropItemGroup" where "DropItemGroupId" = '{GRUPO}';

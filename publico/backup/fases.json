@@ -5,6 +5,7 @@
     "Cada item é \"grupo-número Nome\". Vale o número; o nome é só para ler. Item que não estiver em nenhuma categoria não cai.",
     "\"substitutos\" diz o que cai no lugar de um item bloqueado que não é equipamento. Só vale se o item da esquerda estiver numa fase futura. Equipamento acha o substituto sozinho.",
     "\"joias-dos-monstros\" é a chance somada de cair uma joia por morte, dividida por igual entre as da lista. Cada joia só cai de monstro do nível dela para cima, então monstro baixo dá menos: só a parte das joias que ele pode dar.",
+    "\"excelente-dos-monstros\" é a chance de cair um item excelente por morte, de monstro do nível 25 para cima: 0.0005 dá, em média, um a cada 2.000 mortes.",
     "\"drops-por-mapa\" é o que cai de qualquer monstro só nos mapas da lista, em todas as fases que liberam o item. A chance é por item sorteado: 0.002 dá, em média, um a cada 500 mortes.",
     "A fase em que o jogo está não fica aqui: use /fase no jogo (veja o README)."
   ],
@@ -21,6 +22,9 @@
       "14-16 Jewel of Life",
       "14-22 Jewel of Creation"
     ]
+  },
+  "excelente-dos-monstros": {
+    "chance-por-morte": 0.0005
   },
   "drops-por-mapa": [
     {

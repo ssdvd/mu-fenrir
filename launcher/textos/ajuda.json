@@ -309,7 +309,7 @@
    ["<i 0-3>", "<az>Com sorte</az>", "Soma 10 pontos de chance na Joia da Alma e nas combinações de +10 a +15.", "Qualquer monstro"],
    ["<i 0-5>", "<az>Com habilidade</az>", "A arma ou o escudo dá uma habilidade a quem usa.", "Qualquer monstro"],
    ["<i 14-16>", "<az>Com adicional</az>", "Mais dano, defesa ou recuperação, de +4 a +16.", "Já cai assim, ou com a Joia da Vida"],
-   ["<i 8-1>", "<ve>Excelente</ve>", "Até 2 opções especiais. Anéis e pendentes vão até 3 e caem de *+0 a +4*: quanto maior, mais raro.", "Caixas de Kundun. Raro em monstros"],
+   ["<i 8-1>", "<ve>Excelente</ve>", "Até 2 opções especiais. Anéis e pendentes vão até 3 e caem de *+0 a +4*: quanto maior, mais raro.", "Caixas de Kundun e, mais raro, monstros"],
    ["<i 14-42>", "<am>Com Harmonia</am>", "Uma opção amarela a mais, colocada por você.", "Joia da Harmonia"],
    ["<i 14-31>", "<ro>Com Guardião</ro>", "Uma opção roxa, em itens que aceitam o adicional 380.", "Combinação com o Goblin do Caos"],
    ["<i 9-16>", "<an>Ancient</an>", "Peças de um conjunto que ficam mais fortes juntas.", "Em uma fase futura"],
@@ -461,7 +461,7 @@
   ["titulo", "Onde conseguir", "O caminho mais curto para cada coisa."],
   ["tabela", ["", "O que", "Onde", "Chance por morte"], [
    ["<i 0-5>", "Itens comuns", "Qualquer monstro. Quanto maior o nível dele, melhor o item", "30%, VIP 40%"],
-   ["<i 8-1>", "<ve>Excelentes</ve>", "Caixas de Kundun, nos bosses, na Invasão Dourada ou na loja (X)", "Sempre"],
+   ["<i 8-1>", "<ve>Excelentes</ve>", "Caixas de Kundun (sempre) ou monstros do nível 25 para cima", "1 em 2.000"],
    ["<i 14-13>", "Joias", "Monstros do nível 72 para cima, como os da Arena", "1 em 200"],
    ["<i 13-14>", "Pena de Loch", "Icarus, monstros do nível 82 para cima", "1 em 1.000"],
    ["<i 14-17>", "Peças de ingresso", "Qualquer mapa de caça", "1 em 100"],
@@ -483,7 +483,7 @@
    ["titulo", "Loja do jogo", "Abre com a tecla X. Cada item explica o que faz."],
    ["p", "Tem selos de experiência, pergaminhos, mascotes, poções e mais espaço no inventário e nos baús."],
    ["h", "As moedas"],
-   ["tabela", ["Moeda", "Como conseguir"], [["Fenrir Coins", "Cada real doado por Pix, na página Doar do site, vale 1, e a partir de R$ 50 vem um bônus. Também vendendo no mercado, em eventos da equipe e de presente de outro jogador"], ["Pontos Goblin", "Jogando: 100 a cada hora online. Ou trocando Fenrir Coins: cada uma vale 50"]]],
+   ["tabela", ["Moeda", "Como conseguir"], [["Fenrir Coins", "Cada real doado por Pix, na página Doar do site, vale 1, e a partir de R$ 50 vem um bônus. Também vendendo no mercado, em eventos da equipe e de presente de outro jogador"], ["Pontos Goblin", "Caçando: 100 a cada hora, sozinho ou em grupo. Parado não conta. Ou trocando Fenrir Coins: cada uma vale 50"]]],
    ["aviso", "14-53", "O que você compra vai para o Baú da loja. Clique no item e em Usar."]]},
   {"nome": "Loja: bônus", "blocos": [
    ["titulo", "Loja: bônus de 24 horas", "O tempo começa no Usar e corre também *fora do jogo*."],

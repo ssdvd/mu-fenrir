@@ -104,3 +104,15 @@ join config."GameMapDefinition" m on m."Number" = p.mapa and m."Discriminator" =
 join config."MonsterDefinition" n on n."Number" = p.npc;
 insert into preparo.aplicado (lote) values ('npcs-de-reset-e-pk');
 \endif
+
+-- Pontos Goblin só para quem está caçando (publico/jogo/trava/PontosPorCaca.cs). O do OpenMU, que conta o tempo parado, fica sempre desligado: o
+-- loja.sql o liga a cada catálogo novo, e este arquivo roda depois dele. A nossa linha só entra se faltar. Vale na próxima subida do jogo.
+update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = '29a6d015-a94b-4f96-a638-6134ddc9ed0c' and "IsActive";
+insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId", "IsActive", "ExternalAssemblyName", "CustomConfiguration")
+select '7c0c1e52-54d3-4c0b-9e9e-474f424c494e', "Id", '7c0c1e52-54d3-4c0b-9e9e-474f424c494e', true, 'Fenrir.Trava.dll', '{"Pontos": 100, "Minutos": 60, "SemMatar": 5}'
+  from config."GameConfiguration" where not exists (select from config."PlugInConfiguration" where "TypeId" = '7c0c1e52-54d3-4c0b-9e9e-474f424c494e') limit 1;
+
+-- Full e duas opções no excelente que cai de monstro (publico/jogo/trava/ExcelenteDaCaca.cs), com as chances das caixas. Só entra se faltar.
+insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId", "IsActive", "ExternalAssemblyName", "CustomConfiguration")
+select '7c0c1e52-54d3-4c0b-9e9e-455843414341', "Id", '7c0c1e52-54d3-4c0b-9e9e-455843414341', true, 'Fenrir.Trava.dll', '{"Full": 2, "DuasOpcoes": 5}'
+  from config."GameConfiguration" where not exists (select from config."PlugInConfiguration" where "TypeId" = '7c0c1e52-54d3-4c0b-9e9e-455843414341') limit 1;

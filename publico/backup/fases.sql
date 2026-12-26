@@ -295,10 +295,23 @@ begin
   perform fases.limpar_grupos('fa5e0002', v_grupos);
 end $$;
 
+-- Excelentes que caem de qualquer monstro. O grupo é o de fábrica (0,01%); a cópia que a fase faz para os monstros altos leva a mesma chance.
+create or replace function fases.excelente_dos_monstros() returns void language plpgsql as $$
+declare v_chance float8 := (select (dados->'excelente-dos-monstros'->>'chance-por-morte')::float8 from fases.lista); v_grupos uuid[];
+begin
+  select array_agg(g."Id") into v_grupos from config."DropItemGroup" g where g."ItemType" = 2 and g."Id"::text not like 'fa5e%'
+    and not exists (select from config."DropItemGroupItemDefinition" x where x."DropItemGroupId" = g."Id")
+    and exists (select from config."GameMapDefinitionDropItemGroup" x where x."DropItemGroupId" = g."Id");
+  if cardinality(v_grupos) is distinct from 1 then raise exception 'esperava um grupo de excelentes do OpenMU, achei %', coalesce(cardinality(v_grupos), 0); end if;
+  update config."DropItemGroup" set "Chance" = v_chance
+    where ("Id" = v_grupos[1] or "Id" = ('fa5e0000' || substr(md5(v_grupos[1]::text), 9))::uuid) and "Chance" <> v_chance;
+end $$;
+
 \set lista `cat /usr/local/share/fases.json`
 select fases.ler(:'lista'::jsonb) \g /dev/null
 select fases.limitar_excelentes() \g /dev/null
 select fases.drops_por_mapa() \g /dev/null
 select fases.joias_dos_monstros() \g /dev/null
+select fases.excelente_dos_monstros() \g /dev/null
 select fases.aplicar() as fase \gset
 \echo :fase

@@ -238,6 +238,39 @@ async Task TestarFase(int fase)
         }
     }
 
+    // Excelentes de monstro: a chance por morte, também nos altos, que usam a cópia da fase. O Program põe 90% na segunda opção: o Acertar tem de tirar a sobra.
+    var chanceDoExcelente = lista.GetProperty("excelente-dos-monstros").GetProperty("chance-por-morte").GetDouble();
+    foreach (var (numeroDoMapa, numero) in new[] { (3, 26), (0, 14), (1, 5), (6, 39), (6, 75), (6, 565) })
+    {
+        var (monstro, mapa) = (config.Monsters.Single(m => m.Number == numero), config.Maps.Single(m => m.Number == numeroDoMapa && m.Discriminator == 0));
+        var chance = gerador.GruposDe(monstro, mapa).Where(g => g.ItemType == SpecialItemType.Excellent && g.Chance < 1).Sum(g => g.Chance);
+        Confere(Math.Abs(chance - chanceDoExcelente) < 1e-9, $"fase {fase}: excelente do nível {(int)monstro[Stats.Level]} a {chance}, esperava {chanceDoExcelente}");
+        if (fase == 1 && monstro[Stats.Level] >= 40)
+        {
+            const int Mortes = 400_000, Excelentes = 20_000;
+            bool EhExcelente(Item i) => i.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent);
+            var (caiu, esperado) = (Enumerable.Range(0, Mortes).Sum(_ => gerador.Matar(monstro, mapa).Count(EhExcelente)), Mortes * chanceDoExcelente);
+            Confere(Math.Abs(caiu - esperado) <= 5 * Math.Sqrt(esperado), $"excelente do nível {(int)monstro[Stats.Level]}: {caiu} em {Mortes} mortes, esperava {esperado:0}");
+            var (grupo, regras, cheios, tirados) = (gerador.GruposDe(monstro, mapa).First(g => g.ItemType == SpecialItemType.Excellent && g.Chance < 1), new ConfiguracaoDasCaixas(), 0, 0);
+            for (var i = 0; i < Excelentes; i++)
+            {
+                if (gerador.Sortear(monstro, grupo) is not { } item || !EhExcelente(item))
+                {
+                    continue;
+                }
+
+                tirados++;
+                SorteioDaCaixa.Acertar(item, regras);
+                Examinar(item, $"caça no nível {(int)monstro[Stats.Level]}");
+                cheios += item.ItemOptions.Count(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent) == 2 && item.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.Luck) ? 1 : 0;
+            }
+
+            var full = tirados * regras.Full / 100;
+            Confere(tirados > 0 && Math.Abs(cheios - full) <= 5 * Math.Sqrt(full), $"caça no nível {(int)monstro[Stats.Level]}: {cheios} full em {tirados}, esperava {full:0}");
+            Console.WriteLine($"   nível {(int)monstro[Stats.Level]}: {caiu} excelentes em {Mortes} mortes, um a cada {Mortes / Math.Max(caiu, 1)}; {100.0 * cheios / Math.Max(tirados, 1):0.0}% full");
+        }
+    }
+
     // Caixas, com os grupos de cada nível juntos (como ao abrir) e cada um por si.
     var caixas = 0;
     var deEquipamento = new List<string>();

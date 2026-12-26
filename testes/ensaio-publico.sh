@@ -62,8 +62,9 @@ case "${1:-}" in
           com_robo testar_spots "$banco"
           com_robo testar_bosses "$banco"
           docker stats --no-stream --format 'memória e CPU do jogo: {{.MemUsage}} {{.CPUPerc}}' "$jogo"
-          # Os dois últimos mudam os drops no banco e reiniciam o jogo.
+          # Os três últimos mudam os drops no banco e reiniciam o jogo.
           com_robo testar_aneis "$banco" "$jogo"
+          com_robo testar_pontos_caca "$banco" "$jogo"
           com_robo testar_fases_jogo "$banco" "$jogo" "$(compor ps -q mu-online-backup)"
           [ -z "$falhas" ] || { echo "FALHARAM:$falhas"; exit 1; }
           echo "ENSAIO TODO OK" ;;

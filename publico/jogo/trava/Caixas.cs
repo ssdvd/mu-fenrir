@@ -44,11 +44,19 @@ public static class SorteioDaCaixa
 
     public static Item? Sortear(IDropGenerator gerador, ICollection<ItemDefinition> possiveis, ConfiguracaoDasCaixas regras)
     {
-        if (gerador.GenerateItemDrop(new Grupo(possiveis)) is not { Definition: { } definicao } item)
+        if (gerador.GenerateItemDrop(new Grupo(possiveis)) is not { } item)
         {
             return null;
         }
 
+        Acertar(item, regras);
+        return item;
+    }
+
+    /// <summary>Sorteia quantas opções um item excelente leva e se ele é full. Também serve ao que cai dos monstros (ExcelenteDaCaca.cs).</summary>
+    public static void Acertar(Item item, ConfiguracaoDasCaixas regras)
+    {
+        var definicao = item.Definition!;
         var sorte = Rand.NextInt(0, 10_000) / 100.0;
         var full = sorte < regras.Full;
         var opcoes = full || sorte < regras.Full + regras.DuasOpcoes ? 2 : 1;
@@ -76,8 +84,6 @@ public static class SorteioDaCaixa
         {
             comSorte.ForEach(s => item.ItemOptions.Remove(s));
         }
-
-        return item;
     }
 
     private static List<ItemOptionLink> Postas(Item item, ItemOptionType tipo)
