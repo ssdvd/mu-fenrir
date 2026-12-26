@@ -61,6 +61,7 @@ case "${1:-}" in
           com_robo testar_selos "$banco" $([ -n "${SO_TESTES:-}" ] || echo troca grupo festa mascote)
           com_robo testar_spots "$banco"
           com_robo testar_bosses "$banco"
+          com_robo testar_caixas "$banco"
           docker stats --no-stream --format 'memória e CPU do jogo: {{.MemUsage}} {{.CPUPerc}}' "$jogo"
           # Os dois últimos mudam os drops no banco e reiniciam o jogo.
           com_robo testar_aneis "$banco" "$jogo"

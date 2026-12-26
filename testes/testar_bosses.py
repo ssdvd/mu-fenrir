@@ -26,6 +26,8 @@ BOSSES = {38: (3, 2, 1, 0, 0, 0), 49: (3, 3, 0, 0, 0, 1), 59: (4, 4, 0, 0, 0, 1)
           197: (6, 4, 0, 0, 1, 1), 267: (7, 5, 0, 0, 1, 1), 338: (8, 5, 0, 0, 1, 1), 275: (10, 5, 0, 0, 1, 1), 295: (20, 5, 3, 0, 1, 1), 459: (20, 5, 3, 0, 2, 1),
           362: (4, 5, 1, 0, 0, 0), 363: (4, 5, 1, 0, 0, 0), 361: (12, 5, 0, 3, 1, 0), 349: (12, 5, 2, 0, 2, 0),
           44: (2, 2, 1, 0, 0, 0), 135: (3, 3, 1, 0, 0, 0), 54: (1, 1, 0, 0, 0, 0), 81: (1, 2, 0, 0, 0, 0), 83: (1, 3, 0, 0, 0, 0), 82: (1, 5, 0, 0, 0, 0)}
+# Bônus raro: rosa ou vermelha nos três de campo, azul nos mais difíceis. Os outros nunca deixam.
+CHOCOLATES = {n: {"14-32", "14-33"} for n in (38, 49, 59)} | {n: {"14-34"} for n in (267, 338, 275, 295, 459)}
 DA_MISSAO = {63: "Flame of Death Beam Knight", 309: "Horn of Hell Maine", 77: "Feather of Dark Phoenix"}
 
 
@@ -77,7 +79,9 @@ def conferir(nome, monstro):
     itens, zen, saida = matar(nome, monstro)
     caixas, nivel, joias, pedras, excelentes, sorteio = BOSSES[monstro]
     vistas = Counter(i["nivel"] - 7 for i in itens if i["item"] == "14-11")
-    outros = [i for i in itens if i["item"] != "14-11"]
+    doces = [i["item"] for i in itens if i["item"] in ("14-32", "14-33", "14-34")]
+    assert len(doces) <= 1 and set(doces) <= CHOCOLATES.get(monstro, set()), (monstro, doces)
+    outros = [i for i in itens if i["item"] not in ("14-11", "14-32", "14-33", "14-34")]
     da_vez = JOIAS | {"12-15"} if monstro == 44 else {"14-13"} if monstro == 135 else JOIAS
     exc = [i for i in outros if i["excelentes"]]
     assert vistas == {nivel: caixas} and not zen, (monstro, vistas, zen, saida[-600:])
@@ -95,6 +99,23 @@ with ThreadPoolExecutor(3) as fila:
     feitos = sorted(sum(fila.map(turno, nomes), []), key=lambda t: int(t.split(":")[0]))
 assert len(feitos) == len(BOSSES)
 print(f"ok {len(feitos)} bosses, sem Zen e com as caixas certas:", "; ".join(feitos))
+
+
+
+def chocolates(par):
+    """Vinte mortes por vez até sair cada cor. Com 5% para cada uma, 200 mortes sem ela são 1 em 28 mil."""
+    n, monstro = par
+    vieram = Counter()
+    for vez in range(1, 11):
+        saida = jogar(nomes[n], *[f"dizer:/createmonster {monstro}"] * 20, "esperar:1500", "dizer:/killall", "esperar:4000")
+        vieram += Counter(i["item"] for i in map(json.loads, (l for l in saida.splitlines() if l.startswith('{"item"'))) if i["item"] in ("14-32", "14-33", "14-34"))
+        if set(vieram) == CHOCOLATES[monstro]:
+            return f"{monstro}: {dict(vieram)} em {20 * vez} mortes"
+    raise AssertionError((monstro, vieram))
+
+
+with ThreadPoolExecutor(3) as fila:
+    print("ok caixas de chocolate:", "; ".join(fila.map(chocolates, enumerate((38, 59, 267)))))
 
 # Os três da missão do nível 380: sem caixa e sem Zen, e com o item da missão. O robô é Cavaleiro Negro; a missão é da segunda classe dele, só para o teste.
 grupo = f"""select g."Id" from config."DropItemGroup" g join config."MonsterDefinition" m on m."Id" = g."MonsterId" where m."Number" in (63, 77, 309)"""

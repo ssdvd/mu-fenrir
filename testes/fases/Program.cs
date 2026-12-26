@@ -240,13 +240,26 @@ async Task TestarFase(int fase)
 
     // Caixas, com os grupos de cada nível juntos (como ao abrir) e cada um por si.
     var caixas = 0;
-    var deEquipamento = new List<string>();
+    var (deEquipamento, comLista) = (new List<string>(), new List<string>());
     foreach (var caixa in config.Items.Where(i => i.DropItems.Count > 0))
     {
         foreach (var grupos in caixa.DropItems.GroupBy(g => g.SourceItemLevel))
         {
             caixas++;
             var nome = $"{caixa.Name.ValueInNeutralLanguage}+{grupos.Key}";
+            if (ConteudoDasCaixas.Tem(caixa, grupos.Key))
+            {
+                comLista.Add(nome);
+                for (var i = 0; i < sorteios; i++)
+                {
+                    var itens = ConteudoDasCaixas.Sortear(caixa, config, gerador.Original, new());
+                    Confere(itens.Count > 0, $"fase {fase}: {nome} ficou sem prêmio");
+                    itens.ForEach(item => Examinar(item, nome));
+                }
+
+                continue;
+            }
+
             if (SorteioDaCaixa.Possiveis(caixa, grupos.Key) is { Count: > 0 } possiveis)
             {
                 deEquipamento.Add(nome);
@@ -286,7 +299,7 @@ async Task TestarFase(int fase)
         }
     }
 
-    Confere(!deEquipamento.Contains("Box of Luck+0"), $"fase {fase}: a Caixa da Sorte mudou");
+    Confere(comLista.Count == 10, $"fase {fase}: esperava a Caixa da Sorte, as 3 fitas e os 3 chocolates nos dois níveis, achei {string.Join(", ", comLista)}");
     foreach (var nivel in Enumerable.Range(8, 5))
     {
         Confere(deEquipamento.Contains($"Box of Luck+{nivel}"), $"fase {fase}: a Kundun +{nivel - 7} não dá só excelente");
@@ -342,6 +355,7 @@ async Task TestarFase(int fase)
         Console.WriteLine($"   anéis e pendentes entre os itens de cada Kundun: {string.Join(", ", naCaixa)}");
         var semRegra = config.Items.Where(i => i.Group == 13 && i.IsActive && !joias13.Contains(i)).Select(i => i.Name.ValueInNeutralLanguage);
         Console.WriteLine($"   máximo deles: {string.Join(", ", joias13.Select(i => $"{i.Name.ValueInNeutralLanguage} +{i.MaximumItemLevel}"))}; sem excelente: {string.Join(", ", semRegra)}");
+        MedirCaixas(config, gerador.Original);
         Console.WriteLine($"   Kundun +5: {100.0 * full / Abertas:0.00}% full e {100.0 * duas / Abertas:0.00}% com 2 opções sem sorte, em {Abertas} abertas");
     }
 
@@ -416,6 +430,72 @@ async Task TestarFase(int fase)
 }
 
 /// <summary>O gerador do OpenMU. O sorteio ao matar um monstro pede um jogador em jogo; aqui se chamam os mesmos passos internos sem ele.</summary>
+// O que sai de cada caixa com lista nossa: só o combinado, com as chances combinadas. Os números daqui são os aprovados, escritos de novo de propósito.
+void MedirCaixas(GameConfiguration config, IDropGenerator sorteador)
+{
+    const int Abertas = 40_000;
+    void Perto(string oque, int vieram, double porCento)
+    {
+        var esperado = Abertas * porCento / 100;
+        Confere(Math.Abs(vieram - esperado) <= 5 * Math.Sqrt(esperado), $"{oque}: {vieram} em {Abertas}, esperava {esperado:0}");
+    }
+
+    foreach (var (grupo, numero) in new (byte, short)[] { (14, 11), (14, 32), (14, 33), (14, 34), (12, 32), (12, 33), (12, 34) })
+    {
+        var caixa = config.Items.Single(i => i.Group == grupo && i.Number == numero);
+        var nome = caixa.Name.ValueInNeutralLanguage;
+        var abertas = Enumerable.Range(0, Abertas).Select(_ => ConteudoDasCaixas.Sortear(caixa, config, sorteador, new())).ToList();
+        var itens = abertas.SelectMany(a => a).ToList();
+        var porTipo = abertas.GroupBy(a => a[0].Definition!).ToDictionary(g => $"{g.Key.Group}-{g.Key.Number}", g => g.ToList());
+        if (numero is 11 || (grupo, numero) is (14, 32))
+        {
+            (string Joia, double Chance, int De, int Ate)[] certo = numero == 11
+                ? [("12-15", 40, 1, 3), ("14-13", 28, 1, 2), ("14-14", 22, 1, 2), ("14-16", 5, 1, 1), ("14-22", 3, 1, 1), ("14-42", 1, 1, 1), ("14-31", 1, 1, 1)]
+                : [("12-15", 15, 3, 5), ("14-13", 25, 2, 4), ("14-14", 25, 2, 4), ("14-16", 15, 1, 3), ("14-22", 10, 1, 2), ("14-42", 7, 1, 2), ("14-31", 3, 1, 1)];
+            Confere(porTipo.Keys.Order().SequenceEqual(certo.Select(c => c.Joia).Order()) && abertas.All(a => a.Select(i => i.Definition).Distinct().Count() == 1), $"{nome} deu {string.Join(", ", porTipo.Keys)}");
+            foreach (var (joia, chance, de, ate) in certo)
+            {
+                var quantas = porTipo.GetValueOrDefault(joia, []).Select(a => a.Count).ToList();
+                Perto($"{nome}, {joia}", quantas.Count, chance);
+                Confere(quantas.Count > 0 && quantas.Min() == de && quantas.Max() == ate, $"{nome}: {joia} fora de {de} a {ate}");
+            }
+
+            Console.WriteLine($"   {nome}: {1.0 * itens.Count / Abertas:0.00} joias por caixa; {string.Join(", ", porTipo.OrderByDescending(p => p.Value.Count).Select(p => $"{p.Key} {100.0 * p.Value.Count / Abertas:0.0}%"))}");
+            continue;
+        }
+
+        Confere(abertas.All(a => a.Count == 1) && itens.All(i => i.Level == 0 && i.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent)), $"{nome}: item normal, com nível ou mais de um");
+        var definicoes = itens.Select(i => i.Definition!).Distinct().ToList();
+        Confere(!definicoes.Any(d => d.Group == 12), $"{nome} deu asa");
+        Confere(definicoes.All(d => (numero == 33 && grupo == 14) ? d.Group == 13 : d.Group <= 11), $"{nome} deu item de outro tipo");
+        if ((grupo, numero) is (14, 33))
+        {
+            Confere(porTipo.Count == 12, $"{nome}: {porTipo.Count} anéis e pendentes, esperava 12");
+            porTipo.ToList().ForEach(p => Perto($"{nome}, {p.Key}", p.Value.Count, 100.0 / 12));
+        }
+        else if ((grupo, numero) is (14, 34))
+        {
+            // Pelas armaduras, calças e o resto de cada faixa, somados às armas dela.
+            short[] segunda = [17, 20, 61], terceira = [21, 22, 23, 24, 28, 43];
+            int Faixa(ItemDefinition d) => d.Group >= 7 ? (terceira.Contains(d.Number) ? 3 : segunda.Contains(d.Number) ? 2 : 1) : d.DropLevel >= 111 ? 3 : d.DropLevel >= 100 ? 2 : 1;
+            foreach (var (faixa, chance) in new[] { (1, 60), (2, 25), (3, 15) })
+            {
+                Perto($"{nome}, faixa {faixa}", itens.Count(i => Faixa(i.Definition!) == faixa), chance);
+            }
+        }
+
+        var classes = config.CharacterClasses.Where(c => c.CanGetCreated).ToList();
+        var semNada = grupo == 14 && numero == 33 ? [] : classes.Where(c => !definicoes.Any(d => d.Group is 8 or 9 && d.QualifiedCharacters.Contains(c))).Select(c => c.Name.ValueInNeutralLanguage).ToList();
+        Confere(semNada.Count == 0, $"{nome}: nenhum set para {string.Join(", ", semNada)}");
+        Console.WriteLine($"   {nome}: {definicoes.Count} itens, nível médio {itens.Average(i => i.Definition!.DropLevel):0}, {100.0 * itens.Count(i => i.Definition!.Group <= 6) / Abertas:0}% armas e escudos");
+    }
+
+    var cores = Enumerable.Range(0, Abertas).Select(_ => Fitas.SortearCor()).CountBy(c => c).ToDictionary();
+    Perto("fita vermelha", cores[32], 50);
+    Perto("fita verde", cores[33], 35);
+    Perto("fita azul", cores[34], 15);
+}
+
 internal class Gerador
 {
     private const BindingFlags Interno = BindingFlags.Instance | BindingFlags.NonPublic;

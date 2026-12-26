@@ -194,17 +194,17 @@
  {"nome": "Eventos", "item": "14-19", "abas": [
   {"nome": "Devil Square", "blocos": [
    ["titulo", "Devil Square", "Arena de ondas de monstros. Até 10 jogadores e 20 minutos."],
-   ["passos", ["Fale com o Charon, em Noria (171, 105), com o *Convite do Diabo* do seu nível. A entrada fica aberta por 5 minutos.", "Derrote o máximo de monstros. Cada um vale pontos.", "No fim, todos ganham experiência e Zen. Quem fez mais pontos leva mais."]],
+   ["passos", ["Fale com o Charon, em Noria (171, 105), com o *Convite do Diabo* do seu nível. A entrada fica aberta por 5 minutos.", "Derrote o máximo de monstros. Cada um vale pontos.", "No fim, todos ganham experiência e Zen. Quem fez mais pontos leva mais, e os *4 primeiros* ganham uma *Caixa de Fita*."]],
    ["tabela", ["Arena", ">Seu nível", ">Gladiador, Lorde e Lutador", ">Convite"], [["Devil Square 1", "15 a 130", "10 a 110", "+1"], ["Devil Square 2", "131 a 180", "111 a 160", "+2"], ["Devil Square 3", "181 a 230", "161 a 210", "+3"], ["Devil Square 4", "231 a 280", "211 a 260", "+4"], ["Devil Square 5", "281 a 330", "261 a 310", "+5"], ["Devil Square 6", "331 a 400", "311 a 400", "+6"], ["Devil Square 7", "nível master", "nível master", "+7"]], 2],
    ["aviso", "14-19", "Horários na *tecla H*. Quem está com PK não entra."]]},
   {"nome": "Blood Castle", "blocos": [
    ["titulo", "Blood Castle", "Arena em grupo. Até 10 jogadores e 20 minutos de batalha."],
-   ["passos", ["Fale com o Mensageiro do Arcanjo, em Devias (217, 20), com a *Capa da Invisibilidade* do seu nível. A entrada fica aberta por 5 minutos.", "Derrote os monstros da ponte e quebre o *Portão do Castelo*.", "Derrote os servos de Kundun, derrube a *Estátua de Cristal* e pegue a arma do Arcanjo.", "Devolva a arma ao *Arcanjo*. O prêmio é experiência, Zen e um item."]],
+   ["passos", ["Fale com o Mensageiro do Arcanjo, em Devias (217, 20), com a *Capa da Invisibilidade* do seu nível. A entrada fica aberta por 5 minutos.", "Derrote os monstros da ponte e quebre o *Portão do Castelo*.", "Derrote os servos de Kundun, derrube a *Estátua de Cristal* e pegue a arma do Arcanjo.", "Devolva a arma ao *Arcanjo*. O prêmio é experiência, Zen, um item e uma *Caixa de Fita* para cada um do grupo."]],
    ["tabela", ["Castelo", ">Seu nível", ">Gladiador, Lorde e Lutador", ">Capa"], [["Blood Castle 1", "15 a 80", "10 a 60", "+1"], ["Blood Castle 2", "81 a 130", "61 a 110", "+2"], ["Blood Castle 3", "131 a 180", "111 a 160", "+3"], ["Blood Castle 4", "181 a 230", "161 a 210", "+4"], ["Blood Castle 5", "231 a 280", "211 a 260", "+5"], ["Blood Castle 6", "281 a 330", "261 a 310", "+6"], ["Blood Castle 7", "331 a 400", "311 a 400", "+7"], ["Blood Castle 8", "nível master", "nível master", "+8"]], 2],
    ["aviso", "14-19", "Horários na *tecla H*. Quem está com PK não entra."]]},
   {"nome": "Chaos Castle", "blocos": [
    ["titulo", "Chaos Castle", "Todos contra todos. Até 70 participantes e 10 minutos."],
-   ["passos", ["Na hora do evento, clique com o botão direito na *Armadura do Guarda*. Ela cai de monstros do nível 15 para cima e também está na loja (X).", "Todos ficam com a mesma aparência. Derrube os outros e os monstros.", "O chão vai caindo pelas bordas: fique no meio.", "O último de pé ganha. São *90% de chance de uma joia*."]],
+   ["passos", ["Na hora do evento, clique com o botão direito na *Armadura do Guarda*. Ela cai de monstros do nível 15 para cima e também está na loja (X).", "Todos ficam com a mesma aparência. Derrube os outros e os monstros.", "O chão vai caindo pelas bordas: fique no meio.", "O último de pé ganha *2 Caixas de Fita* e, quase sempre, uma joia."]],
    ["tabela", ["Castelo", ">Seu nível", ">Gladiador, Lorde e Lutador", ">Zen"], [["Chaos Castle 1", "15 a 49", "15 a 29", "25.000"], ["Chaos Castle 2", "50 a 119", "30 a 99", "80.000"], ["Chaos Castle 3", "120 a 179", "100 a 159", "150.000"], ["Chaos Castle 4", "180 a 239", "160 a 219", "250.000"], ["Chaos Castle 5", "240 a 299", "220 a 279", "400.000"], ["Chaos Castle 6", "300 a 400", "280 a 400", "650.000"], ["Chaos Castle 7", "nível master", "nível master", "1.000.000"]], 2],
    ["aviso", "14-19", "Horários na *tecla H*. Quem está com PK não entra."]]},
   {"nome": "Torre de Kanturu", "blocos": [
@@ -232,11 +232,12 @@
   {"nome": "Bosses", "blocos": [
    ["titulo", "Bosses", "Deixam Caixas de Kundun em toda morte, e nenhum Zen."],
    ["tabela", ["Boss", "Onde", ">Renasce", ">Caixas", "E mais"], [["Balrog", "Lost Tower 7", "30 min", "3 da +2", "1 joia"], ["Hydra", "Atlans", "30 min", "3 da +3", "20%: excelente"], ["Zaikan", "Tarkan", "1 hora", "4 da +4", "20%: excelente"], ["Erohim", "Land of Trials", "12 horas", "20 da +5", "3 joias e 1 excelente"], ["Selupan", "LaCleon", "12 horas", "20 da +5", "3 joias e 2 excelentes"], ["Mãos de Maya", "Torre de Kanturu", "evento", "4 da +5", "1 joia cada"], ["Pesadelo", "Torre de Kanturu", "evento", "12 da +5", "3 Pedras e 1 excelente"], ["Balgass", "Crywolf", "evento", "12 da +5", "2 joias e 2 excelentes"]]],
-   ["p", "Death Beam Knight, Dark Phoenix e Hell Maine não deixam caixa: deles cai o item da missão da *terceira classe*."]]},
+   ["p", "Death Beam Knight, Dark Phoenix e Hell Maine não deixam caixa: deles cai o item da missão da *terceira classe*."],
+   ["p", "Com sorte, vem também uma *Caixa de Chocolate*: rosa ou vermelha de Balrog, Hydra e Zaikan, azul de Erohim e Selupan. Veja em *Caixas*."]]},
   {"nome": "Ilusão de Kundun", "blocos": [
    ["titulo", "Ilusão de Kundun", "O boss no fim de cada Kalima. Renasce em 3 horas."],
    ["tabela", ["Kalima", ">Caixas de Kundun", "E mais"], [["Kalima 1", "3 da +1", "1 joia"], ["Kalima 2", "4 da +2", "1 joia"], ["Kalima 3", "5 da +3", "1 joia"], ["Kalima 4", "6 da +4", "1 item <ve>excelente</ve>"], ["Kalima 5", "7 da +5", "1 item <ve>excelente</ve>"], ["Kalima 6", "8 da +5", "1 item <ve>excelente</ve>"], ["Kalima 7", "10 da +5", "1 item <ve>excelente</ve>"]]],
-   ["p", "A joia é Bênção, Alma, Vida ou Criação, por sorteio."]]},
+   ["p", "A joia é Bênção, Alma, Vida ou Criação, por sorteio. Da Kalima 5 à 7 pode vir também a *Caixa de Chocolate Azul*."]]},
   {"nome": "Invasão Dourada", "blocos": [
    ["titulo", "Invasão Dourada", "Monstros dourados nos mapas por 30 minutos."],
    ["tabela", ["Monstro", "Mapa", ">Quantos", "O que deixa"], [["Dragão Budge Dourado", "Lorencia", "20", "Caixa da Sorte"], ["Goblin Dourado", "Noria", "20", "Caixa de Kundun +1"], ["Titã Dourado", "Devias", "10", "Caixa de Kundun +2"], ["Dragão Dourado", "Lorencia, Noria ou Devias", "10", "Caixa de Kundun +3"], ["Rei Lagarto Dourado", "Atlans", "10", "Caixa de Kundun +4"], ["Tantallos Dourado", "Tarkan", "10", "Caixa de Kundun +5"]]],
@@ -449,14 +450,33 @@
    ["p", "Aumentam o dano em 39% e reduzem o recebido em 39%. A Capa do Imperador reduz 24%."],
    ["aviso", "13-52", "A Chama do Condor cai em Barracks of Balgass."]]}
  ]},
- {"nome": "Caixas", "item": "14-11", "blocos": [
-  ["titulo", "Caixas", "Jogue a caixa no chão, fora do inventário, para abrir."],
-  ["tabela", ["", "Caixa", "Quem deixa", "O que vem"], [["<i 14-11>", "Caixa da Sorte", "Dragão Budge Dourado", "50%: um item +6. Senão, 10.000 Zen"], ["<i 14-11>", "Caixa de Kundun +1", "Goblin Dourado", "Sempre um item <ve>excelente</ve>"], ["<i 14-11>", "Caixa de Kundun +2", "Titã Dourado", "Sempre um item <ve>excelente</ve>"], ["<i 14-11>", "Caixa de Kundun +3", "Dragão Dourado", "Sempre um item <ve>excelente</ve>"], ["<i 14-11>", "Caixa de Kundun +4", "Rei Lagarto Dourado", "Sempre um item <ve>excelente</ve>"], ["<i 14-11>", "Caixa de Kundun +5", "Tantallos Dourado", "Sempre um item <ve>excelente</ve>"]]],
-  ["h", "Como conseguir"],
-  ["passos", ["Espere a *Invasão Dourada*. Os horários estão na tecla H, e o jogo avisa quando ela começa.", "Procure os monstros dourados. A página Eventos diz em que mapa cada um aparece.", "Derrote o monstro. Ele sempre deixa a caixa da tabela. Os *bosses* deixam várias: veja em Eventos."]],
-  ["h", "Anel do Mago"],
-  ["p", "Os ogros do Mago Branco deixam. Também se abre jogando no chão."],
-  ["aviso", "14-53", "Número maior, item melhor. Em 2 de cada 100, o item vem com *sorte e 2 opções excelentes*."]]},
+ {"nome": "Caixas", "item": "14-11", "abas": [
+  {"nome": "Kundun", "blocos": [
+   ["titulo", "Caixas de Kundun", "Jogue a caixa no chão, fora do inventário, para abrir."],
+   ["tabela", ["", "Caixa", "O que vem, sempre excelente"], [["<i 14-11>", "+1", "Armas e sets de Couro, Bronze, Vinha, Seda e outros de iniciante"], ["<i 14-11>", "+2", "Osso, Latão, Esfinge, Vento e Espírito. Também 4 anéis e pendentes"], ["<i 14-11>", "+3", "Dragão, Lendária, Guardião e Adamantina. Também 8 anéis e pendentes"], ["<i 14-11>", "+4", "Dragão Negro, Grande Alma, Divina, Aço Negro e Fênix Negra"], ["<i 14-11>", "+5", "Grande Dragão, Alma Negra, Espírito Vermelho, Furacão e Mestre Negro"]]],
+   ["h", "Onde conseguir"],
+   ["tabela", ["Caixa", "Invasão Dourada", "Bosses"], [["+1", "Goblin e Soldado", "Kundun da Kalima 1"], ["+2", "Titã e Vepar", "Balrog, Dragão Vermelho e Kalima 2"], ["+3", "Dragão e Roda", "Hydra, Mago Branco e Kalima 3"], ["+4", "Rei Lagarto", "Zaikan e Kalima 4"], ["+5", "Tantallos", "Erohim, Selupan, Kanturu, Balgass e Kalima 5 a 7"]]],
+   ["p", "A loja (X) vende kits de 20 e de 60. Quantas cada boss deixa está em *Eventos*, na página *Bosses*."]]},
+  {"nome": "Fitas", "blocos": [
+   ["titulo", "Caixas de Fita", "Prêmio dos eventos. Dão sempre uma arma ou peça de set <ve>excelente</ve>."],
+   ["tabela", ["", "Caixa", "O que vem"], [["<i 12-32>", "Fita Vermelha", "Couro, Bronze, Escamas, Acolchoada, Osso, Vinha, Seda, Vento Violento ou Placas Leves"], ["<i 12-33>", "Fita Verde", "Latão, Placas, Esfinge, Vento, Espírito, Asa Vermelha, Placas Leves ou Fogo Sagrado"], ["<i 12-34>", "Fita Azul", "Dragão, Lendária, Guardião, Antiga, Adamantina, Corvo da Tempestade ou Tempestade Jahad"]]],
+   ["h", "Onde conseguir"],
+   ["tabela", ["Evento", "Quem ganha", ">Fitas"], [["Blood Castle", "Quem termina no grupo que devolve a arma", "1"], ["Devil Square", "Os 4 primeiros em pontos", "1"], ["Chaos Castle", "O vencedor", "2"]]],
+   ["p", "A cor é sorteada: a azul é a mais rara. As armas têm a força dos sets da caixa."],
+   ["aviso", "14-19", "Horários na *tecla H*. Deixe espaço no inventário."]]},
+  {"nome": "Chocolates", "blocos": [
+   ["titulo", "Caixas de Chocolate", "Bônus raro dos bosses, além das Caixas de Kundun."],
+   ["tabela", ["", "Caixa", "O que vem"], [["<i 14-32>", "Rosa", "Várias joias do mesmo tipo"], ["<i 14-33>", "Vermelha", "Um anel ou pendente <ve>excelente</ve>"], ["<i 14-34>", "Azul", "Arma ou peça de set <ve>excelente</ve>: Dragão Negro, Grande Alma, Divina, Fênix Negra e, com sorte, Grande Dragão, Alma Negra ou Furacão"]]],
+   ["h", "Onde conseguir"],
+   ["tabela", ["Caixa", "Bosses"], [["Rosa ou Vermelha", "Balrog, Hydra e Zaikan"], ["Azul", "Erohim, Selupan e Ilusão de Kundun das Kalimas 5, 6 e 7"]]],
+   ["p", "Nenhuma caixa dá asa: elas se fazem no *Goblin do Caos*."]]},
+  {"nome": "Sorte e outras", "blocos": [
+   ["titulo", "Caixa da Sorte e outras", "Também se abrem jogando no chão."],
+   ["tabela", ["", "Caixa", "O que vem", "Onde conseguir"], [["<i 14-11>", "Caixa da Sorte", "Uma ou poucas joias do mesmo tipo", "Dragão Budge Dourado, na Invasão Dourada"], ["", "Anel do Mago", "Item com nível ou Zen", "Ogros do Mago Branco"]]],
+   ["p", "As joias da Sorte e do chocolate Rosa: Caos, Bênção, Alma, Vida, Criação, Harmonia ou Guardião. A *Rosa* dá mais."],
+   ["h", "Ainda sem lugar no jogo"],
+   ["p", "Medalhas, Corações, Fogos, Caixa do Céu, Abóbora da Sorte, Caixa de Cerejeira e Estojos de Joias não caem de nenhum monstro nem evento."]]}
+ ]},
  {"nome": "Onde conseguir", "item": "14-18", "blocos": [
   ["titulo", "Onde conseguir", "O caminho mais curto para cada coisa."],
   ["tabela", ["", "O que", "Onde", "Chance por morte"], [

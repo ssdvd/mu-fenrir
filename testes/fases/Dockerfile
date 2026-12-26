@@ -5,8 +5,8 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 COPY --from=openmu /app /openmu
 WORKDIR /src
 COPY fases.csproj Program.cs ./
-# O sorteio das caixas e o do nível dos anéis são os dos plugins. O contexto "trava" é a pasta publico/jogo/trava.
-COPY --from=trava Caixas.cs AneisEPendentes.cs ./
+# O sorteio das caixas, o das fitas e o do nível dos anéis são os dos plugins. O contexto "trava" é a pasta publico/jogo/trava.
+COPY --from=trava Caixas.cs ConteudoDasCaixas.cs Fitas.cs AneisEPendentes.cs ./
 RUN dotnet build -c Release -o /saida
 
 FROM openmu
