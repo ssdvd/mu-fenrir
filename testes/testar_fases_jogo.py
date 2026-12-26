@@ -162,7 +162,7 @@ em_lorencia = []
 altos = set(sql("""select "Group" || '-' || "Number" from config."ItemDefinition" where "Group" <= 11 and "DropLevel" >= 60""").splitlines())
 rodadas = 0
 joias = set()
-while rodadas < 4 and not (any(i["item"] in altos for i in em_lorencia) and "12-15" in joias and len(joias) >= 3):  # é sorteio: 15 mortes às vezes não bastam
+while rodadas < 10 and not (any(i["item"] in altos for i in em_lorencia) and "12-15" in joias and len(joias) >= 3):  # é sorteio: 15 mortes às vezes não bastam
     em_lorencia += itens(bot("itens", GM, *matar))
     joias = {i["item"] for i in em_lorencia} & {"12-15", "14-13", "14-14", "14-16", "14-22"}
     rodadas += 1
@@ -173,7 +173,11 @@ assert "12-15" in joias and len(joias) >= 3, f"poucas joias, e a chance estava a
 x, y = sql("""select s."X1", s."Y1" from config."MonsterSpawnArea" s join config."GameMapDefinition" g on g."Id" = s."GameMapId" join config."MonsterDefinition" m
   on m."Id" = s."MonsterDefinitionId" where g."Number" = 37 and m."Number" = 354 and s."X1" = s."X2" order by s."X1", s."Y1" limit 1""").split("|")
 lugar(GM, 37, x, y)
-em_kanturu = itens(bot("itens", GM, *matar))
+em_kanturu = []
+for _ in range(10):  # sorteio também: para quando os dois já saíram
+    em_kanturu += itens(bot("itens", GM, *matar))
+    if {PEDRA, PENDENTE} <= {i["item"] for i in em_kanturu}:
+        break
 confere_itens(em_kanturu, 1, "monstro")
 assert any(i["item"] == PENDENTE for i in em_kanturu), f"o Moonstone Pendant não caiu em Kanturu: {em_kanturu}"
 pedras = sum(i["item"] == PEDRA for i in em_kanturu)

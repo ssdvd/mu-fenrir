@@ -140,7 +140,7 @@ begin
   create temp table melhores on commit drop as
     select distinct on (cc."Number", d."Group") d."Id" item, d."DropLevel" nivel from config."ItemDefinition" d
       join config."ItemDefinitionCharacterClass" x on x."ItemDefinitionId" = d."Id" join config."CharacterClass" cc on cc."Id" = x."CharacterClassId"
-      where d."Group" <= 11 and d."IsActive" and d."DropsFromMonsters" and d."MaximumSockets" = 0 order by cc."Number", d."Group", d."DropLevel" desc;
+      where d."Group" <= 11 and d."IsActive" and d."DropsFromMonsters" and d."MaximumSockets" = 0 order by cc."Number", d."Group", d."DropLevel" desc, d."Number";  -- sem o número, o empate mudava a lista de uma vez para outra
   delete from melhores where nivel < (select max(nivel) from melhores) - 45;
   select min(l) - 1 into v_teto from generate_series(1, 255) l,
     lateral (select count(*) filter (where d."IsActive") tem, count(*) total from config."ItemDefinition" d
