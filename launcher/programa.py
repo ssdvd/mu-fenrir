@@ -374,6 +374,26 @@ def do_helper(funcao: str, no_lugar_de: str, chamadas: tuple[int, ...]):
     return bloco
 
 
+# Trava ao abrir e fechar janela: launcher/codigo/espaco.c atende as quatro chamadas de Element::SetProperty em PublishWorkspaceBounds.
+ESPACO = json.loads((Path(__file__).parent / "codigo/espaco.json").read_text(encoding="utf-8"))["publicar"]
+DO_ESPACO = {"SetProperty": (0x14158D0D0, "40535556574881ecd8000000498bd848"), "GetNumChildren": (0x141586840, "84d27411488b412033d2482b411848c1"),
+             "GetChild": (0x141585D60, "85d2781b4c8b4118488b4920492bc848"), "GetTitle": (0x141574E00, "488d8188010000c3cccccccccccccccc"),
+             "GetLocalProperty": (0x1415866C0, "48895c2408574883ec50488bf9488bda")}
+
+
+def espaco(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+    codigo, saida = bytearray.fromhex(ESPACO["codigo"]), []
+    for onde, nome in ESPACO["trocas"]:
+        alvo, comeco = DO_ESPACO[nome]
+        assert dados[p.posicao(alvo):].startswith(bytes.fromhex(comeco)), nome
+        struct.pack_into("<i", codigo, onde, alvo - (aqui + onde + 4))
+    for chamada in (0x1402C4307, 0x1402C44AB, 0x1402C465B, 0x1402C4812):
+        casa = p.posicao(chamada)
+        assert dados[casa:casa + 5] == b"\xe8" + struct.pack("<i", DO_ESPACO["SetProperty"][0] - (chamada + 5)), hex(chamada)
+        saida.append((casa + 1, 4, struct.pack("<i", aqui - (chamada + 5))))
+    return bytes(codigo), saida, bytes.fromhex(ESPACO["pilha"])
+
+
 def lista_de_itens(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
     """Outros itens do MU Helper: ao salvar, o jogo apagava todo nome com 15 letras ou mais. Agora guarda as 15 primeiras, que é o que cabe,
     e elas bastam para achar o item: o helper procura o texto dentro do nome."""
@@ -481,6 +501,7 @@ CODIGO_NOVO = [
     do_helper("buff", "BuffTarget", (0x14086FEC8, 0x14086FF32)),  # companheiro do grupo e o próprio personagem
     do_helper("mirar", "CheckTarget", (0x140988720, 0x140988C52, 0x14098E323, 0x14099137C)),
     da_pocao("estado"), da_pocao("clique"),
+    espaco,
 ]
 
 

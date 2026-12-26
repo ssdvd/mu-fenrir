@@ -1,5 +1,10 @@
 [
   {
+    "melhorou": [
+      "Abrir e fechar o inventário, os atributos e as outras janelas laterais não dá mais aquela travada no jogo."
+    ]
+  },
+  {
     "versao": "1.5.0",
     "data": "2026-12-25",
     "resumo": "Os bosses agora deixam Caixas de Kundun, até 20 de uma vez, e um drop especial.",
