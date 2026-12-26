@@ -1,6 +1,7 @@
 // Prêmio dos bosses, aprovado pelo David em 2026-12-25: Caixas de Kundun em toda morte, conforme a dificuldade, e um drop especial. Nenhum boss dá Zen.
 // O sorteio comum deles fica desligado no banco (NumberOfMaximumItemDrops = 0, no fim do spots.sql, junto com os tempos de renascimento).
 // Ficam fora desta tabela: os dourados, que já dão a caixa pelo banco, e os três que dão item da missão do nível 380, que só perdem o Zen.
+// Em 2026-12-26 ele somou um bônus raro, sem tirar nada: chocolate rosa ou vermelho nos bosses de campo e azul nos mais difíceis.
 // O prêmio especial de uma fase futura (ancient, Fenrir, socket) vira um item excelente até ela chegar.
 namespace Fenrir.Trava;
 
@@ -25,22 +26,24 @@ public class Bosses : IAttackableGotKilledPlugIn, IMonsterMoneyDroppedPlugIn
     private static readonly (byte, short)[] Joias = [(14, 13), (14, 14), (14, 16), (14, 22)]; // Bênção, Alma, Vida e Criação
     private static readonly (byte, short)[] PedraPreciosa = [(14, 41)];
     private static readonly (byte, short)[] MaterialDoFenrir = [(13, 32), (13, 33), (13, 34)];
+    private static readonly (byte, short)[] RosaEVermelho = [(14, 32), (14, 33)];
+    private static readonly (byte, short)[] ChocolateAzul = [(14, 34)];
 
     // Pelo número do monstro. "Kundun" é o +1 a +5 da caixa.
     private static readonly Dictionary<short, Premio> Premios = new()
     {
-        [38] = new(3, 2, Joias: 1), // Balrog
-        [49] = new(3, 3, Excelente: 20), // Hydra
-        [59] = new(4, 4, Excelente: 20), // Zaikan
+        [38] = new(3, 2, Joias: 1, RosaOuVermelho: 10), // Balrog
+        [49] = new(3, 3, Excelente: 20, RosaOuVermelho: 10), // Hydra
+        [59] = new(4, 4, Excelente: 20, RosaOuVermelho: 10), // Zaikan
         [161] = new(3, 1, Joias: 1), // Ilusão de Kundun, Kalima 1 a 7
         [181] = new(4, 2, Joias: 1),
         [189] = new(5, 3, Joias: 1),
         [197] = new(6, 4, Excelentes: 1, Ancient: 5),
-        [267] = new(7, 5, Excelentes: 1, Ancient: 5),
-        [338] = new(8, 5, Excelentes: 1, Ancient: 10),
-        [275] = new(10, 5, Excelentes: 1, Ancient: 10),
-        [295] = new(20, 5, Joias: 3, Excelentes: 1, Ancient: 30), // Erohim
-        [459] = new(20, 5, Joias: 3, Excelentes: 2, Socket: 30), // Selupan
+        [267] = new(7, 5, Excelentes: 1, Ancient: 5, Azul: 25),
+        [338] = new(8, 5, Excelentes: 1, Ancient: 10, Azul: 25),
+        [275] = new(10, 5, Excelentes: 1, Ancient: 10, Azul: 25),
+        [295] = new(20, 5, Joias: 3, Excelentes: 1, Ancient: 30, Azul: 25), // Erohim
+        [459] = new(20, 5, Joias: 3, Excelentes: 2, Socket: 30, Azul: 25), // Selupan
         [362] = new(4, 5, Joias: 1, Evento: true), // as duas mãos de Maya
         [363] = new(4, 5, Joias: 1, Evento: true),
         [361] = new(12, 5, Pedras: 3, Excelentes: 1, Evento: true), // Pesadelo
@@ -113,14 +116,16 @@ public class Bosses : IAttackableGotKilledPlugIn, IMonsterMoneyDroppedPlugIn
             .Concat(Enumerable.Repeat(() => Destes(MaterialDoFenrir) ?? Excelente(), premio.Fenrir))
             .Concat(Enumerable.Repeat(Excelente, Caiu(premio.Excelente)))
             .Concat(Enumerable.Repeat(() => Ancient() ?? Excelente(), Caiu(premio.Ancient)))
-            .Concat(Enumerable.Repeat(() => Socket() ?? Excelente(), Caiu(premio.Socket)));
+            .Concat(Enumerable.Repeat(() => Socket() ?? Excelente(), Caiu(premio.Socket)))
+            .Concat(Enumerable.Repeat(() => Destes(RosaEVermelho), Caiu(premio.RosaOuVermelho)))
+            .Concat(Enumerable.Repeat(() => Destes(ChocolateAzul), Caiu(premio.Azul)));
         return saida.Select(f => f()).OfType<Item>();
     }
 
     private static int Caiu(int porCento) => Rand.NextInt(0, 100) < porCento ? 1 : 0;
 
-    /// <summary>Quantidades certas e, em Excelente, Ancient e Socket, a chance em % de vir um. Evento: vale dentro da Torre de Kanturu.</summary>
-    private sealed record Premio(int Caixas, int Kundun, int Joias = 0, int Pedras = 0, int Excelentes = 0, int Fenrir = 0, int Excelente = 0, int Ancient = 0, int Socket = 0, bool Evento = false);
+    /// <summary>Quantidades certas e, em Excelente, Ancient, Socket, RosaOuVermelho e Azul (caixas de chocolate), a chance em % de vir um. Evento: vale dentro da Torre de Kanturu.</summary>
+    private sealed record Premio(int Caixas, int Kundun, int Joias = 0, int Pedras = 0, int Excelentes = 0, int Fenrir = 0, int Excelente = 0, int Ancient = 0, int Socket = 0, int RosaOuVermelho = 0, int Azul = 0, bool Evento = false);
 
     private sealed class Grupo : DropItemGroup
     {

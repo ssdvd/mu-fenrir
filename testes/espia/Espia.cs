@@ -1,15 +1,20 @@
 // Só para o ensaio: o comando /espia mostra no chat os atributos do personagem e os efeitos ligados, como o servidor os vê.
 // "/espia gastar <por cento>" deixa a vida e a mana nessa parte do máximo (na entrada no jogo o servidor enche a mana).
 // "/espia drop <monstro> <vezes>" repete o sorteio de itens daquele monstro e conta em quantos caiu algum item.
+// "/espia evento <tipo> <nível>" entra no evento sem ingresso, com os tempos no mínimo (30 s de entrada, 30 s de contagem e 30 s de jogo).
+// "/espia grupo <personagem>" põe os dois no mesmo grupo, e "/espia arcanjo" espera o Blood Castle começar e devolve a arma.
 namespace Fenrir.Espia;
 
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.AttributeSystem;
+using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.MiniGames;
+using MUnique.OpenMU.GameLogic.PlayerActions.MiniGames;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.PlugIns;
 
@@ -56,6 +61,46 @@ public class Espia : IChatCommandPlugIn
         {
             player.Attributes![Stats.CurrentHealth] = player.Attributes[Stats.MaximumHealth] * int.Parse(porCento) / 100;
             player.Attributes[Stats.CurrentMana] = player.Attributes[Stats.MaximumMana] * int.Parse(porCento) / 100;
+            return;
+        }
+
+        if (partes is [_, "evento", var tipo, var nivel])
+        {
+            var definicao = player.GameContext.Configuration.MiniGameDefinitions.First(d => d.Type == Enum.Parse<MiniGameType>(tipo) && d.GameLevel == int.Parse(nivel));
+            definicao.EnterDuration = definicao.GameDuration = TimeSpan.Zero;
+            var jogo = await player.GameContext.MiniGames.GetOrCreateAsync(definicao, player).ConfigureAwait(false);
+            var resultado = await jogo.TryEnterAsync(player).ConfigureAwait(false);
+            if (resultado == EnterResult.Success)
+            {
+                await player.WarpToAsync(definicao.Entrance!).ConfigureAwait(false);
+            }
+
+            await player.ShowBlueMessageAsync($"espia evento {resultado}").ConfigureAwait(false);
+            return;
+        }
+
+        if (partes is [_, "grupo", var nome])
+        {
+            var outro = player.GameContext.GetPlayerByCharacterName(nome)!;
+            var grupo = player.GameContext.PartyManager.CreateParty();
+            await grupo.AddAsync(player).ConfigureAwait(false);
+            await grupo.AddAsync(outro).ConfigureAwait(false);
+            return;
+        }
+
+        if (partes is [_, "arcanjo"] && player.CurrentMiniGame is BloodCastleContext castelo)
+        {
+            for (var i = 0; i < 90 && !castelo.IsEventRunning; i++)
+            {
+                await Task.Delay(1000).ConfigureAwait(false);
+            }
+
+            await player.ShowBlueMessageAsync($"espia arcanjo {castelo.State}").ConfigureAwait(false);
+            var arma = player.PersistenceContext.CreateNew<Item>();
+            arma.Definition = player.GameContext.Configuration.Items.First(i => i is { Group: 13, Number: 19 });
+            arma.Durability = 1;
+            await player.Inventory!.AddItemAsync(arma).ConfigureAwait(false);
+            await castelo.TalkToNpcArchangelAsync(player).ConfigureAwait(false);
             return;
         }
 
