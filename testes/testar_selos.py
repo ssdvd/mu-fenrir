@@ -300,9 +300,10 @@ def atributos():
         um = p.submit(lambda: (ficha(guerreiro), ficha(guerreiro, RAPIDEZ, DEFESA, IRA, VIDA, MANA, BATALHA, FORCA, AURA_AG, CURA), ficha(guerreiro, AURA_SD, DIVINDADE)))
         dois = p.submit(lambda: (ficha(mago), ficha(mago, MAGIA)))
         (nada, todos, sd), (nada_mago, magia), (lento, rapido) = um.result(), dois.result(), tres.result()
-    linhas = [("Rapidez", "ataque", 15, lento, rapido), ("Rapidez (magia)", "magico", 15, lento, rapido), ("Defesa", "defesa", 60, nada, todos), ("Ira, mínimo", "fismin", 30, nada, todos),
-              ("Ira, máximo", "fismax", 30, nada, todos), ("Magia, mínimo", "magmin", 30, nada_mago, magia), ("Magia, máximo", "magmax", 30, nada_mago, magia),
-              ("Vida", "vidamax", 200, nada, todos), ("Mana", "manamax", 300, nada, todos), ("Batalha", "critico", .2, nada, todos), ("Força", "excelente", .2, nada, todos),
+    mais = lambda fixo, chave, antes: (antes[chave] + fixo) * 1.03 - antes[chave]  # o valor fixo e mais 3%  # noqa: E731
+    linhas = [("Rapidez", "ataque", 15, lento, rapido), ("Rapidez (magia)", "magico", 15, lento, rapido), ("Defesa", "defesa", mais(60, "defesa", nada), nada, todos), ("Ira, mínimo", "fismin", mais(30, "fismin", nada), nada, todos),
+              ("Ira, máximo", "fismax", mais(30, "fismax", nada), nada, todos), ("Magia, mínimo", "magmin", mais(30, "magmin", nada_mago), nada_mago, magia), ("Magia, máximo", "magmax", mais(30, "magmax", nada_mago), nada_mago, magia),
+              ("Vida", "vidamax", mais(200, "vidamax", nada), nada, todos), ("Mana", "manamax", mais(300, "manamax", nada), nada, todos), ("Batalha", "critico", .2, nada, todos), ("Força", "excelente", .2, nada, todos),
               ("Aura de AG", "ag", 400, nada, todos), ("Aura de SD", "sd", 4000, nada, sd), ("Cura, vida por vez", "recvida", .05, nada, todos), ("Divindade, mana por vez", "recmana", .05, nada, sd)]
     falhas = []
     print("item | prometido | medido | de | para")

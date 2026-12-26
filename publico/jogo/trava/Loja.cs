@@ -44,7 +44,11 @@ internal static class EfeitosDaLoja
     // O relógio do OpenMU conta em milissegundos num int, que estoura em 24,8 dias. Quem ficar mais que isto sem sair refaz ao entrar.
     private static readonly TimeSpan MaiorRelogio = TimeSpan.FromDays(20);
 
-    public sealed record Efeito(byte Numero, int Familia, int ItemAMais, params (AttributeDefinition Atributo, Func<Player, float> Valor)[] Ganhos);
+    // Ira, Magia, Defesa, Vida e Mana: o valor fixo segura quem está começando, e a parte em porcentagem, quem tem muitos resets. Ela
+    // multiplica também o que os outros buffs dão, então fica baixa de propósito: com o Demônio, o ataque vai de 1,40 para 1,44 vez.
+    private const float Porcento = 1.03f;
+
+    public sealed record Efeito(byte Numero, int Familia, int ItemAMais, params (AttributeDefinition Atributo, Func<Player, float> Valor, AggregateType Conta)[] Ganhos);
 
     /// <summary>Por item (grupo, número). O número do efeito é o do ícone no cliente. Dois da mesma família (acima de 0) não somam.</summary>
     public static readonly IReadOnlyDictionary<(byte Grupo, short Item), Efeito> Todos = new Dictionary<(byte, short), Efeito>
@@ -55,14 +59,14 @@ internal static class EfeitosDaLoja
         [(13, 63)] = new(88, 2, 50, Fixo(Stats.ManaRecoveryMultiplier, 0.05f)),
         [(13, 93)] = new(101, 3, 0, Fixo(Stats.MasterExperienceRate, 0.5f)),
         [(13, 94)] = new(102, 3, 50, Fixo(Stats.MasterExperienceRate, 1f)),
-        [(13, 104)] = new(113, 4, 0, (Stats.MaximumAbility, p => p.Attributes![Stats.Level])),
-        [(13, 105)] = new(114, 4, 0, (Stats.MaximumShield, p => p.Attributes![Stats.Level] * 10)),
+        [(13, 104)] = new(113, 4, 0, (Stats.MaximumAbility, p => p.Attributes![Stats.Level], AggregateType.AddRaw)),
+        [(13, 105)] = new(114, 4, 0, (Stats.MaximumShield, p => p.Attributes![Stats.Level] * 10, AggregateType.AddRaw)),
         [(14, 72)] = new(44, 0, 0, Fixo(Stats.AttackSpeedAny, 15)),
-        [(14, 73)] = new(45, 0, 0, Fixo(Stats.DefenseBase, 60)),
-        [(14, 74)] = new(46, 0, 0, Fixo(Stats.PhysicalBaseDmg, 30)),
-        [(14, 75)] = new(47, 0, 0, Fixo(Stats.WizardryBaseDmg, 30)),
-        [(14, 76)] = new(48, 0, 0, Fixo(Stats.MaximumHealth, 200)),
-        [(14, 77)] = new(49, 0, 0, Fixo(Stats.MaximumMana, 300)),
+        [(14, 73)] = new(45, 0, 0, Fixo(Stats.DefenseBase, 60), Vezes(Stats.DefenseBase)),
+        [(14, 74)] = new(46, 0, 0, Fixo(Stats.PhysicalBaseDmg, 30), Vezes(Stats.MinimumPhysBaseDmg), Vezes(Stats.MaximumPhysBaseDmg)),
+        [(14, 75)] = new(47, 0, 0, Fixo(Stats.WizardryBaseDmg, 30), Vezes(Stats.MinimumWizBaseDmg), Vezes(Stats.MaximumWizBaseDmg)),
+        [(14, 76)] = new(48, 0, 0, Fixo(Stats.MaximumHealth, 200), Vezes(Stats.MaximumHealth)),
+        [(14, 77)] = new(49, 0, 0, Fixo(Stats.MaximumMana, 300), Vezes(Stats.MaximumMana)),
         [(14, 97)] = new(89, 0, 0, Fixo(Stats.CriticalDamageChance, 0.2f)),
         [(14, 98)] = new(90, 0, 0, Fixo(Stats.ExcellentDamageChance, 0.2f)),
     };
@@ -121,7 +125,9 @@ internal static class EfeitosDaLoja
         }
     }
 
-    private static (AttributeDefinition Atributo, Func<Player, float> Valor) Fixo(AttributeDefinition atributo, float valor) => (atributo, _ => valor);
+    private static (AttributeDefinition Atributo, Func<Player, float> Valor, AggregateType Conta) Fixo(AttributeDefinition atributo, float valor) => (atributo, _ => valor, AggregateType.AddRaw);
+
+    private static (AttributeDefinition Atributo, Func<Player, float> Valor, AggregateType Conta) Vezes(AttributeDefinition atributo) => (atributo, _ => Porcento, AggregateType.Multiplicate);
 
     private static async ValueTask AtivarAsync(Player player, Efeito efeito, TimeSpan resta)
     {
@@ -137,7 +143,7 @@ internal static class EfeitosDaLoja
         }
 
         var definicao = new Definicao { Number = efeito.Numero, Name = $"Loja {efeito.Numero}", SendDuration = true };
-        var ganhos = efeito.Ganhos.Select(g => new MagicEffect.ElementWithTarget(new SimpleElement(g.Valor(player), AggregateType.AddRaw), g.Atributo)).ToArray();
+        var ganhos = efeito.Ganhos.Select(g => new MagicEffect.ElementWithTarget(new SimpleElement(g.Valor(player), g.Conta), g.Atributo)).ToArray();
         await player.MagicEffectList.AddEffectAsync(new MagicEffect(resta < MaiorRelogio ? resta : MaiorRelogio, definicao, ganhos)).ConfigureAwait(false);
     }
 
