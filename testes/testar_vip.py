@@ -403,13 +403,13 @@ def compra():
     prazos = lambda: sql(f"""select string_agg(round("Value"::numeric, 2) || '@' || round(extract(epoch from "ValidUntil" - now()) / 86400), ' ' order by "Value" desc)
       from data."AccountAttributeGrant" where "AccountId" = {conta(nome)}""")  # noqa: E731
     with ThreadPoolExecutor(1) as p:
-        jogo = p.submit(jogar, nome, "esperar:4", "diz:/vip", "esperar:36", "diz:/vip", "diz:/pkclear", "esperar:14", "diz:/vip")
+        jogo = p.submit(jogar, nome, "esperar:4", "diz:/vip", "esperar:36", "diz:/vip", "diz:/pkclear", "esperar:24", "diz:/vip")  # com folga: o robô pode demorar a entrar
         time.sleep(12)
         pagar()
         assert prazos() == "1.00@30 0.25@30", prazos()
         time.sleep(12)
         segunda = pagar()
-        time.sleep(18)
+        time.sleep(26)
         pagar("estornado", segunda)
         s = jogo.result()
     assert s.index("não é VIP") < s.index("VIP ativado") and s.count("VIP ativado") == 2 and "tela: vip 1" in s and "Você não é PK" in s, s
