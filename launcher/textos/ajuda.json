@@ -117,7 +117,7 @@
     "Depois da missão do herói, aceite a da *Pedra Negra*. Custa *2 milhões de Zen*.",
     "Consiga a pedra. Cai de monstros do nível *78 ao 108*.",
     "Entregue ao Marlon para liberar o combo."]],
-   ["p", "Passou da vez ou já é Mestre da Lâmina? O Marlon oferece a missão mesmo assim."],
+   ["p", "Passou da vez ou já está na terceira classe? O Marlon oferece as duas mesmo assim."],
    ["aviso", "14-24", "Combo: um golpe da arma e depois duas habilidades diferentes, em sequência rápida."]]},
   {"nome": "Terceira classe", "detalhe": "380", "blocos": [
    ["titulo", "Terceira classe", "Três missões com o Devin, em Devias (181, 35) ou Crywolf."],
