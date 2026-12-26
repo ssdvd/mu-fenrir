@@ -1,5 +1,11 @@
 [
   {
+    "resumo": "O Mestre da Lâmina que não fez a missão do combo agora consegue fazer.",
+    "melhorou": [
+      "Virou Mestre da Lâmina sem fazer a missão do combo? Fale com o Marlon, a partir do nível 220: ele oferece a mesma missão, por 2 milhões de Zen e uma Pedra Negra. Vale também para o Cavaleiro da Lâmina que já começou as missões do Devin."
+    ]
+  },
+  {
     "versao": "1.5.0",
     "data": "2026-12-25",
     "resumo": "Os bosses agora deixam Caixas de Kundun, até 20 de uma vez, e um drop especial.",

@@ -1,5 +1,6 @@
 // Modo "itens": um personagem segue passos e mostra os itens que caem perto dele, um JSON por linha. Usado por testes/testar_fases_jogo.py.
 // Passos: dizer:<texto>  largar:<casa>  falar:<número do NPC>:<tipo da janela, 3 é a Chaos Machine>  por:<casa do inventário>:<casa da máquina>
+//         pegar:<grupo-número> (os que caíram perto; o servidor só entrega a até 3 casas)
 //         misturar:<número da receita>  fechar  kanturu (pede para entrar no evento)  esperar:<milissegundos>
 using System.Collections.Concurrent;
 using System.Net;
@@ -11,6 +12,7 @@ using MUnique.OpenMU.Network.Packets.ClientToServer;
 sealed partial class Bot
 {
     private readonly ConcurrentDictionary<int, ushort> _porTipo = new();
+    private readonly ConcurrentDictionary<ushort, string> _noChao = new();
     private bool _mostrarItens;
     private ItemStorageKind _deposito;
 
@@ -28,11 +30,19 @@ sealed partial class Bot
         foreach (var passo in passos)
         {
             var p = passo.Split(':', 2);
-            var n = p[0] == "dizer" || p.Length < 2 ? [] : p[1].Split(':').Select(int.Parse).ToArray();
+            var n = p[0] is "dizer" or "pegar" || p.Length < 2 ? [] : p[1].Split(':').Select(int.Parse).ToArray();
             switch (p[0])
             {
                 case "dizer": await _conexao!.SendPublicChatMessageAsync(personagem!, p[1]); break;
                 case "largar": await _conexao!.SendDropItemRequestAsync(_x, _y, (byte)n[0]); break;
+                case "pegar":
+                    foreach (var id in _noChao.Where(i => i.Value == p[1]).Select(i => i.Key))
+                    {
+                        await _conexao!.SendPickupItemRequestAsync(id);
+                        await Task.Delay(300);
+                    }
+
+                    break;
                 case "falar":
                     _deposito = (ItemStorageKind)n[1];
                     await _conexao!.SendTalkToNpcRequestAsync(_porTipo[n[0]]);
@@ -70,6 +80,7 @@ sealed partial class Bot
                     var excelentes = Tem(0x08) == 1 ? BitOperations.PopCount((uint)(d[5 + Tem(0x01)] & 0x3F)) : 0;
                     if (novo)
                     {
+                        _noChao[(ushort)(((p[pos] & 0x7F) << 8) | p[pos + 1])] = $"{d[0] >> 4}-{((d[0] & 0xF) << 8) | d[1]}";
                         Console.WriteLine(JsonSerializer.Serialize(new { item = $"{d[0] >> 4}-{((d[0] & 0xF) << 8) | d[1]}", nivel = d[2], excelentes, ancient = Tem(0x10) == 1, socket = Tem(0x80) == 1 }));
                     }
 
