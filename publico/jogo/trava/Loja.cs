@@ -679,8 +679,10 @@ public class CobrancaDaLoja : ICashShopPackageBuyingPlugIn
         try
         {
             await FenrirCoins.ConverterAntigasAsync(player).ConfigureAwait(false);
+            var versao = player.GameContext.Configuration.CashShopConfiguration!;
+            var catalogo = $"{versao.ScriptSaleZone}.{versao.ScriptYear}.{versao.ScriptYearId}";
             var preco = package.IsBundle ? package.Price : products.Sum(p => p.Price);
-            await BancoDaLoja.LerAsync("select loja.cobrar_fenrir_coins($1, $2, $3)", conta.LoginName, preco, package.Name.ToString() ?? string.Empty).ConfigureAwait(false);
+            await BancoDaLoja.LerAsync("select loja.cobrar_fenrir_coins($1, $2, $3, $4)", conta.LoginName, preco, package.Name.ToString() ?? string.Empty, catalogo).ConfigureAwait(false);
             conta.WCoinC = preco;
         }
         catch (PostgresException e) when (e.SqlState == "P0001")

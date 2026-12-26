@@ -95,7 +95,7 @@ def arquivos() -> dict[str, bytes]:
             propriedades = [("Prazo", o["dias"] * 86400, "s", 10, 140, 386)] if o["dias"] else []
             propriedades.append(("Quantidade", o["qtd"], "un.", 7, 138, 680))
             # A escolha do prazo só mostra o nome do produto.
-            prazo = f", {o['dias']} dia{'s' * (o['dias'] > 1)}" if o["dias"] else f", {o['qtd']} un." if "ate" in x else ""
+            prazo = f", {o['dias']} dia{'s' * (o['dias'] > 1)}" if o["dias"] else f", {o['qtd']} un." if "ate" in x or len(x["opcoes"]) > 1 else ""
             for nome, valor, unidade, numero, tipo, medida in propriedades:
                 itens.append([x["seq"], x["nome"] + prazo, nome, valor, unidade, o["preco"], o["seq"], 142, 145, 1, 144, 673, 518, codigo, numero, tipo, medida])
     conferir_larguras()

@@ -357,18 +357,18 @@ const PAGAR = {
 };
 const SITUACAO = { aguardando: "esperando a equipe", confirmada: "confirmada", recusada: "a equipe não achou o Pix", estornada: "devolvida" };
 const faixaDe = (reais) => faixas.find((f) => reais <= f.ate);
+const comBonus = (reais, f) => reais + Math.floor(reais * f.bonus / 100);
 function calcularDoacao() {
   const reais = Number($("#d-reais").value), certo = Number.isInteger(reais) && reais >= 1, f = certo ? faixaDe(reais) : null;
-  $("#d-coins").textContent = f ? numero(reais * f.vezes) : "0";
-  $("#d-vezes").textContent = f ? `Multiplicador x${f.vezes}` : `Digite um valor inteiro, de 1 a ${numero(faixas.at(-1)?.ate ?? 10000)} reais.`;
+  $("#d-coins").textContent = f ? numero(comBonus(reais, f)) : "0";
+  $("#d-vezes").textContent = f ? (f.bonus ? `${numero(reais)} mais ${f.bonus}% de bônus` : "Cada real vale 1 Fenrir Coin") : `Digite um valor inteiro, de 1 a ${numero(faixas.at(-1)?.ate ?? 10000)} reais.`;
   document.querySelectorAll("#faixas li").forEach((li, i) => li.classList.toggle("atual", faixas[i] === f));
 }
 function mostrarFaixas() {
   $("#faixas").replaceChildren(...faixas.map((f, i) => {
-    const antes = i ? faixas[i - 1].ate : 0, ultima = i === faixas.length - 1, exemplo = ultima ? antes * 2.5 : i ? (antes + f.ate) / 2 : f.ate, li = el("li");
-    const redondo = Math.round(exemplo / 5) * 5;
-    li.append(el("span", !i ? `até R$ ${numero(f.ate)}` : ultima ? `acima de R$ ${numero(antes)}` : `R$ ${numero(antes + 1)} a R$ ${numero(f.ate)}`),
-      el("b", `x${f.vezes}`), el("small", `R$ ${numero(redondo)} = ${numero(redondo * f.vezes)} Fenrir Coins`));
+    const antes = i ? faixas[i - 1].ate : 0, ultima = i === faixas.length - 1, redondo = i ? antes + 1 : 20, li = el("li");
+    li.append(el("span", !i ? `até R$ ${numero(f.ate)}` : ultima ? `R$ ${numero(antes + 1)} ou mais` : `R$ ${numero(antes + 1)} a R$ ${numero(f.ate)}`),
+      el("b", f.bonus ? `+${f.bonus}%` : "1 por 1"), el("small", `R$ ${numero(redondo)} = ${numero(comBonus(redondo, f))} Fenrir Coins`));
     return li;
   }));
 }

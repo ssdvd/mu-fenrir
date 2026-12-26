@@ -44,6 +44,7 @@ case "${1:-}" in
           fazer testar_recuperacao python3 testes/testar_recuperacao.py "$banco" "$(compor ps -q mu-online-site)" "$SITE_ORIGEM"
           com_robo testar_loja_jogo "$banco" "$SITE_ORIGEM"
           com_robo testar_doacao_simultanea "$banco"
+          fazer testar_moeda python3 testes/testar_moeda.py "$banco"
           com_robo testar_efeitos "$banco"
           com_robo testar_pocoes_reset "$banco"
           com_robo testar_jerint "$banco"

@@ -483,7 +483,7 @@
    ["titulo", "Loja do jogo", "Abre com a tecla X. Cada item explica o que faz."],
    ["p", "Tem selos de experiência, pergaminhos, mascotes, poções e mais espaço no inventário e nos baús."],
    ["h", "As moedas"],
-   ["tabela", ["Moeda", "Como conseguir"], [["Fenrir Coins", "Doação por Pix, na página Doar do site: entram sozinhas depois do pagamento. Ou vendendo no mercado, em eventos da equipe e de presente de outro jogador"], ["Pontos Goblin", "Jogando: 100 a cada hora online. Ou trocando Fenrir Coins: cada uma vale 5"]]],
+   ["tabela", ["Moeda", "Como conseguir"], [["Fenrir Coins", "Cada real doado por Pix, na página Doar do site, vale 1, com bônus a partir de R$ 50. Entram sozinhas depois do pagamento. Ou vendendo no mercado, em eventos da equipe e de presente de outro jogador"], ["Pontos Goblin", "Jogando: 100 a cada hora online. Ou trocando Fenrir Coins: cada uma vale 50"]]],
    ["aviso", "14-53", "O que você compra vai para o Baú da loja. Clique no item e em Usar: o prazo começa aí e corre também *fora do jogo*."]]},
   {"nome": "VIP: jogo", "blocos": [
    ["titulo", "VIP e conta normal: no jogo", "30 dias, por Pix, na página VIP do site. Vale para a conta toda."],

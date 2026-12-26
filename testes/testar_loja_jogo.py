@@ -95,11 +95,11 @@ update data."StatAttribute" s set "Value" = "Value" + 500 from data."Character" 
 update data."StatAttribute" s set "Value" = 50 from data."Character" p, config."AttributeDefinition" d
   where s."CharacterId" = p."Id" and d."Id" = s."DefinitionId" and p."Name" = '{LIA}' and d."Designation" ilike 'Level%';""")
 
-# Quem tinha W Coin: vira Fenrir Coin ao entrar, uma vez só. 1.001 (C) e 1.200 (P) são 100,1 + 100, que sobe para 201.
+# Quem tinha W Coin: vira Fenrir Coin ao entrar, uma vez só. 1.001 (C) e 1.200 (P) são 10,01 + 10, que sobe para 21.
 convertidos = bot(LIA, "/vip", "/vip", "/vip", "/vip", "saldo")
-assert saldos(convertidos)[-1] == (201, 0, 100000) and "viraram 201 Fenrir Coins" in convertidos, convertidos
+assert saldos(convertidos)[-1] == (21, 0, 100000) and "viraram 21 Fenrir Coins" in convertidos, convertidos
 sql(f"""update data."Account" set "WCoinC" = 1001 where "LoginName" = '{LIA}'""")  # como se o jogo tivesse caído antes de gravar o zero
-assert saldos(bot(LIA, "/vip", "/vip", "saldo"))[-1] == (201, 0, 100000)
+assert saldos(bot(LIA, "/vip", "/vip", "saldo"))[-1] == (21, 0, 100000)
 assert sql(f"""select "WCoinC" + "WCoinP" from data."Account" where "LoginName" = '{LIA}'""") == "0"
 sql(f"""select loja.creditar("Id", 100000, 'teste') from data."Account" where "LoginName" in ('{LIA}', '{RUI}')""")
 print("ok W Coin antigos viram Fenrir Coins uma vez só")
@@ -153,7 +153,7 @@ saida = bot(LIA, *[a for c in goblin[:8] for a in (comprar(c, "Goblin"), usar(c)
 assert saida.count("compra: 0") == 8 and saida.count("uso: 0") == 8, saida
 print("ok joias e caixas com Pontos Goblin")
 
-# Caixas em quantidade, com 60 casas livres no inventário: o resto vai para o Baú 1, e se faltar lugar nos dois nada entra nem é gasto.
+# Kits de caixas, com 60 casas livres no inventário: o resto vai para o Baú 1, e se faltar lugar nos dois nada entra nem é gasto.
 def caixas(nome, onde):
     dono = f"""(select "VaultId" from data."Account" where "LoginName" = '{nome}')""" if onde == "bau" else f"""(select "InventoryId" from data."Character" where "Name" = '{nome}')"""
     return int(sql(f"""select count(*) from data."Item" i join config."ItemDefinition" d on d."Id" = i."DefinitionId" where i."ItemStorageId" = {dono} and d."Group" = 14 and d."Number" = 11 and i."Level" = 12"""))
@@ -163,27 +163,33 @@ MUITAS = "cai" + sufixo
 sql(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
   values (gen_random_uuid(), '{MUITAS}', public.crypt('{SENHA}', public.gen_salt('bf', 8)), '', '', now(), 0, 0, '', false)""")
 bot(MUITAS, "saldo")
-sql(f"""update data."Account" set "GoblinPoints" = 1000000 where "LoginName" = '{MUITAS}';
+sql(f"""select loja.creditar("Id", 1000, 'teste') from data."Account" where "LoginName" = '{MUITAS}'; update data."Account" set "GoblinPoints" = 10000 where "LoginName" = '{MUITAS}';
 delete from data."Item" where "ItemStorageId" in (select "InventoryId" from data."Character" where "Name" = '{MUITAS}');
 insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
   select gen_random_uuid(), c."InventoryId", d."Id", 12 + n, 1, 0, false, 0, 0 from data."Character" c, config."ItemDefinition" d, generate_series(0, 3) n where c."Name" = '{MUITAS}' and d."Group" = 14 and d."Number" = 13""")
-saida = bot(MUITAS, comprar("kundun-5", "Goblin", 36), usar("kundun-5", 36), "saldo")  # a opção de índice q - 1 é a de q caixas
-assert "compra: 0" in saida and "uso: 0" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (37, 0), saida
-assert saldos(saida)[-1][2] == 1000000 - 37 * 3200, saldos(saida)
-saida = bot(MUITAS, comprar("kundun-5", "Goblin", 119), usar("kundun-5", 119), "saldo")
-assert "uso: 0" in saida and "97 de 120 foram para o Baú 1" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 97), saida
-saida = bot(MUITAS, comprar("kundun-5", "Goblin", 23), usar("kundun-5", 23), usar("kundun-5", 23))
-assert "uso: 0" not in saida and "Falta lugar" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 97), saida
-assert saldos(bot(MUITAS, "saldo"))[-1][2] == 1000000 - 181 * 3200
-print("ok caixas em quantidade: 37 no inventário, 120 divididas com o Baú 1, e sem lugar nada se perde")
+saida = bot(MUITAS, comprar("kit-kundun-5", opcao=1), usar("kit-kundun-5", 1), "saldo")
+assert "compra: 0" in saida and "uso: 0" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 0), saida
+assert saldos(saida)[-1] == (1000 - 75, 0, 10000), saldos(saida)
+saida = bot(MUITAS, comprar("kit-goblin-kundun-5", "Goblin"), usar("kit-goblin-kundun-5"), "saldo")
+assert "20 de 20 foram para o Baú 1" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 20) and saldos(saida)[-1] == (925, 0, 8500), saida
+# Comprado avulso antes dos kits e ainda não usado: 97 caixas, que cabem no baú, e mais 60, que já não cabem.
+avulsas = PRODUTOS["kundun-5"]
+assert "kundun-5" not in {p["chave"] for p in PACOTES}
+sql(f"""insert into data."CashShopStorageItem" ("Id", "AccountId", "ProductSequence", "PriceSequence", "IsGift", "AddedAt")
+  select gen_random_uuid(), "Id", {avulsas["seq"]}, {avulsas["opcoes"][96]["seq"]}, false, now() from data."Account" where "LoginName" = '{MUITAS}'""")
+saida = bot(MUITAS, usar("kundun-5", 96))
+assert "uso: 0" in saida and "97 de 97 foram para o Baú 1" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 117), saida
+saida = bot(MUITAS, comprar("kit-kundun-5", opcao=0), usar("kit-kundun-5"), usar("kit-kundun-5"), "saldo")
+assert "uso: 0" not in saida and "Falta lugar" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 117) and saldos(saida)[-1][0] == 895, saida
+print("ok kits de caixas: 60 no inventário, o resto no Baú 1, sem lugar nada se perde, e as avulsas de antes ainda se usam")
 
 seq, moeda = pacote("enviar-500", "Enviar")
 antes = saldos(bot(RUI, "saldo"))[0]
 envio = bot(LIA, "saldo", f"presente:{seq}:{moeda}:{RUI}", "saldo", f"comprar:{seq}:0:{moeda}", f"presente:{seq}:{moeda}:ninguem", "saldo")
 s = saldos(envio)
-assert "presente: 0" in envio and "clique em Presente" in envio and s[1][0] == s[0][0] - 50 and s[2] == s[1], envio
+assert "presente: 0" in envio and "clique em Presente" in envio and s[1][0] == s[0][0] - 5 and s[2] == s[1], envio
 recebeu = bot(RUI, "bau", usar("enviar-500"), "saldo", usar("enviar-500"), "saldo")
-assert "ganhou:" in recebeu and set(saldos(recebeu)) == {(antes[0] + 50, *antes[1:])}, recebeu  # usar já mostra o saldo novo
+assert "ganhou:" in recebeu and set(saldos(recebeu)) == {(antes[0] + 5, *antes[1:])}, recebeu  # usar já mostra o saldo novo
 print("ok enviar Fenrir Coins: sai de um, entra no outro, uma vez só")
 # Pacotes de moeda comprados antes da moeda única e ainda não usados: saíram das abas, mas rendem o mesmo valor em Fenrir Coins.
 for chave in ("troca-c-100", "troca-p-100"):
@@ -192,7 +198,7 @@ for chave in ("troca-c-100", "troca-p-100"):
       select gen_random_uuid(), "Id", {x["seq"]}, {x["opcoes"][0]["seq"]}, false, now() from data."Account" where "LoginName" = '{RUI}'""")
 velhos = bot(RUI, "saldo", usar("troca-c-100"), usar("troca-p-100"), "saldo", "comprar:9000:3540:508")
 s0, s1 = saldos(velhos)[0], saldos(velhos)[-1]
-assert s1[0] == s0[0] + 200 and "compra: 0" not in velhos, velhos
+assert s1[0] == s0[0] + 20 and "compra: 0" not in velhos, velhos
 print("ok pacotes antigos de W Coin rendem Fenrir Coins, e não estão mais à venda")
 
 # VIP: só por Pix no site. O comprado na loja antes disso e ainda não usado continua valendo os 30 dias.
@@ -224,26 +230,26 @@ print("ok VIP: não se compra com Fenrir Coins, o antigo ainda se usa, uma vez s
 
 rui = Navegador(RUI)
 codigo, corpo = rui.pedir("doacao", {"reais": 40})
-assert (codigo, corpo["coins"]) == (201, 400) and "540540.00" in corpo["codigo"], corpo
+assert (codigo, corpo["coins"]) == (201, 40) and "540540.00" in corpo["codigo"], corpo
 numero = corpo["numero"]
 codigo, corpo = rui.pedir("doacao", {"reais": 60})  # mudou de ideia: mesmo número, outra faixa
-assert (codigo, corpo["numero"], corpo["coins"]) == (201, numero, 660), corpo
+assert (codigo, corpo["numero"], corpo["coins"]) == (201, numero, 63), corpo
 assert "Nenhuma doação" in bot(GM, "/doacoes")
 assert rui.pedir("doacao/paguei", {"numero": numero})[0] == 200 and rui.pedir("doacao/paguei", {"numero": numero})[0] == 409
 assert Navegador(LIA).pedir("doacao/paguei", {"numero": numero})[0] == 409
 tinha = rui.pedir("mercado/conta")[1]["carteira"]["coins"]
 assert "Nº" not in bot(RUI, "/doacoes", f"/doacao {numero} sim"), "jogador comum viu as doações"
 equipe = bot(GM, "/doacoes", f"/doacao {numero} sim", f"/doacao {numero} sim", "/doacao 999999 sim")
-assert f"Nº {numero}: R$ 60,00 de {RUI} por 660" in equipe and f"{RUI}: +660 Fenrir Coins" in equipe and "já foi confirmada" in equipe and "Não existe" in equipe, equipe
-assert rui.pedir("doacao/minhas")[1][0]["situacao"] == "confirmada" and rui.pedir("mercado/conta")[1]["carteira"]["coins"] == tinha + 660
+assert f"Nº {numero}: R$ 60,00 de {RUI} por 63" in equipe and f"{RUI}: +63 Fenrir Coins" in equipe and "já foi confirmada" in equipe and "Não existe" in equipe, equipe
+assert rui.pedir("doacao/minhas")[1][0]["situacao"] == "confirmada" and rui.pedir("mercado/conta")[1]["carteira"]["coins"] == tinha + 63
 print("ok doação: o valor define a faixa, e só vira Fenrir Coins quando a equipe confirma, uma vez só")
 
 antes = saldos(bot(RUI, "saldo"))[0]
-assert antes[0] == tinha + 660, (antes, tinha)
+assert antes[0] == tinha + 63, (antes, tinha)
 troca = bot(RUI, comprar("troca-g-100", "Converter"), usar("troca-g-100"), "saldo")
-assert saldos(troca)[-1] == (antes[0] - 100, 0, antes[2] + 500), troca
-sql(f"""update mercado.contas set coins = 40 where conta = (select "Id" from data."Account" where "LoginName" = '{RUI}')""")
-assert "compra: 0" not in (pobre := bot(RUI, comprar("troca-g-50", "Converter"), "saldo")) and "você tem 40" in pobre and saldos(pobre)[-1][0] == 40, pobre
-print("ok 100 Fenrir Coins viram 500 Pontos Goblin, e sem saldo não troca")
+assert saldos(troca)[-1] == (antes[0] - 10, 0, antes[2] + 500), troca
+sql(f"""update mercado.contas set coins = 4 where conta = (select "Id" from data."Account" where "LoginName" = '{RUI}')""")
+assert "compra: 0" not in (pobre := bot(RUI, comprar("troca-g-50", "Converter"), "saldo")) and "você tem 4" in pobre and saldos(pobre)[-1][0] == 4, pobre
+print("ok 10 Fenrir Coins viram 500 Pontos Goblin, e sem saldo não troca")
 assert sql("""select count(*) from data."Account" where "WCoinC" <> 0 and "LoginName" like '%""" + sufixo + "'") == "0"
 print("TUDO OK")
