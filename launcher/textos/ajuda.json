@@ -309,7 +309,7 @@
    ["<i 0-3>", "<az>Com sorte</az>", "Soma 10 pontos de chance na Joia da Alma e nas combinações de +10 a +15.", "Qualquer monstro"],
    ["<i 0-5>", "<az>Com habilidade</az>", "A arma ou o escudo dá uma habilidade a quem usa.", "Qualquer monstro"],
    ["<i 14-16>", "<az>Com adicional</az>", "Mais dano, defesa ou recuperação, de +4 a +16.", "Já cai assim, ou com a Joia da Vida"],
-   ["<i 8-1>", "<ve>Excelente</ve>", "Até 2 opções especiais. Anéis e pendentes vão até 3.", "Caixas de Kundun. Raro em monstros"],
+   ["<i 8-1>", "<ve>Excelente</ve>", "Até 2 opções especiais. Anéis e pendentes vão até 3 e caem de *+0 a +4*: quanto maior, mais raro.", "Caixas de Kundun. Raro em monstros"],
    ["<i 14-42>", "<am>Com Harmonia</am>", "Uma opção amarela a mais, colocada por você.", "Joia da Harmonia"],
    ["<i 14-31>", "<ro>Com Guardião</ro>", "Uma opção roxa, em itens que aceitam o adicional 380.", "Combinação com o Goblin do Caos"],
    ["<i 9-16>", "<an>Ancient</an>", "Peças de um conjunto que ficam mais fortes juntas.", "Em uma fase futura"],

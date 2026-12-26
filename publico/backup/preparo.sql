@@ -78,6 +78,11 @@ insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId",
 select '7c0c1e52-54d3-4c0b-9e9e-4d5552435831', "Id", '7c0c1e52-54d3-4c0b-9e9e-4d5552435831', true, 'Fenrir.Trava.dll', '{"Full": 2, "DuasOpcoes": 5}'
   from config."GameConfiguration" where not exists (select from config."PlugInConfiguration" where "TypeId" = '7c0c1e52-54d3-4c0b-9e9e-4d5552435831') limit 1;
 
+-- 2d4. Nível dos anéis e pendentes excelentes (publico/jogo/trava/AneisEPendentes.cs): a linha põe as chances no painel. Só entra se faltar.
+insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId", "IsActive", "ExternalAssemblyName", "CustomConfiguration")
+select '7c0c1e52-54d3-4c0b-9e9e-4d55414e4549', "Id", '7c0c1e52-54d3-4c0b-9e9e-4d55414e4549', true, 'Fenrir.Trava.dll', '{"Mais1": 25, "Mais2": 18, "Mais3": 12, "Mais4": 5}'
+  from config."GameConfiguration" where not exists (select from config."PlugInConfiguration" where "TypeId" = '7c0c1e52-54d3-4c0b-9e9e-4d55414e4549') limit 1;
+
 -- 2e. Português. O OpenMU guarda as traduções no próprio texto ("Texto||pt=Tradução||...") e lê a primeira parte como
 --     chave, por isso só acrescenta no fim e só onde ainda não há português: o que for mudado no painel fica.
 --     Os atributos ficam de fora: o /charinfo mostra esse texto cru. Nomes de mapas e itens

@@ -314,6 +314,34 @@ async Task TestarFase(int fase)
         }
 
         Console.WriteLine($"   só excelente em {string.Join(", ", deEquipamento)}");
+        // Anéis e pendentes: o OpenMU dá +0, e o plugin sorteia o nível. As outras peças da caixa não mudam.
+        var (niveis, joias13) = (new ConfiguracaoDoNivel(), config.Items.Where(i => i.Group == 13 && i.IsActive && i.PossibleItemOptions.Any(o => o.PossibleOptions.Any(p => p.OptionType == ItemOptionTypes.Excellent))).ToList());
+        var porNivel = new int[5];
+        for (var i = 0; i < Abertas; i++)
+        {
+            var item = SorteioDaCaixa.Sortear(gerador.Original, joias13, regras)!;
+            Confere(item.Level == 0, $"{item.Definition!.Name.ValueInNeutralLanguage} excelente já saía +{item.Level} do OpenMU");
+            var antes = item.ItemOptions.ToList();
+            NivelDoAnel.Sortear(item, niveis);
+            Confere(item.Level <= item.Definition!.MaximumItemLevel && item.ItemOptions.SequenceEqual(antes), $"{item.Definition.Name.ValueInNeutralLanguage} passou do máximo ou mudou de opções");
+            porNivel[item.Level]++;
+            var outro = SorteioDaCaixa.Sortear(gerador.Original, possiveis, regras)!;
+            NivelDoAnel.Sortear(outro, niveis);
+            Confere(outro.Level == 0, $"{outro.Definition!.Name.ValueInNeutralLanguage} ganhou nível");
+        }
+
+        double[] chances = [100 - niveis.Mais1 - niveis.Mais2 - niveis.Mais3 - niveis.Mais4, niveis.Mais1, niveis.Mais2, niveis.Mais3, niveis.Mais4];
+        foreach (var (nivel, chance) in chances.Index())
+        {
+            var esperado = Abertas * chance / 100;
+            Confere(Math.Abs(porNivel[nivel] - esperado) <= 5 * Math.Sqrt(esperado), $"anéis e pendentes +{nivel}: {porNivel[nivel]} em {Abertas}, esperava {esperado:0}");
+        }
+
+        Console.WriteLine($"   {joias13.Count} anéis e pendentes excelentes: {string.Join(", ", porNivel.Select((n, i) => $"+{i} {100.0 * n / Abertas:0.0}%"))}");
+        var naCaixa = Enumerable.Range(8, 5).Select(n => $"+{n - 7} {SorteioDaCaixa.Possiveis(kundun, (byte)n).Count(d => d.Group == 13)} de {SorteioDaCaixa.Possiveis(kundun, (byte)n).Count}");
+        Console.WriteLine($"   anéis e pendentes entre os itens de cada Kundun: {string.Join(", ", naCaixa)}");
+        var semRegra = config.Items.Where(i => i.Group == 13 && i.IsActive && !joias13.Contains(i)).Select(i => i.Name.ValueInNeutralLanguage);
+        Console.WriteLine($"   máximo deles: {string.Join(", ", joias13.Select(i => $"{i.Name.ValueInNeutralLanguage} +{i.MaximumItemLevel}"))}; sem excelente: {string.Join(", ", semRegra)}");
         Console.WriteLine($"   Kundun +5: {100.0 * full / Abertas:0.00}% full e {100.0 * duas / Abertas:0.00}% com 2 opções sem sorte, em {Abertas} abertas");
     }
 

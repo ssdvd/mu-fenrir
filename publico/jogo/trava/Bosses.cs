@@ -79,7 +79,7 @@ public class Bosses : IAttackableGotKilledPlugIn, IMonsterMoneyDroppedPlugIn
             var (mapa, lugar) = (boss.CurrentMap, boss.Position);
             var donos = player.Party?.PartyList.AsEnumerable<object>().ToList() ?? [player];
             await Task.Delay(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
-            foreach (var item in Sortear(player.GameContext.Configuration, player.GameContext.DropGenerator, premio))
+            foreach (var item in Sortear(player.GameContext, premio))
             {
                 await mapa.AddAsync(new DroppedItem(item, mapa.Terrain.GetRandomCoordinate(lugar, Raio), mapa, null, donos)).ConfigureAwait(false);
             }
@@ -90,8 +90,9 @@ public class Bosses : IAttackableGotKilledPlugIn, IMonsterMoneyDroppedPlugIn
         }
     }
 
-    private static IEnumerable<Item> Sortear(GameConfiguration jogo, IDropGenerator gerador, Premio premio)
+    private static IEnumerable<Item> Sortear(IGameContext contexto, Premio premio)
     {
+        var (jogo, gerador) = (contexto.Configuration, contexto.DropGenerator);
         var caixa = jogo.Items.First(i => i is { Group: 14, Number: 11 });
         var nivel = (byte)(premio.Kundun + 7);
         var excelentes = SorteioDaCaixa.Possiveis(caixa, nivel); // os mesmos itens da caixa que o boss deixa
@@ -99,7 +100,7 @@ public class Bosses : IAttackableGotKilledPlugIn, IMonsterMoneyDroppedPlugIn
         Item? Um(IEnumerable<ItemDefinition> itens, byte? nivelDoItem = null, SpecialItemType tipo = SpecialItemType.None)
             => gerador.GenerateItemDrop(new Grupo([.. itens], nivelDoItem, tipo));
         Item? Destes((byte, short)[] quais) => Um(jogo.Items.Where(i => i.IsActive && quais.Contains((i.Group, i.Number))));
-        Item? Excelente() => SorteioDaCaixa.Sortear(gerador, excelentes, new());
+        Item? Excelente() => SorteioDaCaixa.Sortear(gerador, excelentes, new()) is { } item ? NivelDoAnel.Sortear(contexto, item) : null;
 
         // A fase que ainda não tem ancient troca todos os grupos desse tipo por excelente (fases.sql). Sem nenhum grupo, é cedo.
         Item? Ancient() => jogo.DropItemGroups.Any(g => g.ItemType == SpecialItemType.Ancient) ? Um([], null, SpecialItemType.Ancient) : null;

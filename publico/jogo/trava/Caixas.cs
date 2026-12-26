@@ -137,6 +137,7 @@ public class Caixas : IItemDropPlugIn, ISupportCustomConfiguration<ConfiguracaoD
             && SorteioDaCaixa.Sortear(player.GameContext.DropGenerator, possiveis, this.Configuration ?? new()) is { } premio)
         {
             dropArgs.Success = true;
+            NivelDoAnel.Sortear(player.GameContext, premio);
             await mapa.AddAsync(new DroppedItem(premio, player.Position, mapa, player)).ConfigureAwait(false);
         }
     }
