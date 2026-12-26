@@ -1,4 +1,4 @@
-@* Tela "Moedas" de uma conta, no painel do OpenMU, com as Fenrir Coins junto. Entra no lugar da original (ver MoedasNoPainel.cs),
+@* Tela "Moedas" de uma conta, no painel do OpenMU, com as Fenrir Coins e o VIP junto. Entra no lugar da original (ver MoedasNoPainel.cs),
    que segue cuidando de endereço, permissão e menu. Os W Coin saíram do formulário: o jogo não os usa mais. *@
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Forms
@@ -38,7 +38,7 @@ else if (this._resumo is not { } resumo)
 }
 else
 {
-    <p class="text-muted">As Fenrir Coins entram na hora. Os Pontos Goblin ficam pendentes até o jogador abrir a loja do jogo.</p>
+    <p class="text-muted">As Fenrir Coins entram na hora. Os Pontos Goblin ficam pendentes até o jogador abrir a loja do jogo. O VIP conta em dias, entra na hora e soma com o que falta; dias negativos tiram.</p>
     <table class="table table-sm w-auto">
         <tbody>
             <tr>
@@ -50,6 +50,10 @@ else
                 <th>@Nome(Moeda.PontosGoblin)</th>
                 <td class="text-end">@resumo.GoblinPoints.ToString("N0")</td>
                 <td class="text-muted">@Pendente(resumo)</td>
+            </tr>
+            <tr>
+                <th>VIP</th>
+                <td class="text-end" id="vip-ate" colspan="2">@this._vip</td>
             </tr>
         </tbody>
     </table>
@@ -118,6 +122,7 @@ else
     private readonly Pedido _pedido = new();
     private CashShopCoinSummary? _resumo;
     private int _coins;
+    private string _vip = string.Empty;
     private List<Concessao> _concessoes = [];
     private bool _carregando = true;
     private bool _concedendo;
@@ -126,6 +131,7 @@ else
     {
         FenrirCoins,
         PontosGoblin,
+        Vip,
     }
 
     [Parameter]
@@ -135,7 +141,7 @@ else
 
     protected override Task OnParametersSetAsync() => this.CarregarAsync();
 
-    private static string Nome(Moeda moeda) => moeda == Moeda.FenrirCoins ? "Fenrir Coins" : "Pontos Goblin";
+    private static string Nome(Moeda moeda) => moeda switch { Moeda.FenrirCoins => "Fenrir Coins", Moeda.Vip => "VIP (dias)", _ => "Pontos Goblin" };
 
     private static string Pendente(CashShopCoinSummary resumo)
     {
@@ -150,8 +156,8 @@ else
             this._resumo = await this.Original.GetSummaryAsync(this.LoginName);
             if (this._resumo is { } resumo)
             {
-                var (coins, entregas) = await MoedasNoPainel.LerAsync(resumo.LoginName);
-                this._coins = coins;
+                var (coins, vip, entregas) = await MoedasNoPainel.LerAsync(resumo.LoginName);
+                (this._coins, this._vip) = (coins, vip);
                 this._concessoes = entregas
                     .Concat(resumo.Grants.Select(g => new Concessao(g.CreatedAt, g.CoinType == CashShopCoinType.GoblinPoints ? Nome(Moeda.PontosGoblin) : CashShopCoinCaption.Get(g.CoinType), g.Amount, g.Reason, g.GrantedBy, g.AppliedAt)))
                     .OrderByDescending(c => c.Quando).Take(50).ToList();
@@ -198,12 +204,17 @@ else
                         return await MoedasNoPainel.EntregarAsync(autor.Name, resumo.LoginName, valor, motivo).ConfigureAwait(false);
                     }
 
+                    if (moeda == Moeda.Vip)
+                    {
+                        return await MoedasNoPainel.DarVipAsync(autor.Name, resumo.LoginName, valor, motivo).ConfigureAwait(false);
+                    }
+
                     var (situacao, _) = await this.Original.GrantAsync(resumo.LoginName, CashShopCoinType.GoblinPoints, valor, motivo, null, autor.Name).ConfigureAwait(false);
                     return situacao == CashShopCoinGrantStatus.Created ? "0" : throw new Recusa(Resources.CashShopCoinsAccountNotFound);
                 },
                 default);
             this.Logger.LogInformation("Painel: {Valor} {Moeda} para a conta {Conta}: {Motivo}", valor, moeda, resumo.LoginName, motivo);
-            this.Avisos.ShowSuccess(Resources.CashShopCoinsGranted);
+            this.Avisos.ShowSuccess(moeda == Moeda.Vip ? "VIP atualizado." : Resources.CashShopCoinsGranted);
             (this._pedido.Valor, this._pedido.Motivo) = (0, null);
             if (moeda == Moeda.FenrirCoins)
             {

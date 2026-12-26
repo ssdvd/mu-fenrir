@@ -8,6 +8,44 @@ create table if not exists vip.helper (
 -- Abaixo de que porcentagem de vida ou de mana o VIP bebe poção sozinho (PocaoAutomatica.cs). Sem linha, vale 50; 0 é desligado.
 create table if not exists vip.pocao (conta uuid primary key references data."Account" ("Id") on delete cascade, limite int not null check (limite between 0 and 90));
 
+-- VIP dado pela equipe, pelo /darvip no jogo ou pela tela "Moedas" do painel. Dias negativos corrigem um engano. As regras de somar e de
+-- avisar o jogo são as da venda (vip.somar, no preparo.sql).
+create table if not exists vip.entregas (id bigint generated always as identity primary key, conta uuid not null, personagem text not null, dias int not null,
+  ate timestamptz not null, motivo text not null, autor text not null, quando timestamptz not null default now());
+create index if not exists entregas_da_conta on vip.entregas (conta, id desc);
+create or replace function vip.dar(por text, c uuid, nome text, qtd int, porque text) returns text language plpgsql set search_path = pg_catalog as $$
+declare fim timestamptz; begin
+  if qtd is null or qtd = 0 or abs(qtd::bigint) > 366 then perform mercado.erro('Os dias vão de 1 a 366, ou com sinal de menos para tirar.'); end if;
+  if btrim(coalesce(porque, '')) = '' then perform mercado.erro('Diga o motivo, por exemplo: vencedor do evento.'); end if;
+  if exists (select from data."AccountAttributeGrant" where "AccountId" = c and "AttributeId" = '195474d6-59a2-4033-9c30-8628ecc0097e' and "ValidUntil" is null and "Value" >= 1) then
+    perform mercado.erro(nome || ' já é VIP sem prazo.');
+  end if;
+  if qtd < 0 and not vip.ativo(c) then perform mercado.erro(nome || ' não é VIP.'); end if;
+  perform vip.somar(c, qtd);
+  select max("ValidUntil") into fim from data."AccountAttributeGrant" where "AccountId" = c and "AttributeId" = '195474d6-59a2-4033-9c30-8628ecc0097e';
+  insert into vip.entregas (conta, personagem, dias, ate, motivo, autor) values (c, nome, qtd, fim, left(btrim(porque), 120), por);
+  return nome || ': ' || to_char(qtd, 'FMSG999') || case when abs(qtd) = 1 then ' dia' else ' dias' end || ' de VIP. '
+    || case when fim > now() then 'Vale até ' || to_char(fim at time zone 'America/Sao_Paulo', 'DD/MM/YYYY "às" HH24:MI') || '.' else 'O VIP acabou.' end;
+end $$;
+-- Pelo jogo, com o nome do personagem, e pelo painel, com a conta.
+create or replace function vip.dar_personagem(por text, pers text, qtd int, porque text) returns text language plpgsql set search_path = pg_catalog as $$
+declare c uuid; nome text; begin
+  select "AccountId", "Name" into c, nome from data."Character" where lower("Name") = lower(pers);
+  if c is null then perform mercado.erro('Personagem não encontrado: ' || coalesce(pers, '')); end if;
+  return vip.dar(por, c, nome, qtd, porque);
+end $$;
+create or replace function vip.dar_conta(por text, u text, qtd int, porque text) returns text language plpgsql set search_path = pg_catalog as $$
+declare c uuid; begin
+  select "Id" into c from data."Account" where "LoginName" = u;
+  if c is null then perform mercado.erro('Conta não encontrada: ' || coalesce(u, '')); end if;
+  return vip.dar(por, c, coalesce(mercado.apelido(c), u), qtd, porque);
+end $$;
+create or replace function vip.registro(pers text) returns text language sql stable set search_path = pg_catalog as $$
+  select coalesce(string_agg(to_char(quando at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') || ' ' || personagem || ' ' || to_char(dias, 'FMSG999')
+    || ' dias, ' || motivo || ' (' || autor || ')', E'\n' order by id), 'Nenhum VIP dado pela equipe.')
+  from (select * from vip.entregas where pers = '' or lower(personagem) = lower(pers) order by id desc limit 10) e $$;
+revoke all on all functions in schema vip from public;
+
 -- 2. O atributo com os pontos que o personagem tem além da tabela de resets (publico/jogo/trava/Reset.cs). O jogo cria a linha de cada
 --    personagem na primeira entrada dele, junto com o bônus: ninguém recebe duas vezes, e nenhuma conta é mudada por aqui.
 insert into config."AttributeDefinition" ("Id", "GameConfigurationId", "Designation", "Description")

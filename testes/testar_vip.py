@@ -412,7 +412,7 @@ def compra():
         time.sleep(18)
         pagar("estornado", segunda)
         s = jogo.result()
-    assert s.index("não é VIP") < s.index("Pagamento confirmado") and s.count("Pagamento confirmado") == 2 and "tela: vip 1" in s and "Você não é PK" in s, s
+    assert s.index("não é VIP") < s.index("VIP ativado") and s.count("VIP ativado") == 2 and "tela: vip 1" in s and "Você não é PK" in s, s
     datas = re.findall(r"(?:Sua|sua) conta é VIP até (\d+/\d+/\d+)", s)
     assert len(datas) == 4 and datas[1] == datas[2] and datas[3] == datas[0] != datas[1], (datas, s)
     assert prazos() == "1.00@30 0.25@30", ("depois de sair do jogo", prazos())
@@ -421,6 +421,28 @@ def compra():
     pagar()  # fora do jogo
     assert prazos() == "1.00@60 0.25@60", prazos()
     return "compra no site: vale na hora com o jogador online, renovar soma, o aviso repetido não, o estorno tira, e não dá Fenrir Coins"
+
+
+def manual():
+    """/darvip: só a equipe, com o jogador online ou fora, soma, tira, recusa e registra."""
+    nome, equipe = "man" + sufixo, "mae" + sufixo
+    for n in (nome, equipe):
+        criar(n)
+    sql(f"""update data."Character" set "CharacterStatus" = 32 where "Name" = '{equipe}'; update data."Account" set "State" = 2 where "LoginName" = '{equipe}'""")
+    dias = lambda: sql(f"""select coalesce(string_agg(round(extract(epoch from "ValidUntil" - now()) / 86400)::text, ' '), '') from data."AccountAttributeGrant" where "AccountId" = {conta(nome)}""")  # noqa: E731
+    assert "de VIP" not in jogar(nome, f"diz:/darvip {nome} 30 golpe", "esperar:2") and dias() == "", "jogador comum deu VIP"
+    s = jogar(equipe, "diz:/darvip ninguem 5 teste", f"diz:/darvip {nome} 5", f"diz:/darvip {nome} muito teste", f"diz:/darvip {nome} 400 teste", f"diz:/darvip {nome} -3 teste", "esperar:1")
+    assert "Personagem não encontrado" in s and s.count("Use: /darvip") == 2 and "vão de 1 a 366" in s and f"{nome} não é VIP" in s and dias() == "", s
+    with ThreadPoolExecutor(1) as p:
+        jogo = p.submit(jogar, nome, "esperar:28", "diz:/vip")
+        time.sleep(8)
+        s = jogar(equipe, f"diz:/darvip {nome.upper()} 10 vencedor do evento", "esperar:1")
+        dela = jogo.result()
+    assert f"{nome}: +10 dias de VIP. Vale até" in s and "VIP ativado! Sua conta é VIP até" in dela and "tela: vip 1" in dela and dias() == "10 10", (s, dela, dias())
+    s = jogar(equipe, f"diz:/darvip {nome} 5 mais um", f"diz:/darvip {nome} -15 engano", f"diz:/vipregistro {nome}", "esperar:1")
+    assert "+5 dias" in s and "O VIP acabou" in s and f"{nome} +10 dias, vencedor do evento ({equipe})" in s and f"{nome} -15 dias, engano ({equipe})" in s, s
+    assert "não é VIP" in jogar(nome, "esperar:2", "diz:/vip")
+    return "/darvip: só a equipe, na hora para quem está online, soma, tira, recusa o que não serve e fica no registro"
 
 
 def mercado():
@@ -447,7 +469,7 @@ def mercado():
     return "mercado: 10 anúncios no normal, 20 no VIP, e os abertos continuam quando ele vence"
 
 
-partes = [compra, odin, experiencia, inicial, reset, confessor, helper, baus, maquina, joias, pocao, mercado]
+partes = [compra, manual, odin, experiencia, inicial, reset, confessor, helper, baus, maquina, joias, pocao, mercado]
 falhas = 0
 with ThreadPoolExecutor(int(os.environ.get("AO_MESMO_TEMPO", 2))) as p:  # algumas partes usam duas contas, e o limite por IP é de três
     for tarefa in [p.submit(f) for f in partes if not sys.argv[3:] or f.__name__ in sys.argv[3:]]:

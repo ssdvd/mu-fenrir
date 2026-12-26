@@ -22,6 +22,7 @@ public class Painel(RemotePlayer player) : IChatCommandListViewPlugIn
     [
         ("Avisos", ["/goldnotice", "/slidenotice"]),
         ("Fenrir Coins", ["/coins", "/coinsmapa", "/coinsregistro", "/doacoes", "/doacao"]),
+        ("VIP", ["/darvip", "/vipregistro"]),
         ("Jogadores", ["/online", "/charinfo", "/trace", "/track", "/disconnect", "/pk", "/guildmove", "/guilddisconnect"]),
         ("Punições", ["/chatban", "/chatunban", "/banchar", "/unbanchar", "/banacc", "/unbanacc"]),
         ("Itens e pontos", ["/fase", "/item", "/setmoney", "/getmoney", "/setlevel", "/getlevel", "/setmasterlevel", "/getmasterlevel", "/setresets",
@@ -52,7 +53,7 @@ public class Painel(RemotePlayer player) : IChatCommandListViewPlugIn
         ["Skill"] = "Com habilidade", ["Luck"] = "Com sorte", ["Opt"] = "Opção adicional", ["Ancient"] = "Conjunto antigo",
         ["AncientBonusLevel"] = "Bônus do conjunto antigo", ["Target"] = "Destino", ["Count"] = "Abates", ["Slot"] = "Espaço",
         ["Currency"] = "Moeda", ["SkinNumber"] = "Número do monstro", ["StatType"] = "Atributo", ["LevelUpPoints"] = "Pontos",
-        ["MasterLevel"] = "Nível master", ["MasterLevelUpPoints"] = "Pontos master", ["Resets"] = "Resets", ["CommandName"] = "Comando", ["Limite"] = "Beber abaixo de (%)", ["Numero"] = "Número (/doacoes)", ["Aceita"] = "Recebeu o valor",
+        ["MasterLevel"] = "Nível master", ["MasterLevelUpPoints"] = "Pontos master", ["Resets"] = "Resets", ["CommandName"] = "Comando", ["Dias"] = "Dias (menos para tirar)", ["Limite"] = "Beber abaixo de (%)", ["Numero"] = "Número (/doacoes)", ["Aceita"] = "Recebeu o valor",
     };
 
     private readonly ChatCommandListViewPlugIn _original = new(player);

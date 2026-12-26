@@ -1,5 +1,5 @@
 // VIP da conta: 30 dias por compra, só por Pix no site. Quem guarda é o próprio OpenMU, em AccountAttributeGrant (atributo "Is VIP" com
-// validade); a XP a mais é outra concessão igual, que o OpenMU soma sozinho. O site grava direto no banco (vip.somar, no preparo.sql), e o
+// validade); a XP a mais é outra concessão igual, que o OpenMU soma sozinho. O site e a equipe (/darvip e o painel) gravam direto no banco (vip.somar, no preparo.sql), e o
 // VipDoSite, aqui, passa o prazo novo para quem está no jogo. O item da loja saiu da venda, mas quem o tem guardado ainda pode usar.
 // O que muda para o VIP: reset (Reset.cs), horas de MU Helper (HorasDoHelper.cs), baús (Baus.cs e baus.sql), máquina do caos
 // (MaquinaDoCaos.cs), joias (Joias.cs), drop (ItemAMais, no Loja.cs), poção automática (PocaoAutomatica.cs), o Odin (SoParaVip.cs), os
@@ -235,9 +235,9 @@ public class ComandosDoFenrir : IPeriodicTaskPlugIn
     }
 }
 
-/// <summary>O VIP pago no site vale na hora para quem está no jogo, nos dois servidores e no /offlevel, sem sair e entrar de novo.</summary>
+/// <summary>O VIP pago no site ou dado pela equipe vale na hora para quem está no jogo, nos dois servidores e no /offlevel, sem sair e entrar de novo.</summary>
 [PlugIn]
-[Display(Name = "VIP do site", Description = "Aplica o VIP comprado no site a quem já está no jogo.")]
+[Display(Name = "VIP do site", Description = "Aplica o VIP comprado no site, ou dado pela equipe, a quem já está no jogo.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-564950000020")]
 public class VipDoSite : IPeriodicTaskPlugIn
 {
@@ -285,8 +285,8 @@ public class VipDoSite : IPeriodicTaskPlugIn
                 this._vistos.AddOrUpdate(player, new(quando));
                 if (Vip.Ate(player) is { } ate && (antes is null || ate > antes))
                 {
-                    player.Logger.LogInformation("VIP do site: {Conta} é VIP até {Ate:u}.", conta.LoginName, ate);
-                    await player.ShowBlueMessageAsync($"Pagamento confirmado! Sua conta é VIP até {Vip.Data(ate)}. Digite /vip para conferir.").ConfigureAwait(false);
+                    player.Logger.LogInformation("VIP novo: {Conta} é VIP até {Ate:u}.", conta.LoginName, ate);
+                    await player.ShowBlueMessageAsync($"VIP ativado! Sua conta é VIP até {Vip.Data(ate)}. Digite /vip para conferir.").ConfigureAwait(false);
                 }
             }
             catch (Exception e)

@@ -164,6 +164,19 @@ public class CoinsRegistroArgs : ArgumentsBase
     public string? Personagem { get; set; }
 }
 
+public class DarVipArgs : ArgumentsBase
+{
+    [Argument("pers")]
+    [ValueReference(ChatCommandValueReference.CharacterName)]
+    public string? Personagem { get; set; }
+
+    [Argument("dias")]
+    public int Dias { get; set; }
+
+    [Argument("motivo")]
+    public string? Motivo { get; set; }
+}
+
 public class DoacaoArgs : ArgumentsBase
 {
     [Argument("num")]
@@ -196,9 +209,11 @@ public abstract partial class ComandoDeCoins : IChatCommandPlugIn
         catch (Exception e)
         {
             player.Logger.LogError(e, "Falha no comando {Comando}.", this.Key);
-            await player.ShowBlueMessageAsync("Não deu para confirmar a entrega. Confira com /coinsregistro antes de repetir.").ConfigureAwait(false);
+            await player.ShowBlueMessageAsync($"Não deu para confirmar a entrega. Confira com {this.Registro} antes de repetir.").ConfigureAwait(false);
         }
     }
+
+    protected virtual string Registro => "/coinsregistro";
 
     protected abstract ValueTask ExecutarAsync(Player player, string[] campos);
 
@@ -220,7 +235,7 @@ public abstract partial class ComandoDeCoins : IChatCommandPlugIn
     internal static ValueTask AvisarAsync(Player jogador, int quantidade)
         => quantidade > 0 ? jogador.ShowBlueMessageAsync($"Você ganhou {quantidade} Fenrir Coins! Use na loja do jogo (tecla X) ou no mercado do site.") : ValueTask.CompletedTask;
 
-    [GeneratedRegex(@" (pers|qtd|motivo|num|aceita)=")]
+    [GeneratedRegex(@" (pers|qtd|dias|motivo|num|aceita)=")]
     private static partial Regex Nomes();
 }
 
@@ -297,6 +312,56 @@ public class CoinsRegistroPlugIn : ComandoDeCoins
     protected override async ValueTask ExecutarAsync(Player player, string[] campos)
     {
         var linhas = await Banco.PedirAsync("select mercado.registro($1)", new NpgsqlParameter { Value = campos.FirstOrDefault() ?? string.Empty }).ConfigureAwait(false);
+        foreach (var linha in linhas.Split('\n'))
+        {
+            await player.ShowBlueMessageAsync(linha).ConfigureAwait(false);
+        }
+    }
+}
+
+[PlugIn]
+[Display(Name = "Comando /darvip", Description = "Dá dias de VIP à conta de um personagem, mesmo fora do jogo. Dias negativos tiram.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410013")]
+[ChatCommandHelp("/darvip", typeof(DarVipArgs), CharacterStatus.GameMaster)]
+public class DarVipPlugIn : ComandoDeCoins
+{
+    public override string Key => "/darvip";
+
+    protected override string Registro => "/vipregistro";
+
+    protected override async ValueTask ExecutarAsync(Player player, string[] campos)
+    {
+        if (campos.Length < 3 || !int.TryParse(campos[1], out var dias))
+        {
+            throw new Recusa("Use: /darvip personagem dias motivo");
+        }
+
+        // Quem está no jogo recebe o prazo e o aviso pelo VipDoSite (publico/jogo/trava/Vip.cs), em até 5 segundos.
+        var motivo = string.Join(' ', campos[2..]);
+        var resposta = await Banco.PedirAsync(
+            "select vip.dar_personagem($1, $2, $3, $4)",
+            new NpgsqlParameter { Value = player.Name },
+            new NpgsqlParameter { Value = campos[0] },
+            new NpgsqlParameter { Value = dias },
+            new NpgsqlParameter { Value = motivo }).ConfigureAwait(false);
+        player.Logger.LogInformation("VIP: {Equipe} deu {Dias} dias a {Personagem}: {Motivo}", player.Name, dias, campos[0], motivo);
+        await player.ShowBlueMessageAsync(resposta).ConfigureAwait(false);
+    }
+}
+
+[PlugIn]
+[Display(Name = "Comando /vipregistro", Description = "Mostra os 10 últimos VIPs dados pela equipe, de todos ou de um personagem.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410014")]
+[ChatCommandHelp("/vipregistro", typeof(CoinsRegistroArgs), CharacterStatus.GameMaster)]
+public class VipRegistroPlugIn : ComandoDeCoins
+{
+    public override string Key => "/vipregistro";
+
+    protected override string Registro => this.Key;
+
+    protected override async ValueTask ExecutarAsync(Player player, string[] campos)
+    {
+        var linhas = await Banco.PedirAsync("select vip.registro($1)", new NpgsqlParameter { Value = campos.FirstOrDefault() ?? string.Empty }).ConfigureAwait(false);
         foreach (var linha in linhas.Split('\n'))
         {
             await player.ShowBlueMessageAsync(linha).ConfigureAwait(false);

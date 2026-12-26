@@ -16,6 +16,8 @@ APAGAR = f"""delete from data."ItemStorage" where "Id" in (select deposito from 
   delete from mercado.extrato e using data."Account" a where a."Id" = e.conta and a."LoginName" = '{CONTA}';
   delete from mercado.contas m using data."Account" a where a."Id" = m.conta and a."LoginName" = '{CONTA}';
   delete from data."CashShopCoinGrant" g using data."Account" a where a."Id" = g."AccountId" and a."LoginName" = '{CONTA}';
+  delete from vip.entregas e using data."Account" a where a."Id" = e.conta and a."LoginName" = '{CONTA}';
+  delete from data."AccountAttributeGrant" g using data."Account" a where a."Id" = g."AccountId" and a."LoginName" = '{CONTA}';
   delete from data."Account" where "LoginName" = '{CONTA}'"""
 
 
@@ -55,7 +57,7 @@ with sync_playwright() as p:
         pagina.wait_for_load_state("networkidle")
         pagina.wait_for_timeout(4000)
         moedas = [m.strip() for m in pagina.locator("#coinType option").all_text_contents()]
-        assert moedas == ["Fenrir Coins", "Pontos Goblin"], moedas
+        assert moedas == ["Fenrir Coins", "Pontos Goblin", "VIP (dias)"], moedas
         print("ok as moedas da tela:", moedas)
 
         conceder(pagina, "Fenrir Coins", 250, "vencedor do evento")
@@ -82,6 +84,18 @@ with sync_playwright() as p:
         assert sql(f"""select g."CoinType" || ' ' || g."Amount" || ' ' || (g."AppliedAt" is null) from data."CashShopCoinGrant" g
           join data."Account" a on a."Id" = g."AccountId" where a."LoginName" = '{CONTA}'""") == "2 40 true"
         print("ok os Pontos Goblin seguem o caminho do OpenMU")
+        expect(pagina.locator("#vip-ate")).to_have_text("Não é VIP")
+        conceder(pagina, "VIP (dias)", 30, "vencedor do evento")
+        expect(pagina.locator("#vip-ate")).to_contain_text("Até ")
+        expect(pagina.locator("#concessoes tbody tr").first).to_contain_text("VIP (dias)")
+        conceder(pagina, "VIP (dias)", 5, "")
+        expect(pagina.get_by_text("Diga o motivo").last).to_be_visible()
+        assert sql(f"""select string_agg(round(extract(epoch from g."ValidUntil" - now()) / 86400)::text, ' ') || ' ' || (select autor || ' ' || dias from vip.entregas where conta = min(a."Id"::text)::uuid)
+          from data."AccountAttributeGrant" g join data."Account" a on a."Id" = g."AccountId" where a."LoginName" = '{CONTA}'""") == "30 30 admin 30"
+        foto(pagina, "vip")
+        conceder(pagina, "VIP (dias)", -31, "engano")
+        expect(pagina.locator("#vip-ate")).to_have_text("Não é VIP")
+        print("ok dá e tira VIP pelo painel, com motivo e registro")
         pagina.wait_for_timeout(6000)  # os avisos somem
         foto(pagina, "moedas")
 
