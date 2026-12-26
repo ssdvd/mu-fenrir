@@ -69,7 +69,7 @@ try:
         with ThreadPoolExecutor(2) as p:
             list(p.map(lambda n: bot(CASOS[n][0], n, *CASOS[n][1], confere=False), grupo))
     registro = docker("logs", "--since", "10m", JOGO)
-    saiu = {n: f"{n} saiu depois de" in registro for n in nomes}
+    saiu = {n: f'"{n}" saiu depois de' in registro for n in nomes}
     print(saiu)
     assert saiu == {n: c[2] for n, c in CASOS.items()}, "não saiu quem devia, ou saiu quem não devia"
 finally:
