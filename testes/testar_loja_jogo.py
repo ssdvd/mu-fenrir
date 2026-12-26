@@ -148,6 +148,12 @@ saida = bot(RUI, *["/vip"] * 3)
 assert "as 24 horas acabaram" in saida and sql(f"select count(*) {do_anel}") == "0", saida
 print("ok prazos: só 1 dia à venda, o antigo de 30 vale, e o anel dura 24 horas do relógio sem gastar")
 
+sql(f"delete from loja.efeitos where personagem = {do_rui}")
+saida = bot(RUI, comprar("kit-pvp"), usar("kit-pvp"), "/vip", usar("kit-pvp"))
+assert saida.count("uso: 0") == 1, saida
+assert sql(f"select string_agg(efeito || '@' || round(extract(epoch from ate - now()) / 3600), ' ' order by efeito) from loja.efeitos where personagem = {do_rui}") == "44@24 45@24 48@24 89@24 90@24", saida
+print("ok Kit PvP: um uso liga os cinco pergaminhos por 24 horas")
+
 goblin = [c for lista in CONFIG["categorias"]["goblin"].values() for c in lista]
 saida = bot(LIA, *[a for c in goblin[:8] for a in (comprar(c, "Goblin"), usar(c))])
 assert saida.count("compra: 0") == 8 and saida.count("uso: 0") == 8, saida

@@ -77,6 +77,24 @@ internal static class EfeitosDaLoja
     public static int ItemAMais(Player player)
         => Todos.Values.Where(e => e.ItemAMais > 0 && player.MagicEffectList.ContainsEffect(e.Numero)).Select(e => e.ItemAMais).DefaultIfEmpty().Max();
 
+    /// <summary>O Kit PvP: Força, Batalha, Rapidez, Defesa e Vida de uma vez. No catálogo é o Pergaminho Força com nível 1.</summary>
+    public static readonly IReadOnlyList<Efeito> KitPvp = [.. new short[] { 98, 97, 72, 73, 76 }.Select(n => Todos[(14, n)])];
+
+    /// <summary>Usa vários que somam entre si. Os prazos entram no banco juntos: ou todos valem, ou nenhum.</summary>
+    public static async ValueTask UsarJuntosAsync(Player player, IReadOnlyList<Efeito> efeitos, TimeSpan prazo)
+    {
+        var personagem = player.SelectedCharacter!;
+        await BancoDaLoja.LerAsync(
+            """
+            insert into loja.efeitos as e (personagem, efeito, ate) select $1, n, now() + $3 from unnest($2) n
+            on conflict (personagem, efeito) do update set ate = greatest(e.ate, now()) + $3
+            """,
+            personagem.GetId(),
+            efeitos.Select(e => (short)e.Numero).ToArray(),
+            prazo).ConfigureAwait(false);
+        await ReativarAsync(player, personagem).ConfigureAwait(false);
+    }
+
     /// <summary>Soma o prazo ao que ainda resta do mesmo efeito. Devolve falso quando outro da mesma família está ativo.</summary>
     public static async ValueTask<bool> UsarAsync(Player player, Efeito efeito, TimeSpan prazo)
     {
@@ -331,6 +349,8 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
 
     private static readonly (byte Grupo, short Item) Passe = (13, 124);
 
+    private static readonly (byte Grupo, short Item) KitPvp = (14, 98);
+
     private static readonly Dictionary<(byte, short), AttributeDefinition> Frutas = new()
     {
         [(13, 54)] = Stats.BaseStrength, [(13, 55)] = Stats.BaseAgility, [(13, 56)] = Stats.BaseVitality,
@@ -385,6 +405,12 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
 
         if (EfeitosDaLoja.Todos.TryGetValue(chave, out var efeito))
         {
+            if (chave == KitPvp && product.ItemLevel == 1 && player.SelectedCharacter is not null)
+            {
+                await EfeitosDaLoja.UsarJuntosAsync(player, EfeitosDaLoja.KitPvp, product.Duration).ConfigureAwait(false);
+                return CashShopUseResult.Success;
+            }
+
             if (await EfeitosDaLoja.UsarAsync(player, efeito, product.Duration).ConfigureAwait(false))
             {
                 return CashShopUseResult.Success;

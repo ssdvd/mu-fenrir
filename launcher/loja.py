@@ -241,7 +241,7 @@ def sql() -> str:
         linhas_i += [f"  ({GUARDADOS}, {x['seq']}, {o['seq']}, {o['preco']}, {x['item'][0]}, {x['item'][1]}, {x['nivel']}, {o['qtd']}, {o['dias']})"
                      for o in x["guardadas"] + ([] if chave in a_venda else x["opcoes"])]
     linhas_i.sort(key=lambda linha: [int(n) for n in linha.strip(" ()").split(", ")])
-    novos = {tuple(x["item"]): x["nome"] for x in produtos.values() if x["item"][0] in (13, 14)}
+    novos = {tuple(x["item"]): x["nome"] for x in reversed(produtos.values()) if x["item"][0] in (13, 14)}  # em kit e avulso, o nome é o do avulso, que vem antes
     novos[14, 120] = "Moeda da loja"
     linhas_n = [f"  ({g}, {n}, {aspas(nome)}, {255 if (g, n) in ((14, 70), (14, 71), (14, 133)) else 1})" for (g, n), nome in sorted(novos.items())]
     modelo = (AQUI / "loja.modelo.sql").read_text(encoding="utf-8")
