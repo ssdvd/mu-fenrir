@@ -483,7 +483,7 @@
    ["titulo", "Loja do jogo", "Abre com a tecla X. Cada item explica o que faz."],
    ["p", "Tem selos de experiência, pergaminhos, mascotes, poções e mais espaço no inventário e nos baús."],
    ["h", "As moedas"],
-   ["tabela", ["Moeda", "Como conseguir"], [["Fenrir Coins", "Cada real doado por Pix, na página Doar do site, vale 1, e a partir de R$ 50 vem um bônus. Também vendendo no mercado, em eventos da equipe e de presente de outro jogador"], ["Pontos Goblin", "Jogando: 100 a cada hora online. Ou trocando Fenrir Coins: cada uma vale 50"]]],
+   ["tabela", ["Moeda", "Como conseguir"], [["Fenrir Coins", "Cada real doado por Pix, na página Doar do site, vale 1, e a partir de R$ 50 vem um bônus. Também vendendo no mercado, em eventos da equipe e de presente de outro jogador"], ["Pontos Goblin", "Jogando: 100 a cada hora online. Ou trocando Fenrir Coins: cada uma vale 50. Compram joias, caixas, buffs e mascotes"]]],
    ["aviso", "14-53", "O que você compra vai para o Baú da loja. Clique no item e em Usar."]]},
   {"nome": "Loja: bônus", "blocos": [
    ["titulo", "Loja: bônus de 24 horas", "O tempo começa no Usar e corre também *fora do jogo*."],
@@ -502,7 +502,7 @@
   {"nome": "Loja: outros", "blocos": [
    ["titulo", "Loja: outros itens", "Os preços estão na loja, na tecla X."],
    ["tabela", ["", "Item", "O que faz"], [
-    ["<i 14-11>", "Kits de Caixas de Kundun", "20 ou 60 caixas do mesmo nível, do +1 ao +5. O de 20 também sai por Pontos Goblin"],
+    ["<i 14-11>", "Kits de Caixas de Kundun", "20 ou 60 caixas do mesmo nível, do +1 ao +5"],
     ["<i 14-13>", "Pacotes de joias", "Bênção, Alma, Caos, Vida e Harmonia, por Pontos Goblin"],
     ["<i 14-162>", "Mochila Mágica", "Mais espaço no inventário do personagem, até 4 vezes"],
     ["<i 14-144>", "Baú Extra e Expansão do Baú", "Mais espaço nos baús da conta, para sempre"],

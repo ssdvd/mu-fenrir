@@ -6,6 +6,7 @@ Mudou preço, item ou texto? Suba o último número de "versao" no loja.json, ro
 catálogo quando a versão muda, e o cliente abre a pasta da versão que o servidor manda.
 """
 import json
+import re
 from pathlib import Path
 
 AQUI = Path(__file__).parent
@@ -53,6 +54,10 @@ def montar() -> tuple[dict, list[dict], dict[str, dict]]:
     for n, (chave, item) in enumerate(loja["itens"].items()):
         antigo = item.get("antigo")
         texto = loja["textos"].get(item["texto"], item["texto"])
+        if texto.startswith("@como:"):  # o mesmo item em outra moeda; o preço do kit separado muda junto
+            outro = loja["itens"][texto[6:]]
+            texto, vezes = outro["texto"], item["opcoes"][0][0] // outro["opcoes"][0][0]
+            texto = re.sub(r"(Separados, custam )(\d+)", lambda m: m[1] + f"{int(m[2]) * vezes:,}".replace(",", "."), texto)
         assert "@" not in item["nome"] + texto and "|" not in texto, chave
         opcoes = [{"preco": o[0], "dias": o[1] if len(o) > 1 else 0, "qtd": o[2] if len(o) > 2 else 1,
                    "seq": antigo[1] if antigo else 3000 + 10 * n + i} for i, o in enumerate(item["opcoes"])]

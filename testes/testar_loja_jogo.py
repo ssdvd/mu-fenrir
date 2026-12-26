@@ -162,6 +162,12 @@ assert saida.count("uso: 0") == 1, saida
 assert sql(f"select string_agg(efeito || '@' || round(extract(epoch from ate - now()) / 3600), ' ' order by efeito) from loja.efeitos where personagem = {do_rui}") == "44@24 45@24 48@24 89@24 90@24", saida
 print("ok Kit PvP: um uso liga os cinco pergaminhos por 24 horas")
 
+em_pontos = {k: (x["opcoes"], PRODUTOS[k.replace("g-", "", 1) if k.startswith("g-") else k.replace("kit-goblin-", "kit-")]["opcoes"]) for k, x in PRODUTOS.items() if k.startswith(("g-", "kit-goblin-"))}
+assert len(em_pontos) == 29 and all([o["preco"] for o in g] == [150 * o["preco"] for o in c] for g, c in em_pontos.values()), em_pontos
+saida = bot(RUI, "saldo", comprar("g-kit-pvp", "Goblin"), usar("g-kit-pvp"), comprar("g-demonio", "Goblin"), usar("g-demonio"), "saldo")
+assert saida.count("uso: 0") == 2 and saldos(saida)[0][2] - saldos(saida)[-1][2] == 3000 + 750, saida
+print("ok buffs e mascotes por Pontos Goblin, a 150 por Fenrir Coin")
+
 goblin = [c for lista in CONFIG["categorias"]["goblin"].values() for c in lista]
 saida = bot(LIA, *[a for c in goblin[:8] for a in (comprar(c, "Goblin"), usar(c))])
 assert saida.count("compra: 0") == 8 and saida.count("uso: 0") == 8, saida
@@ -185,7 +191,7 @@ saida = bot(MUITAS, comprar("kit-kundun-5", opcao=1), usar("kit-kundun-5", 1), "
 assert "compra: 0" in saida and "uso: 0" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 0), saida
 assert saldos(saida)[-1] == (1000 - 75, 0, 10000), saldos(saida)
 saida = bot(MUITAS, comprar("kit-goblin-kundun-5", "Goblin"), usar("kit-goblin-kundun-5"), "saldo")
-assert "20 de 20 foram para o Baú 1" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 20) and saldos(saida)[-1] == (925, 0, 8500), saida
+assert "20 de 20 foram para o Baú 1" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 20) and saldos(saida)[-1] == (925, 0, 5500), saida
 # Comprado avulso antes dos kits e ainda não usado: 97 caixas, que cabem no baú, e mais 60, que já não cabem.
 avulsas = PRODUTOS["kundun-5"]
 assert "kundun-5" not in {p["chave"] for p in PACOTES}
