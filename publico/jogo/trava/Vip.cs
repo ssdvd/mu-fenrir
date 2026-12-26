@@ -161,7 +161,7 @@ public class PkClearDoVip() : ComandoDeVip(
 [Display(Name = "Reset de atributos", Description = "Só VIP: devolve os pontos dos atributos para distribuir de novo.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-564950000002")]
 [ChatCommandHelp("/resetstats")]
-public class ResetStatsDoVip() : ComandoDeVip(new ResetStatsChatCommandPlugIn(), "A loja do jogo tem as frutas que devolvem pontos.");
+public class ResetStatsDoVip() : ComandoDeVip(new ResetStatsChatCommandPlugIn(), "A loja do jogo tem o Reset de Pontos, que devolve todos.");
 
 [PlugIn]
 [Display(Name = "Mensagem para todos", Description = "Só VIP: fala com todos os jogadores do servidor.")]

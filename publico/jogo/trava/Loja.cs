@@ -434,7 +434,7 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
 
         if (Frutas.TryGetValue(chave, out var atributo))
         {
-            return await DevolverPontosAsync(player, atributo).ConfigureAwait(false);
+            return product.ItemLevel == 1 ? await DevolverTudoAsync(player).ConfigureAwait(false) : await DevolverPontosAsync(player, atributo).ConfigureAwait(false);
         }
 
         if (Bilhetes.TryGetValue(chave, out var evento))
@@ -489,6 +489,39 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
         }
 
         player.Attributes[atributo] -= pontos;
+        await SomarPontosAsync(player, personagem, pontos).ConfigureAwait(false);
+        return CashShopUseResult.Success;
+    }
+
+    /// <summary>O Reset de Pontos: todos os atributos voltam ao começo da classe. No catálogo é a fruta de Força com nível 1.</summary>
+    private static async ValueTask<CashShopUseResult> DevolverTudoAsync(Player player)
+    {
+        var personagem = player.SelectedCharacter!;
+        if (player.Inventory!.EquippedItems.Any())
+        {
+            await player.ShowBlueMessageAsync("Tire todos os itens equipados antes de usar o Reset de Pontos.").ConfigureAwait(false);
+            return CashShopUseResult.CannotUse;
+        }
+
+        var gastos = (personagem.CharacterClass?.StatAttributes ?? []).Where(a => a is { IncreasableByPlayer: true, Attribute: not null })
+            .Select(a => (Atributo: a.Attribute!, a.BaseValue, Pontos: (int)(player.Attributes![a.Attribute!] - a.BaseValue))).Where(a => a.Pontos > 0).ToList();
+        if (gastos.Count == 0)
+        {
+            await player.ShowBlueMessageAsync("Seus atributos já estão no mínimo da sua classe.").ConfigureAwait(false);
+            return CashShopUseResult.CannotUse;
+        }
+
+        foreach (var (gasto, comeco, _) in gastos)
+        {
+            player.Attributes![gasto] = comeco;
+        }
+
+        await SomarPontosAsync(player, personagem, gastos.Sum(a => a.Pontos)).ConfigureAwait(false);
+        return CashShopUseResult.Success;
+    }
+
+    private static async ValueTask SomarPontosAsync(Player player, Character personagem, int pontos)
+    {
         personagem.LevelUpPoints += pontos;
         await player.InvokeViewPlugInAsync<IUpdateCharacterBaseStatsPlugIn>(p => p.UpdateCharacterBaseStatsAsync()).ConfigureAwait(false);
         if (player is RemotePlayer remoto)
@@ -497,7 +530,6 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
         }
 
         await player.ShowBlueMessageAsync($"{pontos} pontos voltaram para você distribuir.").ConfigureAwait(false);
-        return CashShopUseResult.Success;
     }
 
     // O que não couber no inventário vai para o Baú 1. Tudo ou nada: se faltar lugar nos dois, os que já entraram saem.

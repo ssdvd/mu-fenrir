@@ -1,7 +1,7 @@
 {
   "versao": [512, 2026, 10],
   "itens": {
-    "mochila": {"item": [14, 162], "nome": "Mochila Mágica", "antigo": [281, 349], "opcoes": [[7]],
+    "mochila": {"item": [14, 162], "nome": "Mochila Mágica", "antigo": [281, 349], "opcoes": [[5]],
       "texto": "Abre mais 32 espaços no inventário deste personagem (8 x 4).#Cada personagem pode usar até 4.#Os espaços aparecem quando você seleciona o personagem de novo."},
     "bau": {"item": [14, 163], "nome": "Expansão do Baú", "antigo": [282, 350], "opcoes": [[10]],
       "texto": "Dobra o espaço de um baú (mais 8 x 15), para sempre.#Só para quem já tem os 10 baús. Cada compra expande o próximo, de I a X."},
@@ -18,19 +18,19 @@
     "fruta-comando": {"item": [13, 58], "nome": "Reset de Comando", "opcoes": [[2]],
       "texto": "Tira até 200 pontos de Comando e devolve como pontos livres para você distribuir de novo.#Só para o Lorde das Trevas. Use sem nenhum item equipado."},
 
-    "selo-ascensao": {"item": [13, 43], "nome": "Selo da Ascensão", "opcoes": [[1, 1]], "guardadas": [[50, 7], [140, 30]],
+    "selo-ascensao": {"item": [13, 43], "nome": "Selo da Ascensão", "opcoes": [[2, 1]], "guardadas": [[50, 7], [140, 30]],
       "texto": "+50% de experiência.#Não vale no nível master.#Não soma com o Selo da Riqueza."},
-    "selo-riqueza": {"item": [13, 44], "nome": "Selo da Riqueza", "opcoes": [[2, 1]], "guardadas": [[70, 7], [210, 30]],
+    "selo-riqueza": {"item": [13, 44], "nome": "Selo da Riqueza", "opcoes": [[3, 1]], "guardadas": [[70, 7], [210, 30]],
       "texto": "+100% de experiência antes do master e, em metade dos monstros, uma segunda chance de soltar item.#Não soma com o da Ascensão."},
-    "selo-cura": {"item": [13, 62], "nome": "Selo da Cura", "opcoes": [[1, 1]], "guardadas": [[60, 7]],
+    "selo-cura": {"item": [13, 62], "nome": "Selo da Cura", "opcoes": [[2, 1]], "guardadas": [[60, 7]],
       "texto": "+50% de experiência antes do master e recupera 5% da vida aos poucos.#Não soma com o da Divindade."},
-    "selo-divindade": {"item": [13, 63], "nome": "Selo da Divindade", "opcoes": [[1, 1]], "guardadas": [[50, 7]],
+    "selo-divindade": {"item": [13, 63], "nome": "Selo da Divindade", "opcoes": [[2, 1]], "guardadas": [[50, 7]],
       "texto": "Em metade dos monstros, uma segunda chance de soltar item. Recupera 5% da mana aos poucos.#Não soma com o Selo da Cura."},
-    "mestre-ascensao": {"item": [13, 93], "nome": "Selo Mestre Ascensão", "opcoes": [[1, 1]], "guardadas": [[50, 7], [140, 30]],
+    "mestre-ascensao": {"item": [13, 93], "nome": "Selo Mestre Ascensão", "opcoes": [[2, 1]], "guardadas": [[50, 7], [140, 30]],
       "texto": "+50% de experiência, só no nível master.#Não soma com o Mestre Riqueza."},
-    "mestre-riqueza": {"item": [13, 94], "nome": "Selo Mestre Riqueza", "opcoes": [[2, 1]], "guardadas": [[70, 7], [210, 30]],
+    "mestre-riqueza": {"item": [13, 94], "nome": "Selo Mestre Riqueza", "opcoes": [[3, 1]], "guardadas": [[70, 7], [210, 30]],
       "texto": "+100% de experiência no nível master e, em metade dos monstros, uma segunda chance de soltar item.#Não soma com o Mestre Ascensão."},
-    "aura-ag": {"item": [13, 104], "nome": "Aura de AG Máximo", "opcoes": [[1, 1]], "guardadas": [[60, 7]],
+    "aura-ag": {"item": [13, 104], "nome": "Aura de AG Máximo", "opcoes": [[3, 1]], "guardadas": [[60, 7]],
       "texto": "Aumenta o AG máximo no valor do seu nível.#No nível 400, são +400 de AG.#Não soma com a Aura de SD."},
     "aura-sd": {"item": [13, 105], "nome": "Aura de SD Máximo", "opcoes": [[5, 1]], "guardadas": [[60, 7]],
       "texto": "Aumenta o SD máximo em 10 vezes o seu nível.#No nível 400, são +4.000 de SD.#Não soma com a Aura de AG."},
@@ -45,7 +45,7 @@
       "texto": "+30 de ataque mágico e mais 3% do seu.#Soma com os outros pergaminhos."},
     "perg-vida": {"item": [14, 76], "nome": "Pergaminho Vida", "opcoes": [[5, 1]], "guardadas": [[50, 7]],
       "texto": "+200 de vida máxima e mais 3% da sua.#Soma com os outros pergaminhos."},
-    "perg-mana": {"item": [14, 77], "nome": "Pergaminho Mana", "opcoes": [[1, 1]], "guardadas": [[50, 7]],
+    "perg-mana": {"item": [14, 77], "nome": "Pergaminho Mana", "opcoes": [[3, 1]], "guardadas": [[50, 7]],
       "texto": "+300 de mana máxima e mais 3% da sua.#Soma com os outros pergaminhos."},
     "perg-batalha": {"item": [14, 97], "nome": "Pergaminho Batalha", "opcoes": [[5, 1]], "guardadas": [[210, 7]],
       "texto": "+20% de chance de dano crítico.#Soma com os outros pergaminhos."},
@@ -64,7 +64,7 @@
       "texto": "+20% de ataque físico, mágico e de maldição, +10 de velocidade de ataque e +30% de experiência.#Vale 24 horas corridas a partir do uso, dentro ou fora do jogo."},
     "anel-panda": {"item": [13, 76], "nome": "Anel do Panda", "opcoes": [[5]],
       "texto": "Transforma você em panda. +30 de ataque, +30 de dano final e +50% de zen dos monstros.#Precisa do nível 28.#Vale 24 horas corridas a partir do uso, dentro ou fora do jogo."},
-    "anel-esqueleto": {"item": [13, 122], "nome": "Anel do Esqueleto", "opcoes": [[1]],
+    "anel-esqueleto": {"item": [13, 122], "nome": "Anel do Esqueleto", "opcoes": [[3]],
       "texto": "Transforma você em esqueleto. +40 de ataque.#Vale 24 horas corridas a partir do uso, dentro ou fora do jogo."},
 
     "bilhete-praca": {"item": [13, 46], "nome": "Devil Square", "opcoes": [[1]],
@@ -144,7 +144,9 @@
     "kit-goblin-kundun-4": {"item": [14, 11], "nivel": 11, "nome": "Kit Kundun +4", "opcoes": [[1100, 0, 20]], "texto": "@kit"},
     "kit-goblin-kundun-5": {"item": [14, 11], "nivel": 12, "nome": "Kit Kundun +5", "opcoes": [[1500, 0, 20]], "texto": "@kit"},
     "kit-pvp": {"item": [14, 98], "nivel": 1, "nome": "Kit PvP", "opcoes": [[20, 1]],
-      "texto": "Cinco pergaminhos de uma vez: Força, Batalha, Rapidez, Defesa e Vida.#Separados, custam 25.#Soma com os outros pergaminhos."}
+      "texto": "Cinco pergaminhos de uma vez: Força, Batalha, Rapidez, Defesa e Vida.#Separados, custam 25.#Soma com os outros pergaminhos."},
+    "reset-pontos": {"item": [13, 54], "nivel": 1, "nome": "Reset de Pontos", "opcoes": [[5]],
+      "texto": "Devolve todos os pontos dos seus atributos para você distribuir de novo.#Use sem nenhum item equipado."}
   },
   "textos": {
     "@kit": "Cada caixa dá um item excelente.#2 em cada 100 vêm com sorte e 2 opções.#O que não couber no inventário vai para o Baú 1.",
@@ -164,7 +166,7 @@
   ],
   "categorias": {
     "normal": {
-      "Especial": ["mochila", "bau", "bau-extra", "fruta-forca", "fruta-agilidade", "fruta-vitalidade", "fruta-energia", "fruta-comando"],
+      "Especial": ["mochila", "bau", "bau-extra", "reset-pontos"],
       "Selos": ["selo-ascensao", "selo-riqueza", "selo-cura", "selo-divindade", "mestre-ascensao", "mestre-riqueza", "aura-ag", "aura-sd"],
       "Pergaminhos": ["kit-pvp", "perg-rapidez", "perg-defesa", "perg-ira", "perg-magia", "perg-vida", "perg-mana", "perg-batalha", "perg-forca"],
       "Mascotes": ["demonio", "guardiao", "panda", "unicornio", "esqueleto"],

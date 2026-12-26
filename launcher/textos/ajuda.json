@@ -149,7 +149,7 @@
   ["h", "Bom saber"],
   ["p", "Todo personagem começa com *5 resets* e mais *1.500 pontos*, que voltam a cada reset. Com VIP, cada reset rende *10% a mais*, para sempre."],
   ["p", "Cada atributo vai até *32.767*. A classe, os itens e as habilidades continuam com você."],
-  ["p", "Colocou pontos no lugar errado? As frutas de reset, na loja do jogo, devolvem até 200 por vez. O VIP devolve todos com o */resetstats*, por 1 milhão de Zen."],
+  ["p", "Colocou pontos no lugar errado? O Reset de Pontos, na loja do jogo, devolve todos. O VIP faz isso com o */resetstats*, por 1 milhão de Zen."],
   ["aviso", "14-53", "O /resetinfo mostra quanto custa e quanto rende o seu próximo reset."]]}
 ]},
 {"grupo": "Mundo", "categorias": [
@@ -506,14 +506,14 @@
     ["<i 14-13>", "Pacotes de joias", "Bênção, Alma, Caos, Vida e Harmonia, por Pontos Goblin"],
     ["<i 14-162>", "Mochila Mágica", "Mais espaço no inventário do personagem, até 4 vezes"],
     ["<i 14-144>", "Baú Extra e Expansão do Baú", "Mais espaço nos baús da conta, para sempre"],
-    ["<i 13-54>", "Reset de atributo", "Tira até 200 pontos de um atributo e devolve para distribuir"],
+    ["<i 13-54>", "Reset de Pontos", "Devolve todos os seus pontos para distribuir de novo"],
     ["<i 13-46>", "Bilhetes", "Entrada do Devil Square, do Blood Castle ou do Chaos Castle"],
     ["<i 14-70>", "Poções de Elite", "Enchem toda a vida, a mana ou o SD"],
     ["<i 14-87>", "Itens de cerejeira", "Mais ataque, mana ou vida por 30 minutos"]]],
    ["aviso", "14-18", "O que não couber no inventário vai para o *Baú 1*."]]},
   {"nome": "VIP: jogo", "blocos": [
    ["titulo", "VIP e conta normal: no jogo", "30 dias, por Pix, na página VIP do site. Vale para a conta toda."],
-   ["tabela", ["", "Normal", "VIP"], [["Servidores", "Thor", "Thor e *Odin*"], ["Experiência", "400x", "*500x*"], ["Drop de itens", "30% das mortes", "*40% das mortes*"], ["Reset", "Nível 400, com o Leo", "Nível 380, com o Leo ou */reset*"], ["Pontos por reset", "Os da tabela", "*10% a mais*, para sempre"], ["MU Helper e /offlevel, juntos", "8 horas por dia", "*16 horas por dia*"], ["Poção automática", "Só de vida, com o MU Helper", "Vida e mana, no botão do inventário"], ["Baús", "2, mais os que comprar", "*3 a mais*"], ["Itens à venda no mercado", "10", "*20*"], ["Limpar o PK", "Confessor, com Zen", "*/pkclear*, de graça"], ["Redistribuir pontos", "Frutas da loja", "*/resetstats*, por 1 milhão de Zen"], ["Falar com o servidor todo", "Não", "*/post* e */world*"]]],
+   ["tabela", ["", "Normal", "VIP"], [["Servidores", "Thor", "Thor e *Odin*"], ["Experiência", "400x", "*500x*"], ["Drop de itens", "30% das mortes", "*40% das mortes*"], ["Reset", "Nível 400, com o Leo", "Nível 380, com o Leo ou */reset*"], ["Pontos por reset", "Os da tabela", "*10% a mais*, para sempre"], ["MU Helper e /offlevel, juntos", "8 horas por dia", "*16 horas por dia*"], ["Poção automática", "Só de vida, com o MU Helper", "Vida e mana, no botão do inventário"], ["Baús", "2, mais os que comprar", "*3 a mais*"], ["Itens à venda no mercado", "10", "*20*"], ["Limpar o PK", "Confessor, com Zen", "*/pkclear*, de graça"], ["Redistribuir pontos", "Item da loja", "*/resetstats*, por 1 milhão de Zen"], ["Falar com o servidor todo", "Não", "*/post* e */world*"]]],
    ["aviso", "14-53", "Os selos da loja somam com a experiência e com o drop do VIP."]]},
   {"nome": "VIP: chances", "blocos": [
    ["titulo", "VIP e conta normal: chances", "As mesmas para todo tipo de item."],

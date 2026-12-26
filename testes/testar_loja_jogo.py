@@ -106,7 +106,7 @@ print("ok W Coin antigos viram Fenrir Coins uma vez só")
 
 # Os que não somam com um já ligado, ou que não servem para esta classe, ficam para depois.
 # A Expansão do Baú só vende para quem tem os 10 baús: quem testa é o testar_baus.py.
-fora = {"bau", "selo-ascensao", "selo-divindade", "mestre-ascensao", "aura-ag", "fruta-comando", "fruta-agilidade", "fruta-vitalidade", "fruta-energia"}
+fora = {"bau", "selo-ascensao", "selo-divindade", "mestre-ascensao", "aura-ag"}
 todos = [c for lista in CONFIG["categorias"]["normal"].values() for c in lista if c not in fora]
 erros = []
 for i in range(0, len(todos), 9):
@@ -119,8 +119,16 @@ for i in range(0, len(todos), 9):
 assert not erros, erros
 print(f"ok {len(todos)} itens comprados com Fenrir Coins e usados")
 
+assert sql(f"""select sum(s."Value" - a."BaseValue") from data."StatAttribute" s join data."Character" c on c."Id" = s."CharacterId" join config."StatAttributeDefinition" a
+  on a."CharacterClassId" = c."CharacterClassId" and a."AttributeId" = s."DefinitionId" where a."IncreasableByPlayer" and c."Name" = '{LIA}'""") == "0", "sobrou ponto nos atributos"
+assert int(sql(f"""select "LevelUpPoints" from data."Character" where "Name" = '{LIA}'""")) >= 2500 + 500, "o Reset de Pontos não devolveu tudo"
+print("ok Reset de Pontos: todos os atributos no começo e os pontos de volta")
+# As frutas de um atributo saíram da venda, mas a comprada antes ainda se usa; a de Comando é recusada, porque a classe não é a dela.
+assert not [p for p in PACOTES if p["chave"].startswith("fruta-")]
+sql(f"""insert into data."CashShopStorageItem" ("Id", "AccountId", "ProductSequence", "PriceSequence", "IsGift", "AddedAt")
+  select gen_random_uuid(), "Id", {PRODUTOS["fruta-comando"]["seq"]}, {PRODUTOS["fruta-comando"]["opcoes"][0]["seq"]}, false, now() from data."Account" where "LoginName" = '{LIA}'""")
 efeitos = sql(f"""select string_agg(efeito::text, ',' order by efeito) from loja.efeitos e join data."Character" p on p."Id" = e.personagem where p."Name" = '{LIA}'""")
-de_novo = bot(LIA, comprar("selo-riqueza"), usar("selo-riqueza"), comprar("selo-ascensao"), usar("selo-ascensao"), comprar("fruta-comando"), usar("fruta-comando"))
+de_novo = bot(LIA, comprar("selo-riqueza"), usar("selo-riqueza"), comprar("selo-ascensao"), usar("selo-ascensao"), usar("fruta-comando"))
 ligados = set(re.findall(r'"efeito","numero":(\d+),"ligado":true', de_novo.split("> ")[0]))
 assert ligados == set(efeitos.split(",")), (ligados, efeitos)
 assert sql(f"""select round(extract(epoch from ate - now()) / 86400) from loja.efeitos e join data."Character" p on p."Id" = e.personagem where p."Name" = '{LIA}' and efeito = 41""") == "2"
