@@ -24,6 +24,9 @@ case "${1:-}" in
          docker exec -i "$(compor ps -q mu-online-db)" psql -qX -v ON_ERROR_STOP=1 -U postgres -d openmu -c "
            insert into config.\"PlugInConfiguration\" (\"Id\", \"GameConfigurationId\", \"TypeId\", \"IsActive\", \"ExternalAssemblyName\")
            select t, \"Id\", t, true, 'Fenrir.Espia.dll' from config.\"GameConfiguration\", (select '7c0c1e52-54d3-4c0b-9e9e-455350494131'::uuid t) x on conflict do nothing"
+         # Sem a Hora Feliz (XP x1,5, quatro vezes por dia): ela mudaria as medidas de XP conforme a hora do ensaio.
+         docker exec -i "$(compor ps -q mu-online-db)" psql -qX -v ON_ERROR_STOP=1 -U postgres -d openmu -c "
+           update config.\"PlugInConfiguration\" set \"IsActive\" = false where \"TypeId\" = '6542e452-9780-45b8-85ae-4036422e9a6e'"
          # O preparo.sql muda servidores e limites no banco; o jogo só lê na subida.
          compor restart mu-online && compor up -d --wait --wait-timeout 300 ;;
   testar) docker build -q -t "$IMAGEM_BOT" testes/carga >/dev/null
