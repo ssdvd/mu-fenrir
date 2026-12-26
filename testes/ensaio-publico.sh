@@ -44,6 +44,7 @@ case "${1:-}" in
           fazer testar_recuperacao python3 testes/testar_recuperacao.py "$banco" "$(compor ps -q mu-online-site)" "$SITE_ORIGEM"
           com_robo testar_loja_jogo "$banco" "$SITE_ORIGEM"
           com_robo testar_doacao_simultanea "$banco"
+          fazer testar_moeda python3 testes/testar_moeda.py "$banco"
           com_robo testar_efeitos "$banco"
           com_robo testar_pocoes_reset "$banco"
           com_robo testar_jerint "$banco"
@@ -57,7 +58,7 @@ case "${1:-}" in
           com_robo testar_missoes_marlon "$banco"
           com_robo testar_vip "$banco" "$jogo"
           # As medidas de XP e de drop levam 12 minutos e estourariam o prazo do CI: rodam com SO_TESTES=testar_selos.
-          com_robo testar_selos "$banco" $([ -n "${SO_TESTES:-}" ] || echo troca grupo)
+          com_robo testar_selos "$banco" $([ -n "${SO_TESTES:-}" ] || echo troca grupo festa mascote)
           com_robo testar_spots "$banco"
           com_robo testar_bosses "$banco"
           docker stats --no-stream --format 'memória e CPU do jogo: {{.MemUsage}} {{.CPUPerc}}' "$jogo"

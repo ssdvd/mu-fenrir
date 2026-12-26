@@ -28,8 +28,10 @@ def prazo(opcoes: list) -> str:
     dias = [str(o[1]) for o in opcoes if len(o) > 1 and o[1]]
     if not dias:
         return ""
+    if dias == ["1"]:
+        return "Dura 24 horas corridas a partir do uso, dentro ou fora do jogo."
     lista = dias[0] if len(dias) == 1 else ", ".join(dias[:-1]) + " ou " + dias[-1]
-    return f"Dura {lista} {'dia' if lista == '1' else 'dias'} corridos, conforme o que você comprou."
+    return f"Dura {lista} dias corridos, conforme o que você comprou."
 
 
 def textos() -> dict[str, list[tuple[tuple[int, int] | None, str]]]:

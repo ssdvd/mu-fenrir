@@ -108,14 +108,15 @@ def jogo(metodo, caminho, **kw):
 
 def doacao_de_mentira(sql, v):
     if "faixas" in sql:
-        return [{"ate": a, "vezes": x} for a, x in ((50, 10), (100, 11), (200, 12), (10000, 14))]
+        return [{"ate": a, "bonus": x} for a, x in ((49, 0), (99, 5), (199, 10), (10000, 15))]
     if "minhas" in sql:
         return [d for d in reversed(doacoes) if d["situacao"] not in ("aberta", "vencida")]
     if "situacao" in sql:
         return [{"situacao": d["situacao"], "pedido": None} for d in doacoes if d["id"] == v[1]]
     if "abrir" in sql:
-        doacoes.append({"id": len(doacoes) + 1, "centavos": v[1] * 100, "coins": v[1] * 10, "dias": 0, "situacao": "aberta", "criado": "2026-12-22T20:00:00Z"})
-        return [{"numero": len(doacoes), "ganho": v[1] * 10}]
+        ganho = v[1] + v[1] * (0 if v[1] < 50 else 5 if v[1] < 100 else 10 if v[1] < 200 else 15) // 100
+        doacoes.append({"id": len(doacoes) + 1, "centavos": v[1] * 100, "coins": ganho, "dias": 0, "situacao": "aberta", "criado": "2026-12-22T20:00:00Z"})
+        return [{"numero": len(doacoes), "ganho": ganho}]
     return []
 
 

@@ -1,6 +1,6 @@
 """Testa os selos e pergaminhos da loja: o ícone e o bônus continuam ao trocar de mapa, e cada um dá o que o texto promete.
 
-Uso: testar_selos.py <container do banco> [troca|xp|drop|atributos|recupera|grupo...]   (sem nomes, roda tudo)
+Uso: testar_selos.py <container do banco> [troca|xp|drop|atributos|recupera|grupo|festa|mascote...]   (sem nomes, roda tudo)
 
 As contas são criadas direto no banco. Só rodar em cópia de teste. Precisa da imagem do bot (testes/carga) e do plugin testes/espia no jogo.
 """
@@ -409,7 +409,55 @@ def grupo():
     return "em party, o selo dobra só a parte de quem o usa"
 
 
-partes = {f.__name__: f for f in (troca, xp, drop, atributos, recupera, grupo)}
+def mascote():
+    """O mascote da loja apanha e não gasta; o Imp, que cai de monstro, continua gastando."""
+    linhas = []
+    for numero, gasta in ((64, False), (1, True)):
+        nome = f"mas{numero}" + sufixo
+        criar(nome, 8, 100, 100)  # só para existir; o lugar certo vem abaixo
+        mapa, _, x, y = spots(1, 60, 90)[0]
+        sql(f"""insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
+            select gen_random_uuid(), c."InventoryId", d."Id", 8, 255, 0, false, 0, 0 from data."Character" c, config."ItemDefinition" d where c."Name" = '{nome}' and d."Group" = 13 and d."Number" = {numero};
+          update data."StatAttribute" s set "Value" = 1 from config."AttributeDefinition" d where d."Id" = s."DefinitionId" and s."CharacterId" = {dele(nome)} and split_part(d."Designation", '||', 1) = 'Base Agility'""")
+        lugar(nome, mapa, x, y)
+        jogar(nome, "esperar:20")
+        resto = sql(f"""select i."Durability", i."PetExperience" - extract(epoch from now())::int from data."Item" i join config."ItemDefinition" d on d."Id" = i."DefinitionId"
+          join data."Character" c on c."InventoryId" = i."ItemStorageId" where c."Name" = '{nome}' and d."Group" = 13 and d."Number" = {numero}""")
+        print(f"mascote 13-{numero}: durabilidade e segundos que faltam depois de 20 s apanhando: {resto or 'sumiu'}")
+        linhas.append((gasta, resto))
+    for gasta, resto in linhas:
+        durabilidade, falta = (float(v) for v in (resto or "0|0").split("|"))
+        if gasta:
+            assert durabilidade < 254, "o monstro não bateu, então o teste não prova nada"
+        else:
+            assert durabilidade >= 253 and 86000 < falta <= 86400, resto  # o último golpe pode vir depois da conferência de cada segundo
+    return "mascote da loja vale 24 horas e não gasta com dano; o Imp segue gastando"
+
+
+def festa():
+    """O efeito do item de festa volta na entrada com o tempo que falta, contado também fora do jogo, e a morte o tira de vez."""
+    nome = "fes" + sufixo
+    criar(nome, 0, 130, 130)
+    sql(f"""insert into data."Item" ("Id", "ItemStorageId", "DefinitionId", "ItemSlot", "Durability", "Level", "HasSkill", "SocketCount", "PetExperience")
+      select gen_random_uuid(), c."InventoryId", d."Id", case d."Number" when 46 then 40 else 41 end, 1, 0, false, 0, 0 from data."Character" c, config."ItemDefinition" d
+      where c."Name" = '{nome}' and d."Group" = 14 and d."Number" in (46, 87)""")
+    (h1, antes), = icones(jogar(nome, "esperar:2", "usar:40:0", "esperar:1", "usar:41:0", "esperar:2", "icones"))
+    time.sleep(10)
+    saida = jogar(nome, "esperar:4", "icones", "diz:/espia")
+    (h2, depois), = icones(saida)
+    print(f"antes de sair {antes}, na volta {depois}, {h2 - h1} s depois")
+    assert set(antes) == set(depois) == {80}, "a pétala devia ficar no lugar da bênção, e voltar"
+    assert h2 - h1 >= 10 and abs(antes[80] - depois[80] - (h2 - h1)) <= 3, "o relógio parou fora do jogo"
+    sql(f"""update data."StatAttribute" s set "Value" = 1 from config."AttributeDefinition" d where d."Id" = s."DefinitionId" and s."CharacterId" = {dele(nome)}
+      and split_part(d."Designation", '||', 1) in ('Level', 'Base Strength', 'Base Vitality', 'Base Agility', 'Current Health')""")
+    lugar(nome, 0, 85, 128)
+    fim = jogar(nome, "esperar:28")
+    assert "morreu" in fim, "o personagem não morreu: " + fim[-1500:]
+    assert sql(f"select count(*) from loja.efeitos where personagem = {dele(nome)}") == "0", "o efeito voltaria depois da morte"
+    return "o item de festa volta com o tempo que falta, um troca o outro, e a morte tira"
+
+
+partes = {f.__name__: f for f in (troca, xp, drop, atributos, recupera, grupo, festa, mascote)}
 falharam = []
 for parte in sys.argv[2:] or partes:
     try:

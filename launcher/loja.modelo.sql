@@ -9,9 +9,9 @@ create table if not exists loja.efeitos (
   personagem uuid not null, efeito smallint not null, ate timestamptz not null, primary key (personagem, efeito));
 delete from loja.efeitos where ate < now() - interval '1 day';
 
--- Quantas Fenrir Coins por real, conforme o valor doado. Vale a primeira faixa que alcança o valor, sobre o total.
-create table if not exists loja.faixas (ate_reais int primary key, vezes int not null check (vezes > 0));
-insert into loja.faixas select * from (values (50, 10), (100, 11), (200, 12), (10000, 14)) f where not exists (select from loja.faixas);
+-- Cada real doado vale 1 Fenrir Coin, mais o bônus da faixa, em %. Vale a primeira faixa que alcança o valor, sobre o total; a fração cai.
+create table if not exists loja.bonus (ate_reais int primary key, bonus int not null check (bonus between 0 and 100));
+insert into loja.bonus select * from (values (49, 0), (99, 5), (199, 10), (10000, 15)) f where not exists (select from loja.bonus);
 
 -- O jogador abre a doação e recebe o Pix com o valor; ao pagar, avisa. A equipe confere e confirma com /doacao no jogo, e só aí
 -- as Fenrir Coins entram. A quantidade fica combinada na abertura: mudar as faixas depois não muda quem já abriu.
@@ -32,6 +32,23 @@ alter table loja.doacoes drop constraint if exists doacoes_coins_check, drop con
 alter table loja.doacoes add constraint doacoes_da_moeda_ou_vip check (coins > 0 and dias = 0 or coins = 0 and dias > 0);
 delete from loja.doacoes where (situacao = 'aberta' and pedido is null or situacao = 'vencida') and criado < now() - interval '7 days';
 
+-- A moeda passou a valer R$ 1 (antes, R$ 1 comprava de 10 a 14): tudo que está em Fenrir Coins é dividido por 10, uma vez só, e a fração
+-- sobe. Os pacotes guardados no Baú da loja mudam pelo catálogo, na mesma transação. O valor de antes fica em loja.moeda_antiga.
+create schema if not exists preparo;
+create table if not exists preparo.aplicado (lote text primary key, quando timestamptz not null default now());
+select not exists (select from preparo.aplicado where lote = 'moeda-de-um-real') as falta_moeda \gset
+\if :falta_moeda
+create table if not exists loja.moeda_antiga (onde text not null, id text not null, coins int not null, faltou int, primary key (onde, id));
+lock table mercado.contas, mercado.anuncios, loja.doacoes in share row exclusive mode;
+insert into loja.moeda_antiga select 'conta', conta::text, coins from mercado.contas where coins > 0;
+insert into loja.moeda_antiga select 'anuncio', id::text, coins from mercado.anuncios where estado = 'aberto' and coins > 0;
+insert into loja.moeda_antiga select 'doacao', id::text, coins, faltou from loja.doacoes where coins > 0;
+select mercado.lancar(conta, 'troca', 0, 0, ceil(coins / 10.0)::int - coins, null, 'Moeda nova: 1 Fenrir Coin vale R$ 1', null, null) from mercado.contas where coins > 0 \g /dev/null
+update mercado.anuncios set coins = ceil(coins / 10.0)::int where estado = 'aberto' and coins > 0;
+update loja.doacoes set coins = ceil(coins / 10.0)::int, faltou = ceil(faltou / 10.0)::int where coins > 0; -- o estorno tira daqui
+insert into preparo.aplicado (lote) values ('moeda-de-um-real');
+\endif
+
 -- Põe Fenrir Coins numa conta, criando a linha dela no mercado se faltar. Não recusa conta nenhuma: roda dentro da gravação do jogador, e
 -- um erro o impediria de salvar.
 create or replace function loja.creditar(c uuid, qtd int, detalhe text) returns void language plpgsql set search_path = pg_catalog as $$
@@ -46,12 +63,12 @@ declare novo uuid; begin
   perform mercado.lancar(c, 'troca', 0, 0, qtd, null, detalhe, null, null);
 end $$;
 
--- Os W Coin de antes da moeda única, uma vez só por conta. Cada Fenrir Coin comprava 10 W Coin (C) ou 12 W Coin (P); a fração sobe.
+-- Os W Coin de antes da moeda única, uma vez só por conta. Cada Fenrir Coin de R$ 1 vale 100 W Coin (C) ou 120 W Coin (P); a fração sobe.
 -- O jogo chama na primeira entrada e depois zera os dois saldos: se ele cair antes de gravar, a conta volta com o saldo antigo, mas a linha
 -- daqui impede converter de novo.
 create table if not exists loja.convertidas (conta uuid primary key, w_coin_c int not null, w_coin_p int not null, coins int not null, quando timestamptz not null default now());
 create or replace function loja.converter_w_coin(conta_id uuid, c int, p int) returns int language plpgsql set search_path = pg_catalog as $$
-declare ganho int := ceil(greatest(c, 0) / 10.0 + greatest(p, 0) / 12.0)::int; begin
+declare ganho int := ceil(greatest(c, 0) / 100.0 + greatest(p, 0) / 120.0)::int; begin
   insert into loja.convertidas (conta, w_coin_c, w_coin_p, coins) values (conta_id, c, p, ganho) on conflict do nothing;
   if not found then return 0; end if;
   perform loja.creditar(conta_id, ganho, 'W Coin convertidos');
@@ -69,9 +86,15 @@ declare qtd int; begin
 end $$;
 create or replace trigger usar_moeda after delete on data."CashShopStorageItem" for each row execute function loja.usar_moeda();
 
--- Cobrança da loja do jogo. Devolve quanto sobrou, ou recusa com o texto que o jogador vê.
+-- Cobrança da loja do jogo. Devolve quanto sobrou, ou recusa com o texto que o jogador vê. O jogo guarda os preços na memória e só os relê ao
+-- subir: se o catálogo dele não é o do banco, recusa, para ninguém pagar um preço de antes. A de três argumentos é a do jogo de antes disto.
 create or replace function loja.cobrar_fenrir_coins(u text, qtd int, detalhe text) returns int language plpgsql set search_path = pg_catalog as $$
+begin perform mercado.erro('A loja está sendo atualizada. Volte em alguns minutos.'); return 0; end $$;
+create or replace function loja.cobrar_fenrir_coins(u text, qtd int, detalhe text, catalogo text) returns int language plpgsql set search_path = pg_catalog as $$
 declare c mercado.contas; begin
+  if catalogo is distinct from (select concat_ws('.', "ScriptSaleZone", "ScriptYear", "ScriptYearId") from config."CashShopConfiguration" limit 1) then
+    perform mercado.erro('A loja está sendo atualizada. Volte em alguns minutos.');
+  end if;
   c := mercado.abrir(u);
   if qtd is null or qtd < 1 then perform mercado.erro('Quantidade inválida.'); end if;
   if c.coins < qtd then perform mercado.erro('Isto custa ' || qtd || ' Fenrir Coins e você tem ' || c.coins || '.'); end if;
@@ -79,8 +102,9 @@ declare c mercado.contas; begin
   return c.coins - qtd;
 end $$;
 
-create or replace function site.doacao_faixas() returns table (ate int, vezes int) language sql stable security definer set search_path = pg_catalog as $$
-  select ate_reais, vezes from loja.faixas order by ate_reais $$;
+drop function if exists site.doacao_faixas(); -- a coluna mudou de nome
+create function site.doacao_faixas() returns table (ate int, bonus int) language sql stable security definer set search_path = pg_catalog as $$
+  select b.ate_reais, b.bonus from loja.bonus b order by b.ate_reais $$;
 
 drop function if exists site.doacao_minhas(text); -- ganhou uma coluna, e o Postgres não muda a resposta de uma função que já existe
 create function site.doacao_minhas(u text) returns table (id bigint, centavos int, situacao text, coins int, dias int, criado timestamptz)
@@ -89,16 +113,16 @@ language sql stable security definer set search_path = pg_catalog as $$
   where a."LoginName" = u and d.situacao not in ('aberta', 'vencida') order by d.id desc limit 10 $$;
 
 create or replace function site.doacao_abrir(u text, reais int, out numero bigint, out ganho int) language plpgsql security definer set search_path = pg_catalog as $$
-declare c mercado.contas; nome text; vez int; begin
-  select f.vezes into vez from loja.faixas f where f.ate_reais >= reais order by f.ate_reais limit 1;
-  if reais is null or reais < 1 or vez is null then perform mercado.erro('O valor vai de R$ 1 a R$ ' || (select max(ate_reais) from loja.faixas) || '.'); end if;
+declare c mercado.contas; nome text; mais int; begin
+  select f.bonus into mais from loja.bonus f where f.ate_reais >= reais order by f.ate_reais limit 1;
+  if reais is null or reais < 1 or mais is null then perform mercado.erro('O valor vai de R$ 1 a R$ ' || (select max(ate_reais) from loja.bonus) || '.'); end if;
   c := mercado.abrir(u);
   nome := mercado.apelido(c.conta);
   if nome is null then perform mercado.erro('Crie um personagem no jogo antes de doar.'); end if;
   if (select count(*) from loja.doacoes d where d.conta = c.conta and d.situacao = 'aguardando') >= 3 then
     perform mercado.erro('Você já tem 3 doações esperando a equipe.');
   end if;
-  ganho := reais * vez;
+  ganho := reais + reais * mais / 100;
   -- Trocar o valor antes de pagar aproveita o mesmo número, menos quando ele já virou pedido no Mercado Pago, que ainda pode ser pago.
   update loja.doacoes d set centavos = reais * 100, coins = ganho, personagem = nome, criado = now()
     where d.id = (select max(id) from loja.doacoes where conta = c.conta and situacao = 'aberta' and pedido is null and dias = 0) returning d.id into numero;

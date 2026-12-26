@@ -222,7 +222,7 @@ end $$;
 -- Fenrir Coins entregues pela equipe, pelo comando /coins no jogo. Quantidade negativa corrige um engano.
 create or replace function mercado.premiar(por text, u text, nome text, qtd int, motivo text) returns int language plpgsql set search_path = pg_catalog as $$
 declare c mercado.contas; begin
-  if qtd is null or qtd = 0 or abs(qtd::bigint) > 100000 then perform mercado.erro('A quantidade vai de 1 a 100.000.'); end if;
+  if qtd is null or qtd = 0 or abs(qtd::bigint) > 10000 then perform mercado.erro('A quantidade vai de 1 a 10.000. Cada Fenrir Coin vale R$ 1.'); end if;
   if btrim(coalesce(motivo, '')) = '' then perform mercado.erro('Diga o motivo, por exemplo: vencedor do evento.'); end if;
   c := mercado.abrir(u);
   if c.coins + qtd < 0 then perform mercado.erro(nome || ' só tem ' || c.coins || ' Fenrir Coins.'); end if;
