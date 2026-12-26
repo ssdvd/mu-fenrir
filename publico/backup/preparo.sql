@@ -64,7 +64,7 @@ update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = '089
 --      cada personagem novo, e a linha que põe o multiplicador e as horas no painel. Só entra se faltar: o que for mudado no
 --      painel fica. Vale na próxima subida do jogo.
 insert into config."AttributeDefinition" ("Id", "GameConfigurationId", "Designation", "Description")
-select '7c0c1e52-54d3-4c0b-9e9e-4d5552424e30', "Id", 'Bônus de novato (segundos)', 'Tempo de jogo com XP extra que falta ao personagem.'
+select '7c0c1e52-54d3-4c0b-9e9e-4d5552424e30', "Id", 'Bônus de novato (fim)', 'Quando acaba a XP extra do personagem, em minutos desde 2026.'
   from config."GameConfiguration" limit 1
 on conflict ("Id") do nothing;
 insert into config."PlugInConfiguration" ("Id", "GameConfigurationId", "TypeId", "IsActive", "ExternalAssemblyName", "CustomConfiguration")

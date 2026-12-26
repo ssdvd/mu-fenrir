@@ -49,7 +49,7 @@ assert sql(f"""select count(*) from mercado.contas m where coins <> (select coal
 assert sql(f"select coins from loja.moeda_antiga where onde = 'conta' and id = {conta}::text") == "2814"
 print("ok acontece uma vez só, o extrato soma o saldo e o valor de antes fica guardado")
 
-faixas = {1: 1, 49: 49, 50: 52, 99: 103, 100: 110, 199: 218, 200: 230, 10000: 11500}
+faixas = {1: 1, 49: 49, 50: 55, 99: 108, 100: 115, 199: 228, 200: 240, 10000: 12000}
 # Sem personagem, a conta não pode doar: aqui interessa só a conta do bônus, na mesma regra da função.
 for reais, ganho in faixas.items():
     assert sql(f"select {reais} + {reais} * bonus / 100 from loja.bonus where ate_reais >= {reais} order by ate_reais limit 1") == str(ganho), reais
@@ -57,5 +57,5 @@ catalogo = sql("""select concat_ws('.', "ScriptSaleZone", "ScriptYear", "ScriptY
 assert "sendo atualizada" in sql(f"select loja.cobrar_fenrir_coins('mod{SUFIXO}', 1, 'x')", falha=True)
 assert "sendo atualizada" in sql(f"select loja.cobrar_fenrir_coins('mod{SUFIXO}', 1, 'x', '512.2026.1')", falha=True)
 assert sql(f"select loja.cobrar_fenrir_coins('mod{SUFIXO}', 2, 'x', '{catalogo}')") == "280"
-print("ok bônus de 5%, 10% e 15%, e o jogo com preços de antes não cobra")
+print("ok bônus de 10%, 15% e 20%, e o jogo com preços de antes não cobra")
 sql(f"delete from mercado.anuncios where id in ({ids[0]}); delete from loja.doacoes where id in ({ids[1]})")

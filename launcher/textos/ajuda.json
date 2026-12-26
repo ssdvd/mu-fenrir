@@ -17,7 +17,7 @@
    ["20 a 50", "Devias e Dungeon", "Nível 19 ao 55"],
    ["50 a 140", "Lost Tower, Atlans e Arena", "Nível 43 ao 148"],
    ["140 em diante", "Tarkan, Aida, Icarus, Kanturu e Karutan", "Nível 70 para cima"]], 2],
-  ["aviso", "14-53", "Personagem novo ganha *experiência em dobro* nas primeiras 24 horas de jogo. O tempo só corre com ele conectado, e o chat mostra quanto falta quando você entra."]]},
+  ["aviso", "14-53", "Personagem novo ganha *experiência em dobro* por 24 horas a partir da criação, dentro ou fora do jogo. O chat mostra quanto falta quando você entra."]]},
  {"nome": "Teclas", "item": "14-23", "blocos": [
   ["titulo", "Teclas", "As janelas e os atalhos do jogo."],
   ["duas", [

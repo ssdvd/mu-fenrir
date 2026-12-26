@@ -11,7 +11,7 @@ delete from loja.efeitos where ate < now() - interval '1 day';
 
 -- Cada real doado vale 1 Fenrir Coin, mais o bônus da faixa, em %. Vale a primeira faixa que alcança o valor, sobre o total; a fração cai.
 create table if not exists loja.bonus (ate_reais int primary key, bonus int not null check (bonus between 0 and 100));
-insert into loja.bonus select * from (values (49, 0), (99, 5), (199, 10), (10000, 15)) f where not exists (select from loja.bonus);
+insert into loja.bonus select * from (values (49, 0), (99, 10), (199, 15), (10000, 20)) f where not exists (select from loja.bonus);
 
 -- O jogador abre a doação e recebe o Pix com o valor; ao pagar, avisa. A equipe confere e confirma com /doacao no jogo, e só aí
 -- as Fenrir Coins entram. A quantidade fica combinada na abertura: mudar as faixas depois não muda quem já abriu.

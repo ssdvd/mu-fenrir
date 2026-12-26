@@ -57,9 +57,10 @@ with ThreadPoolExecutor(3) as p:  # a primeira entrada cria o personagem, com o 
 time.sleep(3)  # a saída grava o personagem
 
 for n in casos:
-    assert f"Bônus de novato: XP x2 por mais {HORAS} h de jogo." in primeira[n], primeira[n]
-antes = falta(NOVO)
-assert antes and HORAS * 3600 - 20 < antes < HORAS * 3600, f"o tempo de quem acabou de criar está em {antes}"
+    assert f"Bônus de novato: XP x2 por mais {HORAS} h, dentro ou fora do jogo." in primeira[n], primeira[n]
+fim = falta(NOVO)
+resta = lambda: float(sql(f"select {fim} * 60 - extract(epoch from now() - timestamptz '2026-01-01 00:00+00')"))  # noqa: E731
+assert fim and HORAS * 3600 - 90 < resta() <= HORAS * 3600 + 60, f"o tempo de quem acabou de criar está em {resta()}"
 
 # Nível fixo e alto (a XP por monstro não muda e ele não sobe), força para matar em um golpe e vida para não morrer.
 for n in casos:
@@ -69,12 +70,12 @@ for n in casos:
           and split_part(d."Designation", '||', 1) in ('Level', 'Base Strength', 'Base Vitality', 'Base Agility', 'Current Health');
       update data."Character" set "CurrentMapId" = (select "Id" from config."GameMapDefinition" where "Number" = {mapa} limit 1), "PositionX" = {x}, "PositionY" = {y}
         where "Name" = '{n}';""")
+time.sleep((20 - time.time()) % 60)  # o fim é sempre num minuto cheio: assim ele cai 40 s depois, no meio da caçada
 sql(f"""delete from data."StatAttribute" s using data."Character" c where c."Id" = s."CharacterId" and s."DefinitionId" = '{ATRIBUTO}' and c."Name" = '{ANTIGO}';
-  update data."StatAttribute" s set "Value" = 14 from data."Character" c where c."Id" = s."CharacterId" and s."DefinitionId" = '{ATRIBUTO}' and c."Name" = '{FIM}';""")
-assert falta(NOVO) == antes, "o tempo correu com o personagem fora do jogo"
+  update data."StatAttribute" s set "Value" = ceil(extract(epoch from now() - timestamptz '2026-01-01 00:00+00') / 60) from data."Character" c where c."Id" = s."CharacterId" and s."DefinitionId" = '{ATRIBUTO}' and c."Name" = '{FIM}';""")
 
 with ThreadPoolExecutor(3) as p:
-    saidas = dict(zip(casos, p.map(lambda n: jogar(n, f"cacar:{LUGAR[n][1]}:28"), casos)))
+    saidas = dict(zip(casos, p.map(lambda n: jogar(n, f"cacar:{LUGAR[n][1]}:{65 if n == FIM else 28}"), casos)))
 time.sleep(3)
 
 novo, antigo = xp(NOVO, saidas[NOVO]), xp(ANTIGO, saidas[ANTIGO])
@@ -83,9 +84,18 @@ razao = mean(novo) / mean(antigo)
 print(f"novo: {len(novo)} mortes, XP média {mean(novo):.0f}; antigo: {len(antigo)} mortes, {mean(antigo):.0f}; razão {razao:.2f}")
 assert 1.75 < razao < 2.25, "o personagem novo não ganhou o dobro"
 assert "Bônus de novato" not in saidas[ANTIGO] and falta(ANTIGO) is None, "personagem antigo ganhou bônus"
-gasto = antes - falta(NOVO)
-print(f"tempo gasto em uma entrada de uns 30 s: {gasto:.0f} s")
-assert 25 < gasto < 45, "o tempo do bônus não corre no ritmo do relógio"
+assert falta(NOVO) == fim, "a data do fim mudou"
+sql(f"""update data."StatAttribute" s set "Value" = floor(extract(epoch from now() - timestamptz '2026-01-01 00:00+00') / 60) - 5 from data."Character" c
+  where c."Id" = s."CharacterId" and s."DefinitionId" = '{ATRIBUTO}' and c."Name" = '{NOVO}'""")
+volta = jogar(NOVO, "esperar:4")
+time.sleep(3)
+assert "Seu bônus de novato acabou." in volta and "por mais" not in volta and falta(NOVO) == 0, "o bônus vencido fora do jogo continuou: " + volta[-900:]
+sql(f"""update data."StatAttribute" s set "Value" = 3600 from data."Character" c where c."Id" = s."CharacterId" and s."DefinitionId" = '{ATRIBUTO}' and c."Name" = '{NOVO}'""")
+volta = jogar(NOVO, "esperar:4")
+time.sleep(3)
+fim = falta(NOVO)
+assert "XP x2 por mais 1 h" in volta and 3500 < resta() <= 3660, ("o bônus de antes, em segundos, não virou data", fim, volta[-900:])
+print("ok a data não muda jogando, e o bônus que vence com o jogador fora acaba na entrada")
 
 partes = saidas[FIM].split("Seu bônus de novato acabou.")
 assert len(partes) == 2, f"o aviso de fim devia aparecer uma vez: {saidas[FIM][-900:]}"
@@ -93,4 +103,4 @@ com, sem = (xp(FIM, parte) for parte in partes)
 assert len(com) >= 5 and len(sem) >= 5, f"poucos monstros mortos para comparar: {len(com)} e {len(sem)}"
 print(f"acabando: XP média {mean(com):.0f} antes do aviso e {mean(sem):.0f} depois")
 assert 1.6 < mean(com) / mean(sem) < 2.4 and falta(FIM) == 0, "o bônus não acabou direito"
-print("ok bônus de novato: dobro para o novo, nada para o antigo, tempo só em jogo e fim com aviso")
+print("ok bônus de novato: dobro para o novo, nada para o antigo, tempo no relógio e fim com aviso")
