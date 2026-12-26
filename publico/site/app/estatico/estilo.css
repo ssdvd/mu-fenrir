@@ -324,8 +324,10 @@ dialog .peca .preco { margin: 0; }
 .conversao b { font-size: 2.2rem; font-weight: 900; line-height: 1.1; color: var(--ouro); margin-right: .2rem; }
 .conversao small { display: block; font-weight: 400; }
 .miolo > h2 + p:not(.nota) { margin-top: .7rem; }
-#doar-minhas { margin-bottom: 2.5rem; }
-#doar-minhas h2 { margin-bottom: 1rem; }
+.pagamentos { margin-bottom: 2.5rem; }
+.pagamentos h2 { margin-bottom: 1rem; }
+.vip-meu { margin: 1.2rem 0 0; color: var(--osso); font-weight: 600; }
+.vantagens li b { font-size: 1.9rem; color: var(--ouro); }
 
 /* ---------- telas menores ---------- */
 @media (max-width: 70rem) {
@@ -345,7 +347,7 @@ dialog .peca .preco { margin: 0; }
   .topo > .botao { display: none; }
   .menu { flex: none; }
   .menu a { line-height: 3.75rem; }
-  .menu a:not([href="#baixar"], [href="#doar"], [href="#novidades"]) { display: none; }
+  .menu a:not([href="#baixar"], [href="#vip"], [href="#doar"]) { display: none; }
   .barra { display: flex; position: fixed; inset: auto 0 0; z-index: 6; background: var(--painel); border-top: 1px solid var(--linha); padding: 0 .3rem env(safe-area-inset-bottom); }
   .barra a { flex: 1; min-width: 0; min-height: 4rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; font-size: .84rem; font-weight: 600; line-height: 1.1; white-space: nowrap; color: var(--texto-suave); text-decoration: none; }
   .barra a[aria-current] { color: #fff; box-shadow: inset 0 3px 0 var(--fogo-claro); }

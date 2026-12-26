@@ -114,12 +114,20 @@ def doacao_de_mentira(sql, v):
     if "situacao" in sql:
         return [{"situacao": d["situacao"], "pedido": None} for d in doacoes if d["id"] == v[1]]
     if "abrir" in sql:
-        doacoes.append({"id": len(doacoes) + 1, "centavos": v[1] * 100, "coins": v[1] * 10, "situacao": "aberta", "criado": "2026-12-22T20:00:00Z"})
+        doacoes.append({"id": len(doacoes) + 1, "centavos": v[1] * 100, "coins": v[1] * 10, "dias": 0, "situacao": "aberta", "criado": "2026-12-22T20:00:00Z"})
         return [{"numero": len(doacoes), "ganho": v[1] * 10}]
     return []
 
 
-def pedido_de_mentira(numero, reais, email):
+def vip_de_mentira(sql, v):
+    if "vip_ate" in sql:
+        pago = any(d["dias"] and d["situacao"] == "confirmada" for d in doacoes)
+        return [{"ate": "2027-01-25T15:00:00Z" if pago else None, "sem_prazo": False}]
+    doacoes.append({"id": len(doacoes) + 1, "centavos": v[1] * 100, "coins": 0, "dias": v[2], "situacao": "aberta", "criado": "2026-12-26T20:00:00Z"})
+    return [{"numero": len(doacoes)}]
+
+
+def pedido_de_mentira(numero, reais, email, oque):
     p.PIX_CHAVE, p.PIX_NOME = "chave@exemplo.com", "Loja Exemplo"
     return f"ORD{numero}", p.pix(reais * 100, numero)
 
@@ -127,6 +135,8 @@ def pedido_de_mentira(numero, reais, email):
 def banco(sql, *v):
     if modo == "fora":
         raise HTTPException(503, p.FORA_DO_AR)
+    if "site.vip_" in sql:
+        return vip_de_mentira(sql, v)
     if "doacao_" in sql:
         return doacao_de_mentira(sql, v)
     if "mercado" in sql:

@@ -1,5 +1,5 @@
 // Loja do jogo (tecla X). O OpenMU só entrega o que cabe no inventário e não tem prazo; aqui entram os selos, pergaminhos, frutas,
-// bilhetes, poções de elite, o VIP, as Fenrir Coins enviadas e a troca por Pontos Goblin. Nomes, preços e descrições ficam em launcher/textos/loja.json: se um
+// bilhetes, poções de elite, o VIP comprado antes de ir para o site, as Fenrir Coins enviadas e a troca por Pontos Goblin. Nomes, preços e descrições ficam em launcher/textos/loja.json: se um
 // efeito mudar aqui, mude o texto lá.
 namespace Fenrir.Trava;
 
@@ -175,6 +175,34 @@ internal static class BancoDaLoja
         return efeitos;
     }
 
+    /// <summary>As concessões com prazo da conta, só destes atributos. As datas vêm em UTC.</summary>
+    public static async Task<List<(Guid Id, Guid Atributo, float Valor, DateTime Ate)>> ConcessoesAsync(Guid conta, params Guid[] atributos)
+    {
+        await using var comando = Comando("select \"Id\", \"AttributeId\", \"Value\"::real, \"ValidUntil\" from data.\"AccountAttributeGrant\" where \"AccountId\" = $1 and \"AttributeId\" = any($2) and \"ValidUntil\" is not null", conta, atributos);
+        await using var linhas = await comando.ExecuteReaderAsync().ConfigureAwait(false);
+        var concessoes = new List<(Guid, Guid, float, DateTime)>();
+        while (await linhas.ReadAsync().ConfigureAwait(false))
+        {
+            concessoes.Add((linhas.GetGuid(0), linhas.GetGuid(1), linhas.GetFloat(2), linhas.GetDateTime(3).ToUniversalTime()));
+        }
+
+        return concessoes;
+    }
+
+    /// <summary>Contas em que o site mudou o VIP há pouco, e quando. Quem entrou depois já leu o prazo certo.</summary>
+    public static async Task<Dictionary<Guid, DateTime>> VipsMudadosAsync()
+    {
+        await using var comando = Comando("select conta, quando from vip.mudou where quando > now() - interval '10 minutes'");
+        await using var linhas = await comando.ExecuteReaderAsync().ConfigureAwait(false);
+        var contas = new Dictionary<Guid, DateTime>();
+        while (await linhas.ReadAsync().ConfigureAwait(false))
+        {
+            contas[linhas.GetGuid(0)] = linhas.GetDateTime(1);
+        }
+
+        return contas;
+    }
+
     private static NpgsqlCommand Comando(string sql, params object[] valores)
     {
         var comando = Fonte.Value.CreateCommand(sql);
@@ -335,6 +363,7 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
 
         if (chave == Passe)
         {
+            await Vip.AtualizarAsync(player).ConfigureAwait(false); // uma compra no site agora há pouco não pode se perder
             Vip.Estender(player, product.Duration);
             return CashShopUseResult.Success;
         }

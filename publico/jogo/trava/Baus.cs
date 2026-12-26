@@ -202,7 +202,7 @@ internal static class Baus
     }
 
     public static ValueTask TrancadoAsync(Player player, int numero)
-        => player.ShowBlueMessageAsync($"O baú {numero} está trancado. O Baú Extra ou o VIP, na loja do jogo (tecla X), liberam mais.");
+        => player.ShowBlueMessageAsync($"O baú {numero} está trancado. O Baú Extra, na loja do jogo (tecla X), ou o VIP liberam mais.");
 
     /// <summary>O pacote 0x82 do jogo com bytes a mais. O cliente original ignora; o nosso lê (aviso_do_bau em launcher/programa.py).</summary>
     public static async ValueTask MandarATelaAsync(Player player, params byte[] corpo)

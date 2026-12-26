@@ -26,6 +26,10 @@ alter table loja.doacoes add column if not exists pedido text unique, add column
 alter table loja.doacoes drop constraint if exists doacoes_situacao_check;
 alter table loja.doacoes add constraint doacoes_situacao_check
   check (situacao in ('aberta', 'aguardando', 'confirmada', 'recusada', 'vencida', 'estornada'));
+-- O VIP vendido no site usa a mesma linha, com os dias no lugar das Fenrir Coins.
+alter table loja.doacoes add column if not exists dias int not null default 0;
+alter table loja.doacoes drop constraint if exists doacoes_coins_check, drop constraint if exists doacoes_da_moeda_ou_vip;
+alter table loja.doacoes add constraint doacoes_da_moeda_ou_vip check (coins > 0 and dias = 0 or coins = 0 and dias > 0);
 delete from loja.doacoes where (situacao = 'aberta' and pedido is null or situacao = 'vencida') and criado < now() - interval '7 days';
 
 -- Põe Fenrir Coins numa conta, criando a linha dela no mercado se faltar. Não recusa conta nenhuma: roda dentro da gravação do jogador, e
@@ -78,9 +82,10 @@ end $$;
 create or replace function site.doacao_faixas() returns table (ate int, vezes int) language sql stable security definer set search_path = pg_catalog as $$
   select ate_reais, vezes from loja.faixas order by ate_reais $$;
 
-create or replace function site.doacao_minhas(u text) returns table (id bigint, centavos int, situacao text, coins int, criado timestamptz)
+drop function if exists site.doacao_minhas(text); -- ganhou uma coluna, e o Postgres não muda a resposta de uma função que já existe
+create function site.doacao_minhas(u text) returns table (id bigint, centavos int, situacao text, coins int, dias int, criado timestamptz)
 language sql stable security definer set search_path = pg_catalog as $$
-  select d.id, d.centavos, d.situacao, d.coins, d.criado from loja.doacoes d join data."Account" a on a."Id" = d.conta
+  select d.id, d.centavos, d.situacao, d.coins, d.dias, d.criado from loja.doacoes d join data."Account" a on a."Id" = d.conta
   where a."LoginName" = u and d.situacao not in ('aberta', 'vencida') order by d.id desc limit 10 $$;
 
 create or replace function site.doacao_abrir(u text, reais int, out numero bigint, out ganho int) language plpgsql security definer set search_path = pg_catalog as $$
@@ -96,15 +101,39 @@ declare c mercado.contas; nome text; vez int; begin
   ganho := reais * vez;
   -- Trocar o valor antes de pagar aproveita o mesmo número, menos quando ele já virou pedido no Mercado Pago, que ainda pode ser pago.
   update loja.doacoes d set centavos = reais * 100, coins = ganho, personagem = nome, criado = now()
-    where d.id = (select max(id) from loja.doacoes where conta = c.conta and situacao = 'aberta' and pedido is null) returning d.id into numero;
+    where d.id = (select max(id) from loja.doacoes where conta = c.conta and situacao = 'aberta' and pedido is null and dias = 0) returning d.id into numero;
   if numero is null then
     insert into loja.doacoes (conta, personagem, centavos, coins) values (c.conta, nome, reais * 100, ganho) returning id into numero;
   end if;
 end $$;
 
+-- O VIP de `dias` por `reais`. O preço é do site (SITE_VIP_REAIS) e fica combinado aqui, na abertura.
+create or replace function site.vip_abrir(u text, reais int, dias_ int) returns bigint language plpgsql security definer set search_path = pg_catalog as $$
+declare c mercado.contas; nome text; numero bigint; begin
+  if coalesce(reais, 0) not between 1 and 10000 or coalesce(dias_, 0) not between 1 and 366 then perform mercado.erro('O VIP não está à venda agora.'); end if;
+  c := mercado.abrir(u);
+  nome := mercado.apelido(c.conta);
+  if nome is null then perform mercado.erro('Crie um personagem no jogo antes de comprar o VIP.'); end if;
+  if (select sem_prazo from site.vip_ate(u)) then perform mercado.erro('O VIP desta conta não tem prazo: não precisa comprar.'); end if;
+  if (select count(*) from loja.doacoes d where d.conta = c.conta and d.situacao = 'aguardando') >= 3 then
+    perform mercado.erro('Você já tem 3 pagamentos esperando a equipe.');
+  end if;
+  update loja.doacoes d set centavos = reais * 100, dias = dias_, personagem = nome, criado = now()
+    where d.id = (select max(id) from loja.doacoes where conta = c.conta and situacao = 'aberta' and pedido is null and dias > 0) returning d.id into numero;
+  if numero is null then
+    insert into loja.doacoes (conta, personagem, centavos, coins, dias) values (c.conta, nome, reais * 100, 0, dias_) returning id into numero;
+  end if;
+  return numero;
+end $$;
+
+create or replace function site.vip_ate(u text) returns table (ate timestamptz, sem_prazo boolean) language sql stable security definer set search_path = pg_catalog as $$
+  select max(g."ValidUntil") filter (where g."ValidUntil" > now()), coalesce(bool_or(g."ValidUntil" is null and g."Value" >= 1), false)
+  from data."AccountAttributeGrant" g join data."Account" a on a."Id" = g."AccountId"
+  where a."LoginName" = u and g."AttributeId" = '195474d6-59a2-4033-9c30-8628ecc0097e' $$;
+
 create or replace function site.doacao_paguei(u text, n bigint) returns void language plpgsql security definer set search_path = pg_catalog as $$ begin
   update loja.doacoes d set situacao = 'aguardando' from data."Account" a where d.id = n and d.situacao = 'aberta' and a."Id" = d.conta and a."LoginName" = u;
-  if not found then perform mercado.erro('Esta doação já foi avisada.'); end if;
+  if not found then perform mercado.erro('Este pagamento já foi avisado.'); end if;
 end $$;
 
 -- Mercado Pago. O site cria o pedido lá, anota aqui e só então mostra o Pix. O valor entra junto porque outra aba pode ter trocado o da doação.
@@ -121,6 +150,16 @@ create or replace function site.doacao_pendentes(u text) returns table (pedido t
   select d.pedido from loja.doacoes d join data."Account" a on a."Id" = d.conta
   where a."LoginName" = u and d.situacao = 'aberta' and d.pedido is not null and d.criado > now() - interval '2 days' order by d.id desc limit 3 $$;
 
+-- Entrega o que foi pago: Fenrir Coins, ou os dias de VIP. Quem chama já travou a linha e muda a situação dela, então acontece uma vez só.
+create or replace function loja.entregar(d loja.doacoes, por text) returns void language plpgsql set search_path = pg_catalog as $$ begin
+  if d.dias > 0 then
+    perform vip.somar(d.conta, d.dias);
+  else
+    perform 1 from mercado.contas where conta = d.conta for update;
+    perform mercado.lancar(d.conta, 'doacao', 0, 0, d.coins, null, 'Doação nº ' || d.id, por, d.personagem);
+  end if;
+end $$;
+
 -- O que o Mercado Pago respondeu sobre um pedido: 'pago', 'estornado' ou 'vencido'. Pode chegar repetido e fora de ordem: a linha fica
 -- travada e cada passo só acontece uma vez. Devolve a situação nova, ou nulo se nada mudou.
 create or replace function site.doacao_mercado_pago(n bigint, codigo text, evento text, centavos_pagos int) returns text
@@ -131,14 +170,15 @@ declare d loja.doacoes; saldo int; nova text; tira int := 0; begin
   if evento = 'pago' and d.situacao in ('aberta', 'vencida', 'aguardando', 'recusada') then
     if centavos_pagos = d.centavos then
       nova := 'confirmada';
-      perform 1 from mercado.contas where conta = d.conta for update;
-      perform mercado.lancar(d.conta, 'doacao', 0, 0, d.coins, null, 'Doação nº ' || n, 'Mercado Pago', d.personagem);
+      perform loja.entregar(d, 'Mercado Pago');
     elsif d.situacao in ('aberta', 'vencida') then
       nova := 'aguardando'; -- valor diferente do combinado: quem decide é a equipe
     end if;
   elsif evento = 'estornado' and d.situacao <> 'estornada' then
     nova := 'estornada';
-    if d.situacao = 'confirmada' then
+    if d.situacao = 'confirmada' and d.dias > 0 then
+      perform vip.somar(d.conta, -d.dias);
+    elsif d.situacao = 'confirmada' then
       select coins into saldo from mercado.contas where conta = d.conta for update;
       tira := least(saldo, d.coins);
       perform mercado.lancar(d.conta, 'doacao', 0, 0, -tira, null, 'Estorno da doação nº ' || n, 'Mercado Pago', d.personagem);
@@ -148,12 +188,12 @@ declare d loja.doacoes; saldo int; nova text; tira int := 0; begin
   end if;
   if nova is null then return null; end if;
   update loja.doacoes x set situacao = nova, fechado = now(), equipe = case when nova = 'aguardando' then null else 'Mercado Pago' end,
-    pago = coalesce(centavos_pagos, x.pago), faltou = case when nova = 'estornada' and d.situacao = 'confirmada' then d.coins - tira else 0 end where x.id = n;
+    pago = coalesce(centavos_pagos, x.pago), faltou = case when nova = 'estornada' and d.situacao = 'confirmada' and d.dias = 0 then d.coins - tira else 0 end where x.id = n;
   return nova;
 end $$;
 
 create or replace function loja.doacoes_abertas() returns text language sql stable set search_path = pg_catalog as $$
-  select coalesce(string_agg('Nº ' || id || ': R$ ' || replace(to_char(centavos / 100.0, 'FM999990.00'), '.', ',') || ' de ' || personagem || ' por ' || coins
+  select coalesce(string_agg('Nº ' || id || ': R$ ' || replace(to_char(centavos / 100.0, 'FM999990.00'), '.', ',') || ' de ' || personagem || ' por ' || case when dias > 0 then 'VIP de ' || dias || ' dias' else coins::text end
     || ', ' || to_char(criado at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI')
     || case when situacao = 'estornada' then '. Estornada, e ' || faltou || ' já tinham sido gastas'
       when pago is not null then '. Pagou R$ ' || replace(to_char(pago / 100.0, 'FM999990.00'), '.', ',') || ' no Mercado Pago' else '' end, E'\n' order by id), 'Nenhuma doação esperando.')
@@ -164,18 +204,15 @@ declare d loja.doacoes; begin
   select * into d from loja.doacoes where id = n for update;
   if d.id is null then perform mercado.erro('Não existe a doação nº ' || n || '.'); end if;
   if d.situacao not in ('aberta', 'aguardando') then perform mercado.erro('A doação nº ' || n || ' já foi ' || d.situacao || '.'); end if;
-  if aceita then
-    perform 1 from mercado.contas where conta = d.conta for update;
-    perform mercado.lancar(d.conta, 'doacao', 0, 0, d.coins, null, 'Doação nº ' || n, por, d.personagem);
-  end if;
+  if aceita then perform loja.entregar(d, por); end if;
   update loja.doacoes set situacao = case when aceita then 'confirmada' else 'recusada' end, fechado = now(), equipe = por where id = n;
-  return d.personagem || '|' || case when aceita then d.coins else 0 end;
+  return d.personagem || '|' || case when aceita then d.coins else 0 end || '|' || case when aceita then d.dias else 0 end;
 end $$;
 
 revoke all on all functions in schema loja from public;
-revoke all on function site.doacao_faixas(), site.doacao_minhas(text), site.doacao_abrir(text, int), site.doacao_paguei(text, bigint),
+revoke all on function site.doacao_faixas(), site.doacao_minhas(text), site.doacao_abrir(text, int), site.vip_abrir(text, int, int), site.vip_ate(text), site.doacao_paguei(text, bigint),
   site.doacao_pedido(bigint, int, text), site.doacao_situacao(text, bigint), site.doacao_pendentes(text), site.doacao_mercado_pago(bigint, text, text, int) from public;
-grant execute on function site.doacao_faixas(), site.doacao_minhas(text), site.doacao_abrir(text, int), site.doacao_paguei(text, bigint),
+grant execute on function site.doacao_faixas(), site.doacao_minhas(text), site.doacao_abrir(text, int), site.vip_abrir(text, int, int), site.vip_ate(text), site.doacao_paguei(text, bigint),
   site.doacao_pedido(bigint, int, text), site.doacao_situacao(text, bigint), site.doacao_pendentes(text), site.doacao_mercado_pago(bigint, text, text, int) to site;
 
 -- ---------- catálogo ----------
@@ -186,7 +223,7 @@ do $$ begin
   end if;
 end $$;
 
-select not exists (select from config."CashShopConfiguration" where ("ScriptSaleZone", "ScriptYear", "ScriptYearId") = (512, 2026, 6)) as troca_loja \gset
+select not exists (select from config."CashShopConfiguration" where ("ScriptSaleZone", "ScriptYear", "ScriptYearId") = (512, 2026, 7)) as troca_loja \gset
 \if :troca_loja
 
 -- Itens que o OpenMU não conhece. Nunca caem de monstro. A Mochila Mágica serve de molde para os campos que não importam aqui.
@@ -249,45 +286,44 @@ delete from config."CashShopPackage" where "PackageSequence" >= 3000;
 
 create temp table loja_pacote (seq int, nome text, moeda int, presente boolean) on commit drop;
 insert into loja_pacote values
-  (3000, 'VIP 30 dias', 0, true),
-  (3001, 'Mochila Mágica', 0, false),
-  (3002, 'Expansão do Baú', 0, false),
-  (3003, 'Baú Extra', 0, false),
-  (3004, 'Lutador da Fúria', 0, false),
-  (3005, 'Reset de Força', 0, true),
-  (3006, 'Reset de Agilidade', 0, true),
-  (3007, 'Reset de Vitalidade', 0, true),
-  (3008, 'Reset de Energia', 0, true),
-  (3009, 'Reset de Comando', 0, true),
-  (3010, 'Selo da Ascensão', 0, true),
-  (3011, 'Selo da Riqueza', 0, true),
-  (3012, 'Selo da Cura', 0, true),
-  (3013, 'Selo da Divindade', 0, true),
-  (3014, 'Selo Mestre Ascensão', 0, true),
-  (3015, 'Selo Mestre Riqueza', 0, true),
-  (3016, 'Aura de AG Máximo', 0, true),
-  (3017, 'Aura de SD Máximo', 0, true),
-  (3018, 'Pergaminho Rapidez', 0, true),
-  (3019, 'Pergaminho Defesa', 0, true),
-  (3020, 'Pergaminho Ira', 0, true),
-  (3021, 'Pergaminho Magia', 0, true),
-  (3022, 'Pergaminho Vida', 0, true),
-  (3023, 'Pergaminho Mana', 0, true),
-  (3024, 'Pergaminho Batalha', 0, true),
-  (3025, 'Pergaminho Força', 0, true),
-  (3026, 'Demônio', 0, true),
-  (3027, 'Espírito do Guardião', 0, true),
-  (3028, 'Mascote Panda', 0, true),
-  (3029, 'Mascote Unicórnio', 0, true),
-  (3030, 'Mascote Esqueleto', 0, true),
-  (3031, 'Anel do Panda', 0, true),
-  (3032, 'Anel do Esqueleto', 0, true),
-  (3033, 'Devil Square', 0, true),
-  (3034, 'Blood Castle', 0, true),
-  (3035, 'Chaos Castle', 0, true),
-  (3036, 'Poção de Cura Elite', 0, true),
-  (3037, 'Poção de Mana Elite', 0, true),
-  (3038, 'Poção de SD Elite', 0, true),
+  (3000, 'Mochila Mágica', 0, false),
+  (3001, 'Expansão do Baú', 0, false),
+  (3002, 'Baú Extra', 0, false),
+  (3003, 'Lutador da Fúria', 0, false),
+  (3004, 'Reset de Força', 0, true),
+  (3005, 'Reset de Agilidade', 0, true),
+  (3006, 'Reset de Vitalidade', 0, true),
+  (3007, 'Reset de Energia', 0, true),
+  (3008, 'Reset de Comando', 0, true),
+  (3009, 'Selo da Ascensão', 0, true),
+  (3010, 'Selo da Riqueza', 0, true),
+  (3011, 'Selo da Cura', 0, true),
+  (3012, 'Selo da Divindade', 0, true),
+  (3013, 'Selo Mestre Ascensão', 0, true),
+  (3014, 'Selo Mestre Riqueza', 0, true),
+  (3015, 'Aura de AG Máximo', 0, true),
+  (3016, 'Aura de SD Máximo', 0, true),
+  (3017, 'Pergaminho Rapidez', 0, true),
+  (3018, 'Pergaminho Defesa', 0, true),
+  (3019, 'Pergaminho Ira', 0, true),
+  (3020, 'Pergaminho Magia', 0, true),
+  (3021, 'Pergaminho Vida', 0, true),
+  (3022, 'Pergaminho Mana', 0, true),
+  (3023, 'Pergaminho Batalha', 0, true),
+  (3024, 'Pergaminho Força', 0, true),
+  (3025, 'Demônio', 0, true),
+  (3026, 'Espírito do Guardião', 0, true),
+  (3027, 'Mascote Panda', 0, true),
+  (3028, 'Mascote Unicórnio', 0, true),
+  (3029, 'Mascote Esqueleto', 0, true),
+  (3030, 'Anel do Panda', 0, true),
+  (3031, 'Anel do Esqueleto', 0, true),
+  (3032, 'Devil Square', 0, true),
+  (3033, 'Blood Castle', 0, true),
+  (3034, 'Chaos Castle', 0, true),
+  (3035, 'Poção de Cura Elite', 0, true),
+  (3036, 'Poção de Mana Elite', 0, true),
+  (3037, 'Poção de SD Elite', 0, true),
   (5000, '30 Joias da Bênção', 2, false),
   (5001, '30 Joias da Alma', 2, false),
   (5002, '10 Joias do Caos', 2, false),
@@ -314,65 +350,64 @@ insert into loja_pacote values
   (9000, 'Fora da venda', 0, false);
 create temp table loja_produto (pacote int, produto int, opcao int, preco int, grupo int, numero int, nivel int, qtd int, dias int) on commit drop;
 insert into loja_produto values
-  (3000, 3070, 3700, 500, 13, 124, 0, 1, 30),
-  (3001, 281, 349, 69, 14, 162, 0, 1, 0),
-  (3002, 282, 350, 149, 14, 163, 0, 1, 0),
-  (3003, 3069, 3690, 199, 14, 144, 0, 1, 0),
-  (3004, 284, 353, 50, 14, 169, 0, 1, 0),
-  (3005, 3003, 3030, 25, 13, 54, 0, 1, 0),
-  (3006, 3004, 3040, 25, 13, 55, 0, 1, 0),
-  (3007, 3005, 3050, 25, 13, 56, 0, 1, 0),
-  (3008, 3006, 3060, 25, 13, 57, 0, 1, 0),
-  (3009, 3007, 3070, 25, 13, 58, 0, 1, 0),
-  (3010, 3008, 3080, 10, 13, 43, 0, 1, 1),
-  (3010, 3008, 3081, 50, 13, 43, 0, 1, 7),
-  (3010, 3008, 3082, 140, 13, 43, 0, 1, 30),
-  (3011, 3009, 3090, 15, 13, 44, 0, 1, 1),
-  (3011, 3009, 3091, 70, 13, 44, 0, 1, 7),
-  (3011, 3009, 3092, 210, 13, 44, 0, 1, 30),
-  (3012, 3010, 3100, 12, 13, 62, 0, 1, 1),
-  (3012, 3010, 3101, 60, 13, 62, 0, 1, 7),
-  (3013, 3011, 3110, 10, 13, 63, 0, 1, 1),
-  (3013, 3011, 3111, 50, 13, 63, 0, 1, 7),
-  (3014, 3012, 3120, 10, 13, 93, 0, 1, 1),
-  (3014, 3012, 3121, 50, 13, 93, 0, 1, 7),
-  (3014, 3012, 3122, 140, 13, 93, 0, 1, 30),
-  (3015, 3013, 3130, 15, 13, 94, 0, 1, 1),
-  (3015, 3013, 3131, 70, 13, 94, 0, 1, 7),
-  (3015, 3013, 3132, 210, 13, 94, 0, 1, 30),
-  (3016, 3014, 3140, 12, 13, 104, 0, 1, 1),
-  (3016, 3014, 3141, 60, 13, 104, 0, 1, 7),
-  (3017, 3015, 3150, 12, 13, 105, 0, 1, 1),
-  (3017, 3015, 3151, 60, 13, 105, 0, 1, 7),
-  (3018, 3016, 3160, 15, 14, 72, 0, 1, 1),
-  (3018, 3016, 3161, 70, 14, 72, 0, 1, 7),
-  (3019, 3017, 3170, 10, 14, 73, 0, 1, 1),
-  (3019, 3017, 3171, 50, 14, 73, 0, 1, 7),
-  (3020, 3018, 3180, 15, 14, 74, 0, 1, 1),
-  (3020, 3018, 3181, 70, 14, 74, 0, 1, 7),
-  (3021, 3019, 3190, 15, 14, 75, 0, 1, 1),
-  (3021, 3019, 3191, 70, 14, 75, 0, 1, 7),
-  (3022, 3020, 3200, 10, 14, 76, 0, 1, 1),
-  (3022, 3020, 3201, 50, 14, 76, 0, 1, 7),
-  (3023, 3021, 3210, 10, 14, 77, 0, 1, 1),
-  (3023, 3021, 3211, 50, 14, 77, 0, 1, 7),
-  (3024, 3022, 3220, 45, 14, 97, 0, 1, 1),
-  (3024, 3022, 3221, 210, 14, 97, 0, 1, 7),
-  (3025, 3023, 3230, 60, 14, 98, 0, 1, 1),
-  (3025, 3023, 3231, 280, 14, 98, 0, 1, 7),
-  (3026, 3024, 3240, 140, 13, 64, 0, 1, 0),
-  (3027, 3025, 3250, 140, 13, 65, 0, 1, 0),
-  (3028, 3026, 3260, 140, 13, 80, 0, 1, 0),
-  (3029, 3027, 3270, 140, 13, 106, 0, 1, 0),
-  (3030, 3028, 3280, 140, 13, 123, 0, 1, 0),
-  (3031, 3029, 3290, 100, 13, 76, 0, 1, 0),
-  (3032, 3030, 3300, 100, 13, 122, 0, 1, 0),
-  (3033, 3031, 3310, 10, 13, 46, 0, 1, 0),
-  (3034, 3032, 3320, 10, 13, 47, 0, 1, 0),
-  (3035, 3071, 3710, 10, 13, 121, 0, 1, 0),
-  (3036, 3033, 3330, 2, 14, 70, 0, 20, 0),
-  (3037, 3034, 3340, 2, 14, 71, 0, 20, 0),
-  (3038, 3035, 3350, 4, 14, 133, 0, 10, 0),
+  (3000, 281, 349, 69, 14, 162, 0, 1, 0),
+  (3001, 282, 350, 149, 14, 163, 0, 1, 0),
+  (3002, 3069, 3690, 199, 14, 144, 0, 1, 0),
+  (3003, 284, 353, 50, 14, 169, 0, 1, 0),
+  (3004, 3003, 3030, 25, 13, 54, 0, 1, 0),
+  (3005, 3004, 3040, 25, 13, 55, 0, 1, 0),
+  (3006, 3005, 3050, 25, 13, 56, 0, 1, 0),
+  (3007, 3006, 3060, 25, 13, 57, 0, 1, 0),
+  (3008, 3007, 3070, 25, 13, 58, 0, 1, 0),
+  (3009, 3008, 3080, 10, 13, 43, 0, 1, 1),
+  (3009, 3008, 3081, 50, 13, 43, 0, 1, 7),
+  (3009, 3008, 3082, 140, 13, 43, 0, 1, 30),
+  (3010, 3009, 3090, 15, 13, 44, 0, 1, 1),
+  (3010, 3009, 3091, 70, 13, 44, 0, 1, 7),
+  (3010, 3009, 3092, 210, 13, 44, 0, 1, 30),
+  (3011, 3010, 3100, 12, 13, 62, 0, 1, 1),
+  (3011, 3010, 3101, 60, 13, 62, 0, 1, 7),
+  (3012, 3011, 3110, 10, 13, 63, 0, 1, 1),
+  (3012, 3011, 3111, 50, 13, 63, 0, 1, 7),
+  (3013, 3012, 3120, 10, 13, 93, 0, 1, 1),
+  (3013, 3012, 3121, 50, 13, 93, 0, 1, 7),
+  (3013, 3012, 3122, 140, 13, 93, 0, 1, 30),
+  (3014, 3013, 3130, 15, 13, 94, 0, 1, 1),
+  (3014, 3013, 3131, 70, 13, 94, 0, 1, 7),
+  (3014, 3013, 3132, 210, 13, 94, 0, 1, 30),
+  (3015, 3014, 3140, 12, 13, 104, 0, 1, 1),
+  (3015, 3014, 3141, 60, 13, 104, 0, 1, 7),
+  (3016, 3015, 3150, 12, 13, 105, 0, 1, 1),
+  (3016, 3015, 3151, 60, 13, 105, 0, 1, 7),
+  (3017, 3016, 3160, 15, 14, 72, 0, 1, 1),
+  (3017, 3016, 3161, 70, 14, 72, 0, 1, 7),
+  (3018, 3017, 3170, 10, 14, 73, 0, 1, 1),
+  (3018, 3017, 3171, 50, 14, 73, 0, 1, 7),
+  (3019, 3018, 3180, 15, 14, 74, 0, 1, 1),
+  (3019, 3018, 3181, 70, 14, 74, 0, 1, 7),
+  (3020, 3019, 3190, 15, 14, 75, 0, 1, 1),
+  (3020, 3019, 3191, 70, 14, 75, 0, 1, 7),
+  (3021, 3020, 3200, 10, 14, 76, 0, 1, 1),
+  (3021, 3020, 3201, 50, 14, 76, 0, 1, 7),
+  (3022, 3021, 3210, 10, 14, 77, 0, 1, 1),
+  (3022, 3021, 3211, 50, 14, 77, 0, 1, 7),
+  (3023, 3022, 3220, 45, 14, 97, 0, 1, 1),
+  (3023, 3022, 3221, 210, 14, 97, 0, 1, 7),
+  (3024, 3023, 3230, 60, 14, 98, 0, 1, 1),
+  (3024, 3023, 3231, 280, 14, 98, 0, 1, 7),
+  (3025, 3024, 3240, 140, 13, 64, 0, 1, 0),
+  (3026, 3025, 3250, 140, 13, 65, 0, 1, 0),
+  (3027, 3026, 3260, 140, 13, 80, 0, 1, 0),
+  (3028, 3027, 3270, 140, 13, 106, 0, 1, 0),
+  (3029, 3028, 3280, 140, 13, 123, 0, 1, 0),
+  (3030, 3029, 3290, 100, 13, 76, 0, 1, 0),
+  (3031, 3030, 3300, 100, 13, 122, 0, 1, 0),
+  (3032, 3031, 3310, 10, 13, 46, 0, 1, 0),
+  (3033, 3032, 3320, 10, 13, 47, 0, 1, 0),
+  (3034, 3071, 3710, 10, 13, 121, 0, 1, 0),
+  (3035, 3033, 3330, 2, 14, 70, 0, 20, 0),
+  (3036, 3034, 3340, 2, 14, 71, 0, 20, 0),
+  (3037, 3035, 3350, 4, 14, 133, 0, 10, 0),
   (5000, 499, 578, 2000, 12, 30, 2, 1, 0),
   (5001, 500, 579, 2000, 12, 31, 2, 1, 0),
   (5002, 501, 580, 2000, 12, 141, 0, 1, 0),
@@ -1000,7 +1035,8 @@ insert into loja_produto values
   (9000, 3060, 3600, 50, 14, 120, 3, 50, 0),
   (9000, 3061, 3610, 100, 14, 120, 3, 100, 0),
   (9000, 3062, 3620, 500, 14, 120, 3, 500, 0),
-  (9000, 3063, 3630, 1000, 14, 120, 3, 1000, 0);
+  (9000, 3063, 3630, 1000, 14, 120, 3, 1000, 0),
+  (9000, 3070, 3700, 500, 13, 124, 0, 1, 30);
 
 insert into config."CashShopPackage" ("Id", "CashShopConfigurationId", "PackageSequence", "Name", "Price", "CoinType", "IsForSale", "IsGiftable", "IsBundle")
 select ('f3e41701-0001-4000-8000-' || lpad(p.seq::text, 12, '0'))::uuid, c."Id", p.seq, p.nome, (select min(preco) from loja_produto where pacote = p.seq), p.moeda, p.seq < 9000, p.presente, false
@@ -1018,5 +1054,5 @@ end $$;
 update config."PlugInConfiguration" set "IsActive" = true, "CustomConfiguration" = replace("CustomConfiguration", '"Points": 10,', '"Points": 100,')
   where "TypeId" = '29a6d015-a94b-4f96-a638-6134ddc9ed0c' and not "IsActive";
 
-update config."CashShopConfiguration" set "ScriptSaleZone" = 512, "ScriptYear" = 2026, "ScriptYearId" = 6, "BannerSaleZone" = 583, "BannerYear" = 2026, "BannerYearId" = 6;
+update config."CashShopConfiguration" set "ScriptSaleZone" = 512, "ScriptYear" = 2026, "ScriptYearId" = 7, "BannerSaleZone" = 583, "BannerYear" = 2026, "BannerYearId" = 7;
 \endif

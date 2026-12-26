@@ -305,7 +305,7 @@ public class CoinsRegistroPlugIn : ComandoDeCoins
 }
 
 [PlugIn]
-[Display(Name = "Comando /doacoes", Description = "Mostra as doações avisadas no site que esperam a equipe conferir.")]
+[Display(Name = "Comando /doacoes", Description = "Mostra as doações e as compras de VIP avisadas no site que esperam a equipe conferir.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410011")]
 [ChatCommandHelp("/doacoes", CharacterStatus.GameMaster)]
 public class DoacoesPlugIn : ComandoDeCoins
@@ -322,7 +322,7 @@ public class DoacoesPlugIn : ComandoDeCoins
 }
 
 [PlugIn]
-[Display(Name = "Comando /doacao", Description = "Confirma (sim) uma doação recebida, e as Fenrir Coins entram na hora, ou recusa (nao).")]
+[Display(Name = "Comando /doacao", Description = "Confirma (sim) um Pix recebido, e as Fenrir Coins ou o VIP entram na hora, ou recusa (nao).")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-4C4F4A410012")]
 [ChatCommandHelp("/doacao", typeof(DoacaoArgs), CharacterStatus.GameMaster)]
 public class DoacaoPlugIn : ComandoDeCoins
@@ -342,9 +342,9 @@ public class DoacaoPlugIn : ComandoDeCoins
             new NpgsqlParameter { Value = numero },
             new NpgsqlParameter { Value = resposta == "sim" },
             new NpgsqlParameter { Value = player.Name }).ConfigureAwait(false)).Split('|');
-        var coins = int.Parse(partes[1]);
-        player.Logger.LogInformation("Doação {Numero}: {Equipe} respondeu {Resposta}, {Coins} Fenrir Coins para {Personagem}", numero, player.Name, resposta, coins, partes[0]);
-        await player.ShowBlueMessageAsync(resposta == "sim" ? $"{partes[0]}: +{coins} Fenrir Coins." : $"Doação nº {numero} recusada.").ConfigureAwait(false);
+        var (coins, dias) = (int.Parse(partes[1]), int.Parse(partes[2]));
+        player.Logger.LogInformation("Doação {Numero}: {Equipe} respondeu {Resposta}, {Coins} Fenrir Coins e {Dias} dias de VIP para {Personagem}", numero, player.Name, resposta, coins, dias, partes[0]);
+        await player.ShowBlueMessageAsync(dias > 0 ? $"{partes[0]}: +{dias} dias de VIP." : resposta == "sim" ? $"{partes[0]}: +{coins} Fenrir Coins." : $"Doação nº {numero} recusada.").ConfigureAwait(false);
         if (coins > 0 && player.GameContext.GetPlayerByCharacterName(partes[0]) is { } doador)
         {
             await doador.ShowBlueMessageAsync($"Obrigado pela doação! Você recebeu {coins} Fenrir Coins.").ConfigureAwait(false);

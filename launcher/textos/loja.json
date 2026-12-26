@@ -1,5 +1,5 @@
 {
-  "versao": [512, 2026, 6],
+  "versao": [512, 2026, 7],
   "itens": {
     "mochila": {"item": [14, 162], "nome": "Mochila Mágica", "antigo": [281, 349], "opcoes": [[69]],
       "texto": "Abre mais 32 espaços no inventário deste personagem (8 x 4).#Cada personagem pode usar até 4.#Os espaços aparecem quando você seleciona o personagem de novo."},
@@ -130,7 +130,7 @@
     "bau-extra": {"item": [14, 144], "nome": "Baú Extra", "opcoes": [[199]],
       "texto": "Libera o próximo baú da conta, na hora e para sempre.#Toda conta tem 2 e pode chegar a 10. Troque de baú pelas abas, sem fechar a janela."},
     "vip": {"item": [13, 124], "nome": "VIP 30 dias", "opcoes": [[500, 30]],
-      "texto": "Entra no Odin. 500x de XP, 40% de drop e mais chance nas joias e na máquina do caos.#Reset no nível 380, com +10% de pontos.#MU Helper 16 horas ao dia e poção automática.#3 baús a mais e 20 anúncios no mercado.#A lista completa está no guia (F1), em Mercado e loja."},
+      "texto": "Entra no Odin. 500x de XP, 40% de drop e mais chance nas joias e na máquina do caos.#Reset no nível 380, com +10% de pontos.#MU Helper 16 horas ao dia e poção automática.#3 baús a mais e 20 anúncios no mercado.#Comprado na loja antes de o VIP passar para o site. Clique em Usar para somar os 30 dias."},
     "bilhete-caos": {"item": [13, 121], "nome": "Chaos Castle", "opcoes": [[10]],
       "texto": "Vira a Armadura do Guarda, a entrada do Chaos Castle.#Na hora do evento, clique nela com o botão direito. A entrada cobra Zen conforme o seu nível.#Precisa do nível 15."}
   },
@@ -151,7 +151,7 @@
   ],
   "categorias": {
     "normal": {
-      "Especial": ["vip", "mochila", "bau", "bau-extra", "lutador", "fruta-forca", "fruta-agilidade", "fruta-vitalidade", "fruta-energia", "fruta-comando"],
+      "Especial": ["mochila", "bau", "bau-extra", "lutador", "fruta-forca", "fruta-agilidade", "fruta-vitalidade", "fruta-energia", "fruta-comando"],
       "Selos": ["selo-ascensao", "selo-riqueza", "selo-cura", "selo-divindade", "mestre-ascensao", "mestre-riqueza", "aura-ag", "aura-sd"],
       "Pergaminhos": ["perg-rapidez", "perg-defesa", "perg-ira", "perg-magia", "perg-vida", "perg-mana", "perg-batalha", "perg-forca"],
       "Mascotes": ["demonio", "guardiao", "panda", "unicornio", "esqueleto"],

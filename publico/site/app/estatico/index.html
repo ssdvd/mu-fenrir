@@ -11,8 +11,8 @@
 <meta property="og:description" content="Season 6 com PvP, a 400x. Com VIP, 500x.">
 <meta property="og:image" content="https://mufenrironline.com.br/capa.jpg?v=10">
 <link rel="icon" href="/favicon.png?v=6" type="image/png">
-<link rel="stylesheet" href="/estilo.css?v=11">
-<script src="/site.js?v=11" defer></script>
+<link rel="stylesheet" href="/estilo.css?v=12">
+<script src="/site.js?v=12" defer></script>
 <script src="/mercado.js?v=10" defer></script>
 </head>
 <body>
@@ -34,6 +34,7 @@
     <a href="#mercado">Mercado</a>
     <a href="#rankings">Rankings</a>
     <a href="#novidades">Novidades</a>
+    <a href="#vip">VIP</a>
     <a href="#doar">Doar</a>
     <a class="entrar" href="#conta">Minha conta</a>
   </nav>
@@ -81,7 +82,7 @@
       <div>
         <h2>Season 6 completa</h2>
         <p>Todas as classes até Lutador da Fúria e Invocadora, eventos, guildas e Cerco ao Castelo.</p>
-        <p>O Thor é de todos, e o Odin é só para VIP. Os dois têm PvP, e o seu personagem é o mesmo.</p>
+        <p>O Thor é de todos, e o Odin é só para <a href="#vip">VIP</a>. Os dois têm PvP, e o seu personagem é o mesmo.</p>
       </div>
     </div>
 
@@ -406,6 +407,42 @@
     </div>
   </section>
 
+  <section data-pagina="vip" hidden>
+    <header class="faixa"><div><h1>VIP de <span class="vip-dias">30</span> dias</h1><p>Vale para a conta toda, com todos os personagens. O pagamento é por Pix.</p></div></header>
+    <div class="miolo">
+      <p class="placa" id="vip-aviso" hidden></p>
+      <div class="doar laje" id="vip-compra">
+        <form id="form-vip" novalidate>
+          <p class="ganho">R$ <b id="vip-reais">...</b></p>
+          <p class="nota">Por <span class="vip-dias">30</span> dias. Já é VIP? Os dias novos somam com os que faltam.</p>
+          <p class="vip-meu" id="vip-meu" role="status"></p>
+          <div class="pagador" id="vip-pagador" hidden>
+            <label for="vip-email">Seu e-mail</label>
+            <input id="vip-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="100" aria-describedby="vip-email-nota">
+            <p class="nota" id="vip-email-nota">Vai para o Mercado Pago, que exige um e-mail para gerar o Pix. O site não guarda.</p>
+          </div>
+          <button class="botao grande" type="submit">Comprar com Pix</button>
+          <p class="nota" id="vip-prazo"></p>
+          <p class="nota">Algum problema? Escreva para <a href="mailto:suporte@mufenrironline.com.br">suporte@mufenrironline.com.br</a> com o número da compra.</p>
+          <p class="aviso" role="alert"></p>
+        </form>
+        <ul class="faixas vantagens">
+          <li><span>Experiência</span><b>500x</b><small>400x na conta normal</small></li>
+          <li><span>Drop de itens</span><b>40%</b><small>30% na conta normal</small></li>
+          <li><span>MU Helper por dia</span><b>16 horas</b><small>8 horas na conta normal</small></li>
+          <li><span>Servidor</span><b>Odin</b><small>só para VIP, além do Thor</small></li>
+          <li><span>Reset</span><b>nível 380</b><small>por comando e com 10% mais pontos</small></li>
+          <li><span>Baús</span><b>+3</b><small>além dos que a conta já tem</small></li>
+          <li><span>Vendas no mercado</span><b>20 itens</b><small>10 na conta normal</small></li>
+          <li><span>Poção automática</span><b>vida e mana</b><small>sozinha, mesmo fora do MU Helper</small></li>
+        </ul>
+      </div>
+      <section class="pagamentos" id="vip-minhas" hidden><h2>Suas compras</h2><ul class="linhas laje"></ul></section>
+      <h2>Também com o VIP</h2>
+      <p>Mais chance nas joias e na máquina do caos, <b>/pkclear</b> de graça, <b>/resetstats</b> para redistribuir os pontos e <b>/post</b> e <b>/world</b> para falar com todos. A comparação completa está no guia do jogo (F1), em Mercado e loja.</p>
+    </div>
+  </section>
+
   <section data-pagina="doar" hidden>
     <header class="faixa"><div><h1>Doar e receber Fenrir Coins</h1><p>Quanto maior a doação, mais Fenrir Coins por real. O pagamento é por Pix.</p></div></header>
     <div class="miolo">
@@ -431,7 +468,7 @@
       <div class="doar laje" id="doar-pix" hidden tabindex="-1">
         <img id="pix-qr" alt="QR code do Pix" width="260" height="260">
         <div>
-          <h2>Pague R$ <span id="pix-valor"></span> e receba <span id="pix-coins"></span> Fenrir Coins</h2>
+          <h2 id="pix-titulo"></h2>
           <p>Leia o QR code no aplicativo do seu banco ou copie o código. <span id="pix-nome"></span></p>
           <label for="pix-codigo">Pix copia e cola</label>
           <input id="pix-codigo" readonly>
@@ -441,15 +478,15 @@
           <p class="aviso" id="pix-aviso" role="alert"></p>
         </div>
       </div>
-      <section id="doar-minhas" hidden><h2>Suas doações</h2><ul class="linhas laje" id="doacoes"></ul></section>
+      <section class="pagamentos" id="doar-minhas" hidden><h2>Suas doações</h2><ul class="linhas laje"></ul></section>
       <h2>O que dá para fazer com elas</h2>
       <p>Use no <a href="#mercado">mercado</a> do site e na loja do jogo (tecla X). Alguns exemplos:</p>
       <ul class="conversao">
-        <li class="laje"><b>500</b> VIP de 30 dias<small>Entrada no Odin, 500x de experiência, 40% de drop, mais chance nas joias e na máquina do caos, 16 horas de MU Helper por dia e poção automática.</small></li>
+        <li class="laje"><b>69</b> Mochila Mágica<small>Mais uma página no inventário do personagem.</small></li>
         <li class="laje"><b>199</b> Baú Extra<small>Libera mais um baú para a conta, para sempre.</small></li>
         <li class="laje"><b>1</b> vale 5 Pontos Goblin<small>Compram joias e caixas de Kundun. Você também ganha 100 por hora jogando.</small></li>
       </ul>
-      <p class="nota">O valor é uma doação ao servidor.</p>
+      <p class="nota">O valor é uma doação ao servidor. O VIP não usa Fenrir Coins: ele tem <a href="#vip">página própria</a>.</p>
     </div>
   </section>
 

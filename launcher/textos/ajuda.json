@@ -486,7 +486,7 @@
    ["tabela", ["Moeda", "Como conseguir"], [["Fenrir Coins", "Doação por Pix, na página Doar do site: entram sozinhas depois do pagamento. Ou vendendo no mercado, em eventos da equipe e de presente de outro jogador"], ["Pontos Goblin", "Jogando: 100 a cada hora online. Ou trocando Fenrir Coins: cada uma vale 5"]]],
    ["aviso", "14-53", "O que você compra vai para o Baú da loja. Clique no item e em Usar."]]},
   {"nome": "VIP: jogo", "blocos": [
-   ["titulo", "VIP e conta normal: no jogo", "30 dias por 500 Fenrir Coins, na loja (tecla X). Vale para a conta toda."],
+   ["titulo", "VIP e conta normal: no jogo", "30 dias, por Pix, na página VIP do site. Vale para a conta toda."],
    ["tabela", ["", "Normal", "VIP"], [["Servidores", "Thor", "Thor e *Odin*"], ["Experiência", "400x", "*500x*"], ["Drop de itens", "30% das mortes", "*40% das mortes*"], ["Reset", "Nível 400, com o Leo", "Nível 380, com o Leo ou */reset*"], ["Pontos por reset", "Os da tabela", "*10% a mais*, para sempre"], ["MU Helper e /offlevel, juntos", "8 horas por dia", "*16 horas por dia*"], ["Poção automática", "Só de vida, com o MU Helper", "Vida e mana, no botão do inventário"], ["Baús", "2, mais os que comprar", "*3 a mais*"], ["Itens à venda no mercado", "10", "*20*"], ["Limpar o PK", "Confessor, com Zen", "*/pkclear*, de graça"], ["Redistribuir pontos", "Frutas da loja", "*/resetstats*, por 1 milhão de Zen"], ["Falar com o servidor todo", "Não", "*/post* e */world*"]]],
    ["aviso", "14-53", "Os selos da loja somam com a experiência e com o drop do VIP."]]},
   {"nome": "VIP: chances", "blocos": [
@@ -496,7 +496,7 @@
    ["p", "Nas outras combinações da máquina, como asas, Fenrir, frutas e pets, o VIP soma *15 pontos* à chance da tabela."]]},
   {"nome": "VIP: prazo", "blocos": [
    ["titulo", "Prazo e horas", "O */vip* mostra até quando vai. O tempo de MU Helper que resta hoje fica no painel dele (*Z*)."],
-   ["p", "As horas de MU Helper são da conta e voltam à meia-noite, no horário de Brasília. Comprar o VIP de novo antes de vencer soma mais 30 dias."],
+   ["p", "As horas de MU Helper são da conta e voltam à meia-noite, no horário de Brasília. O VIP é vendido só por Pix, em *mufenrironline.com.br*, e entra sozinho depois do pagamento, até com você no jogo. Comprar de novo antes de vencer soma mais 30 dias."],
    ["h", "Quando o VIP vence"],
    ["passos", ["Os pontos ganhos nos resets *continuam* com você.", "Os baús do VIP que têm alguma coisa seguem abrindo, *só para retirar*.", "Quem está no Odin recebe um aviso e sai em 5 minutos. Entre pelo Thor: o personagem é o mesmo. O /offlevel no Odin acaba na hora.", "Os itens que já estão à venda no mercado continuam. Só não dá para anunciar outros enquanto houver 10 ou mais."]]]},
   {"nome": "Baús", "blocos": [

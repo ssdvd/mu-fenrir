@@ -274,6 +274,26 @@ create or replace function vip.ativo(c uuid) returns boolean language sql stable
   select exists (select from data."AccountAttributeGrant" g where g."AccountId" = c and g."AttributeId" = '195474d6-59a2-4033-9c30-8628ecc0097e'
     and g."Value" >= 1 and (g."ValidUntil" is null or g."ValidUntil" > now())) $$;
 revoke all on function vip.ativo(uuid) from public;
+-- Quem teve o prazo mudado pelo site. O jogo olha aqui para atualizar quem está online (publico/jogo/trava/Vip.cs).
+create table if not exists vip.mudou (conta uuid primary key references data."Account" ("Id") on delete cascade, quando timestamptz not null);
+-- Soma dias ao VIP da conta, ou tira, com número negativo. Conta do fim do prazo atual, ou de agora se já venceu, e leva junto a XP a mais,
+-- como o Estender do Vip.cs (0,25 é o XpAMais de lá).
+create or replace function vip.somar(c uuid, dias int) returns void language plpgsql set search_path = pg_catalog as $$
+declare fim timestamptz; g record; begin
+  perform pg_advisory_xact_lock(hashtextextended('vip' || c::text, 0));
+  select max("ValidUntil") into fim from data."AccountAttributeGrant" where "AccountId" = c and "AttributeId" = '195474d6-59a2-4033-9c30-8628ecc0097e';
+  if fim is null and dias < 0 then return; end if;
+  fim := case when dias > 0 then greatest(fim, now()) else fim end + make_interval(days => dias);
+  for g in select * from (values ('195474d6-59a2-4033-9c30-8628ecc0097e'::uuid, 1::real), ('d48a9d05-533a-4556-9fc3-f71c8bec4b8e', 0.25)) x(atributo, valor) loop
+    update data."AccountAttributeGrant" set "Value" = g.valor, "ValidUntil" = fim where "Id" =
+      (select "Id" from data."AccountAttributeGrant" where "AccountId" = c and "AttributeId" = g.atributo and "ValidUntil" is not null order by "ValidUntil" desc limit 1);
+    if not found then
+      insert into data."AccountAttributeGrant" ("Id", "AttributeId", "AccountId", "Value", "ValidUntil") values (gen_random_uuid(), g.atributo, c, g.valor, fim);
+    end if;
+  end loop;
+  insert into vip.mudou values (c, clock_timestamp()) on conflict (conta) do update set quando = excluded.quando;
+end $$;
+revoke all on function vip.somar(uuid, int) from public;
 
 -- 3. Chave da API usada pelo site para criar conta e trocar senha. Só o hash fica no banco.
 insert into admin."ApiKey" ("Id", "Name", "KeyHash", "KeyPrefix", "Roles", "IsDisabled", "CreatedAt")

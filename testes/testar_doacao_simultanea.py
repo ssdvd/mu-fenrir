@@ -1,4 +1,4 @@
-"""Testa vários avisos do mesmo pagamento do Mercado Pago ao mesmo tempo: as Fenrir Coins entram uma vez só, e o estorno também sai uma vez.
+"""Testa vários avisos do mesmo pagamento do Mercado Pago ao mesmo tempo: as Fenrir Coins e o VIP entram uma vez só, e o estorno também sai uma vez.
 
 Uso: testar_doacao_simultanea.py <container do banco>. Cria uma conta de teste: só rodar em cópia de teste. Precisa da imagem do robô.
 """
@@ -51,4 +51,20 @@ for evento, situacao, esperado in (("pago", "confirmada", (ganho, 1)), ("estorna
     assert saldo() == esperado, (evento, saldo(), esperado)
     print(f"ok {evento}: {AO_MESMO_TEMPO} avisos ao mesmo tempo, um só valeu")
 assert avisar("pago", "2000-01-01") == "nada" and saldo() == (0, 0), "pagou de novo depois do estorno"
+
+
+def dias_de_vip():
+    return sql(f"""select coalesce(string_agg(round(extract(epoch from g."ValidUntil" - now()) / 86400)::text, ' '), '') from data."AccountAttributeGrant" g
+      join data."Account" a on a."Id" = g."AccountId" where a."LoginName" = '{JOGADOR}'""")
+
+
+numero, pedido = int(sql(f"select site.vip_abrir('{JOGADOR}', 40, 30)")), "PROVA" + secrets.token_hex(6)
+sql(f"select site.doacao_pedido({numero}, 40, '{pedido}')")
+for evento, situacao, esperado in (("pago", "confirmada", "30 30"), ("estornado", "estornada", "0 0")):
+    hora = sql("select clock_timestamp() + interval '6 seconds'")
+    with ThreadPoolExecutor(AO_MESMO_TEMPO) as p:
+        respostas = list(p.map(lambda _: avisar(evento, hora), range(AO_MESMO_TEMPO)))
+    assert sorted(respostas) == sorted([situacao] + ["nada"] * (AO_MESMO_TEMPO - 1)), respostas
+    assert dias_de_vip().replace("-0", "0") == esperado and saldo()[0] == 0, (evento, dias_de_vip(), saldo())
+    print(f"ok VIP {evento}: {AO_MESMO_TEMPO} avisos ao mesmo tempo, um só valeu, sem Fenrir Coins")
 print("TUDO OK")

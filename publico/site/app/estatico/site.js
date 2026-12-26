@@ -29,7 +29,7 @@ async function api(caminho, dados) {
 
 /* ---------- páginas ---------- */
 const paginas = [...document.querySelectorAll("[data-pagina]")];
-const aoAbrir = { inicio: abrirInicio, cadastro: abrirCadastro, rankings: () => abrirRanking("nivel"), novidades: abrirNovidades, conta: abrirConta, doar: abrirDoar, recuperar: abrirRecuperar, "nova-senha": abrirNovaSenha };
+const aoAbrir = { inicio: abrirInicio, cadastro: abrirCadastro, rankings: () => abrirRanking("nivel"), novidades: abrirNovidades, conta: abrirConta, doar: abrirDoar, vip: abrirVip, recuperar: abrirRecuperar, "nova-senha": abrirNovaSenha };
 const TITULO = document.title;
 let atual = "";
 
@@ -346,8 +346,15 @@ formulario("#form-cadastro", "Criando...", async ({ usuario, email, email2, senh
   $("#cadastro-pronto").focus();
 });
 
-/* ---------- doação: a conta que vale é a do servidor; aqui é a prévia ---------- */
-let faixas = [], doacaoAberta = null, automatica = false, espera = 0;
+/* ---------- doação e VIP: a conta que vale é a do servidor; aqui é a prévia ---------- */
+let faixas = [], doacaoAberta = null, automatica = false, espera = 0, vip = null;
+// As duas páginas dividem o quadro do Pix, que muda de lugar conforme a que está aberta.
+const PAGAR = {
+  doar: { calculo: "#doar-calculo", form: "#form-doar", lista: "#doar-minhas", voltar: "Mudar o valor", nome: "doação",
+    pago: (n) => `Obrigado! O Pix da doação nº ${n} caiu e as Fenrir Coins já estão na sua conta.`, vencido: "Este Pix venceu. Gere outro para doar." },
+  vip: { calculo: "#vip-compra", form: "#form-vip", lista: "#vip-minhas", voltar: "Voltar", nome: "compra",
+    pago: (n) => `Obrigado! O Pix da compra nº ${n} caiu e o VIP já está na sua conta.`, vencido: "Este Pix venceu. Gere outro para comprar." },
+};
 const SITUACAO = { aguardando: "esperando a equipe", confirmada: "confirmada", recusada: "a equipe não achou o Pix", estornada: "devolvida" };
 const faixaDe = (reais) => faixas.find((f) => reais <= f.ate);
 function calcularDoacao() {
@@ -366,30 +373,35 @@ function mostrarFaixas() {
   }));
 }
 function passoDoar(pagando) {
-  $("#doar-calculo").hidden = pagando;
+  const p = PAGAR[atual];
+  $(p.calculo).after($("#doar-pix"));
+  $(p.calculo).hidden = pagando;
+  $("#pix-voltar").textContent = p.voltar;
   $("#doar-pix").hidden = !pagando;
   $("#pix-aviso").textContent = "";
   clearTimeout(espera);
 }
 // Mercado Pago: a página pergunta de tempos em tempos até o Pix cair, vencer ou a pessoa sair dela.
-function esperarPix(n, desde = Date.now()) {
+function esperarPix(n, desde = Date.now(), pagina = atual) {
+  const p = PAGAR[pagina];
   espera = setTimeout(async () => {
-    if (atual !== "doar" || doacaoAberta !== n || $("#doar-pix").hidden) return;
+    if (atual !== pagina || doacaoAberta !== n || $("#doar-pix").hidden) return;
     let situacao = "aberta";
     if (!document.hidden) {
       try { ({ situacao } = await api("doacao/situacao/" + n)); }
       catch (erro) { if (erro.status === 401 || erro.status === 404) { $("#pix-aviso").textContent = erro.message; return; } }
     }
-    if (doacaoAberta !== n || $("#doar-pix").hidden) return;
-    if (situacao === "aberta") return esperarPix(n, desde);
+    if (atual !== pagina || doacaoAberta !== n || $("#doar-pix").hidden) return;
+    if (situacao === "aberta") return esperarPix(n, desde, pagina);
     passoDoar(false);
-    const aviso = $("#form-doar .aviso"), certo = situacao === "confirmada";
+    const aviso = $(p.form + " .aviso"), certo = situacao === "confirmada";
     aviso.className = certo ? "aviso certo" : "aviso";
-    aviso.textContent = certo ? `Obrigado! O Pix da doação nº ${n} caiu e as Fenrir Coins já estão na sua conta.`
-      : situacao === "vencida" ? "Este Pix venceu. Gere outro para doar."
-        : situacao === "aguardando" ? `O valor pago na doação nº ${n} veio diferente. A equipe vai conferir.` : `Doação nº ${n}: ${SITUACAO[situacao] ?? situacao}.`;
+    aviso.textContent = certo ? p.pago(n)
+      : situacao === "vencida" ? p.vencido
+        : situacao === "aguardando" ? `O valor pago na ${p.nome} nº ${n} veio diferente. A equipe vai conferir.` : `Pagamento nº ${n}: ${SITUACAO[situacao] ?? situacao}.`;
     aviso.scrollIntoView({ block: "center" });
     listarDoacoes().catch(() => {});
+    if (pagina === "vip") mostrarMeuVip().catch(() => {});
   }, Date.now() - desde < 600000 ? 5000 : 20000);
 }
 async function abrirDoar() {
@@ -415,10 +427,13 @@ async function abrirDoar() {
 async function listarDoacoes() {
   let minhas = [];
   try { minhas = await api("doacao/minhas"); } catch (erro) { if (erro.status !== 401) throw erro; }
-  $("#doar-minhas").hidden = !minhas.length;
-  $("#doacoes").replaceChildren(...minhas.map((m) => {
+  if (!PAGAR[atual]) return;
+  const secao = $(PAGAR[atual].lista);
+  minhas = minhas.filter((m) => (m.dias > 0) === (atual === "vip"));
+  secao.hidden = !minhas.length;
+  secao.querySelector("ul").replaceChildren(...minhas.map((m) => {
     const li = el("li");
-    li.append(el("div", `Nº ${m.id}: R$ ${numero(m.centavos / 100)} por ${plural(m.coins, "Fenrir Coin", "Fenrir Coins")}`), el("span", SITUACAO[m.situacao]));
+    li.append(el("div", `Nº ${m.id}: R$ ${numero(m.centavos / 100)} por ${m.dias ? `VIP de ${m.dias} dias` : plural(m.coins, "Fenrir Coin", "Fenrir Coins")}`), el("span", SITUACAO[m.situacao]));
     return li;
   }));
 }
@@ -428,15 +443,16 @@ $("#pix-copiar").addEventListener("click", async (ev) => {
   try { await navigator.clipboard.writeText(campo.value); ev.target.textContent = "Código copiado"; }
   catch { campo.focus(); campo.select(); ev.target.textContent = "Selecionado: copie"; }
 });
-$("#pix-voltar").addEventListener("click", () => { passoDoar(false); $("#d-reais").focus(); });
+$("#pix-voltar").addEventListener("click", () => { passoDoar(false); $(PAGAR[atual].form + " [type=submit]").focus(); });
 $("#pix-paguei").addEventListener("click", async (ev) => {
   const aviso = $("#pix-aviso");
   ev.target.disabled = true;
   try {
     await api("doacao/paguei", { numero: doacaoAberta });
     passoDoar(false);
-    $("#form-doar .aviso").className = "aviso certo";
-    $("#form-doar .aviso").textContent = `Obrigado! A doação nº ${doacaoAberta} foi para a equipe conferir.`;
+    const recado = $(PAGAR[atual].form + " .aviso");
+    recado.className = "aviso certo";
+    recado.textContent = `Obrigado! A ${PAGAR[atual].nome} nº ${doacaoAberta} foi para a equipe conferir.`;
     await listarDoacoes();
   } catch (erro) { aviso.textContent = erro.message; }
   ev.target.disabled = false;
@@ -447,11 +463,14 @@ formulario("#form-doar", "Gerando o Pix...", async ({ reais, email }) => {
   let r;
   try { r = await api("doacao", { reais: Number(reais), email: automatica ? email : "" }); }
   catch (erro) { if (erro.status === 401) throw new Error("Entre em Minha conta antes de doar: é nela que as Fenrir Coins entram."); throw erro; }
+  mostrarPix(r, `Pague R$ ${numero(Number(reais))} e receba ${numero(r.coins)} Fenrir Coins`);
+  setTimeout(() => { $("#d-reais").value = reais; $("#pagador-email").value = email; calcularDoacao(); });
+});
+function mostrarPix(r, titulo) {
   doacaoAberta = r.numero;
   $("#pix-qr").src = r.qr;
   $("#pix-codigo").value = r.codigo;
-  $("#pix-valor").textContent = numero(Number(reais));
-  $("#pix-coins").textContent = numero(r.coins);
+  $("#pix-titulo").textContent = titulo;
   $("#pix-nome").textContent = r.nome ? `Confira se quem recebe é ${r.nome}.` : "";
   $("#pix-copiar").textContent = "Copiar o código";
   passoDoar(true);
@@ -460,7 +479,49 @@ formulario("#form-doar", "Gerando o Pix...", async ({ reais, email }) => {
   $("#pix-espera").textContent = r.automatica ? "Esperando o Pix. Assim que ele cair, esta página avisa. O código vale por 1 hora." : "";
   if (r.automatica) esperarPix(r.numero);
   $("#doar-pix").focus();
-  setTimeout(() => { $("#d-reais").value = reais; $("#pagador-email").value = email; calcularDoacao(); });
+}
+
+async function mostrarMeuVip() {
+  const meu = $("#vip-meu");
+  let v;
+  try { v = await api("vip/meu"); } catch (erro) {
+    if (erro.status !== 401) throw erro;
+    const entrar = el("a", "Entre em Minha conta");
+    entrar.href = "#conta";
+    meu.replaceChildren(entrar, " antes de comprar: é nela que o VIP entra.");
+    return;
+  }
+  meu.textContent = v.sem_prazo ? "Sua conta é VIP, sem prazo."
+    : v.ate ? `Sua conta é VIP até ${new Date(v.ate).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}.` : "Sua conta ainda não é VIP.";
+  if (v.sem_prazo) $("#form-vip [type=submit]").disabled = true;
+}
+async function abrirVip() {
+  const aviso = $("#vip-aviso");
+  aviso.hidden = true;
+  passoDoar(false);
+  try {
+    vip = await api("vip");
+    $("#vip-reais").textContent = numero(vip.reais);
+    document.querySelectorAll(".vip-dias").forEach((e) => { e.textContent = vip.dias; });
+    $("#vip-pagador").hidden = !vip.automatica;
+    $("#vip-prazo").textContent = vip.automatica ? "O VIP entra sozinho assim que o Pix cai, até com você no jogo." : "O VIP entra depois que a equipe confere o Pix. Pode levar algumas horas.";
+    $("#form-vip [type=submit]").disabled = !vip.aberta;
+    if (!vip.aberta) { aviso.textContent = "O VIP não está à venda agora. Volte em breve."; aviso.hidden = false; }
+    await mostrarMeuVip();
+    await listarDoacoes();
+  } catch (erro) {
+    aviso.textContent = erro.message;
+    aviso.hidden = false;
+  }
+}
+formulario("#form-vip", "Gerando o Pix...", async ({ email }) => {
+  if (!vip) throw new Error("O preço ainda não carregou. Atualize a página.");
+  if (vip.automatica && !email.trim()) throw new ErroDeCampo("email", "Digite o seu e-mail.");
+  let r;
+  try { r = await api("vip", { reais: vip.reais, email: vip.automatica ? email : "" }); }
+  catch (erro) { if (erro.status === 401) throw new Error("Entre em Minha conta antes de comprar: é nela que o VIP entra."); throw erro; }
+  mostrarPix(r, `Pague R$ ${numero(vip.reais)} e receba ${r.dias} dias de VIP`);
+  setTimeout(() => { $("#vip-email").value = email; });
 });
 
 formulario("#form-entrar", "Entrando...", async ({ usuario, senha }) => {

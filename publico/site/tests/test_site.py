@@ -56,6 +56,11 @@ def site(monkeypatch):
             return [{"m": "marca-" + v[1] if contas.get(v[0]) == v[1] else None}]
         if "marca" in sql:
             return [{"m": "marca-" + contas[v[0]] if v[0] in contas else None}]
+        if "vip_ate" in sql:
+            return [{"ate": None, "sem_prazo": False}]
+        if "vip_abrir" in sql:
+            chamadas.append(("vip", v))
+            return [{"numero": 8}]
         if "doacao_faixas" in sql:
             return [{"ate": 50, "vezes": 10}, {"ate": 10000, "vezes": 14}]
         if "doacao_" in sql:
@@ -260,6 +265,20 @@ def test_doacao(site, monkeypatch):
     assert (r["numero"], r["coins"]) == (7, 250) and "540525.00" in r["codigo"] and r["qr"].startswith("data:image/svg+xml")
     assert site.chamadas[-1] == ("doacao", ("joana", 25))
     assert site.post("/api/doacao/paguei", json={"numero": 7}).status_code == 200
+
+
+def test_vip_sem_mercado_pago(site, monkeypatch):
+    assert site.get("/api/vip").json() == {"aberta": False, "automatica": False, "reais": 50, "dias": 30}
+    assert site.post("/api/vip", json={"reais": 50}).status_code == 403
+    monkeypatch.setattr(p, "PIX_CHAVE", "chave@exemplo.com")
+    assert site.get("/api/vip/meu").status_code == site.post("/api/vip", json={"reais": 50}).status_code == 401
+    site.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
+    assert site.post("/api/vip", json={"reais": 1}).status_code == 409 and not site.chamadas  # preço que não é o da casa
+    r = site.post("/api/vip", json={"reais": 50}).json()
+    assert (r["numero"], r["dias"]) == (8, 30) and "540550.00" in r["codigo"] and "coins" not in r
+    assert site.chamadas == [("vip", ("joana", 50, 30))]
+    monkeypatch.setattr(p, "VIP_REAIS", 0)
+    assert site.get("/api/vip").json()["aberta"] is False and site.post("/api/vip", json={"reais": 50}).status_code == 403
 
 
 def test_pix_no_padrao_do_banco_central(monkeypatch):
@@ -515,6 +534,16 @@ def test_mp_gera_o_pix(mp):
     assert (kw["json"]["external_reference"], kw["json"]["total_amount"], kw["json"]["payer"]) == ("mufenrir-7", "25.00", {"email": "doador@exemplo.com"})
     assert mp.ligados == [(7, 25, "ORD01ABC")]
     assert mp.post("/api/doacao/paguei", json={"numero": 7}).status_code == 409
+
+
+def test_mp_vende_o_vip(mp):
+    mp.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
+    assert mp.post("/api/vip", json={"reais": 50, "email": "sem-arroba"}).status_code == 400 and not mp.enviados
+    r = mp.post("/api/vip", json={"reais": 50, "email": "a@b.com"})
+    assert (r.status_code, r.json()["numero"], r.json()["codigo"], r.json()["dias"]) == (201, 8, PIX_MP, 30)
+    corpo = mp.enviados[0][2]["json"]
+    assert (corpo["external_reference"], corpo["total_amount"], corpo["description"]) == ("mufenrir-8", "50.00", "MU Fenrir, VIP de 30 dias, nº 8")
+    assert mp.ligados == [(8, 50, "ORD01ABC")]
 
 
 def test_mp_fora_do_ar_nao_mostra_pix(mp, capsys):

@@ -173,17 +173,32 @@ s0, s1 = saldos(velhos)[0], saldos(velhos)[-1]
 assert s1[0] == s0[0] + 200 and "compra: 0" not in velhos, velhos
 print("ok pacotes antigos de W Coin rendem Fenrir Coins, e não estão mais à venda")
 
-# VIP: 30 dias, soma ao renovar, e a XP a mais vai junto com o mesmo prazo.
+# VIP: só por Pix no site. O comprado na loja antes disso e ainda não usado continua valendo os 30 dias.
+assert "vip" not in {p["chave"] for p in PACOTES}
+no_site, x = Navegador(RUI), PRODUTOS["vip"]
+antes = saldos(bot(RUI, "saldo", f"comprar:9000:{x['opcoes'][0]['seq']}:508", "saldo"))
+assert antes[0] == antes[1], antes
 sem = bot(RUI, "/vip", "/post oi", "/world oi", "/pkclear", "/resetstats", "/reset")
 assert "não é VIP" in sem and sem.count("é só para VIP") == 5 and "resta 8 h de 8 h" in sem, sem
-com = bot(RUI, comprar("vip"), usar("vip"), "/vip", "/pkclear", "/reset", f"presente:{pacote('vip', 'Fenrir Coins')[0]}:508:{LIA}")
-assert "Sua conta é VIP até" in com and "resta 16 h de 16 h" in com and "Você não é PK" in com and "Volte no nível 380" in com and "presente: 0" in com, com
+sql(f"""insert into data."CashShopStorageItem" ("Id", "AccountId", "ProductSequence", "PriceSequence", "IsGift", "AddedAt")
+  select gen_random_uuid(), "Id", {x["seq"]}, {x["opcoes"][0]["seq"]}, false, now() from data."Account" where "LoginName" = '{RUI}'""")
+com = bot(RUI, usar("vip"), usar("vip"), "/vip", "/pkclear", "/reset")
+assert "Sua conta é VIP até" in com and "resta 16 h de 16 h" in com and "Você não é PK" in com and "Volte no nível 380" in com, com
 prazos = f"""select string_agg(split_part(d."Designation", '||', 1) || '=' || g."Value" || '@' || round(extract(epoch from g."ValidUntil" - now()) / 86400), ' ' order by 1)
   from data."AccountAttributeGrant" g join config."AttributeDefinition" d on d."Id" = g."AttributeId" join data."Account" a on a."Id" = g."AccountId" where a."LoginName" = '{RUI}'"""
 assert sorted(sql(prazos).split(" ")) == sorted("Bonus Experience Rate=0.25@30 Is VIP=1@30".split(" ")), sql(prazos)
-bot(RUI, comprar("vip"), usar("vip"), usar("vip"))
+assert no_site.pedir("vip", {"reais": 1})[0] == 409  # o preço é o do site, não o que chega
+codigo, corpo = no_site.pedir("vip", {"reais": 50})
+assert (codigo, corpo["dias"]) == (201, 30) and "540550.00" in corpo["codigo"] and "coins" not in corpo, corpo
+n = corpo["numero"]
+assert no_site.pedir("doacao/paguei", {"numero": n})[0] == 200
+equipe = bot(GM, "/doacoes", f"/doacao {n} sim", f"/doacao {n} sim")
+assert f"Nº {n}: R$ 50,00 de {RUI} por VIP de 30 dias" in equipe and f"{RUI}: +30 dias de VIP" in equipe and "já foi confirmada" in equipe, equipe
+minha = no_site.pedir("doacao/minhas")[1][0]
+assert (minha["situacao"], minha["dias"], minha["coins"]) == ("confirmada", 30, 0) and no_site.pedir("vip/meu")[1]["ate"], minha
+assert saldos(bot(RUI, "saldo"))[0] == antes[0], "o VIP mexeu nas Fenrir Coins"
 assert sorted(sql(prazos).split(" ")) == sorted("Bonus Experience Rate=0.25@60 Is VIP=1@60".split(" ")), sql(prazos)
-print("ok VIP: comandos só para ele, 30 dias, renovar soma, usar duas vezes não")
+print("ok VIP: não se compra com Fenrir Coins, o antigo ainda se usa, uma vez só, e o do site soma sem mexer no saldo")
 
 rui = Navegador(RUI)
 codigo, corpo = rui.pedir("doacao", {"reais": 40})

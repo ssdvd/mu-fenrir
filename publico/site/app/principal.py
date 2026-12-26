@@ -42,6 +42,8 @@ PIX_CIDADE = os.environ.get("SITE_PIX_CIDADE", "").strip() or "Brasil"
 # Com o token e a assinatura secreta, o Pix sai pelo Mercado Pago e a doação se confirma sozinha. Sem os dois, vale a chave acima.
 MP_TOKEN, MP_SEGREDO = os.environ.get("SITE_MP_TOKEN", "").strip(), os.environ.get("SITE_MP_SEGREDO", "").strip()
 MP_API, AVISO_MP = "https://api.mercadopago.com", "/api/doacao/aviso"
+# O VIP só é vendido aqui, por Pix. Preço em reais inteiros; 0 tira da venda.
+VIP_REAIS, VIP_DIAS = int(os.environ.get("SITE_VIP_REAIS", "").strip() or 50), 30
 SEGURO = ORIGEM.startswith("https://")
 COOKIE = "__Host-conta" if SEGURO else "conta"
 VALIDADE = 2 * 3600
@@ -551,8 +553,8 @@ def mercado_comprar(dados: Compra, request: Request):
     return {"ok": True}
 
 
-# ---------- doação ----------
-# Com o Mercado Pago ligado, ele gera o Pix e as Fenrir Coins entram quando a consulta ao pedido diz que foi pago. Sem ele, o site só monta
+# ---------- doação e VIP ----------
+# Com o Mercado Pago ligado, ele gera o Pix e as Fenrir Coins, ou os dias de VIP, entram quando a consulta ao pedido diz que foi pago. Sem ele, o site só monta
 # o Pix com a chave, e quem confere o recebimento é a equipe, que confirma no jogo com /doacao (publico/backup/loja.sql).
 def pix(centavos: int, numero: int) -> str:
     """Pix copia e cola (BR Code estático do Banco Central) com valor. O número volta no extrato de quem recebe, como FENRIR<número>."""
@@ -611,19 +613,19 @@ def de_teste(pedido: dict) -> bool:
             or guardado("mp-conta", 3600, conta_de_teste))
 
 
-def criar_pedido(numero: int, reais: int, email: str) -> tuple[str, str]:
+def criar_pedido(numero: int, reais: int, email: str, oque: str) -> tuple[str, str]:
     """Cria o pedido e devolve (id, Pix copia e cola). Vence em 1 hora."""
     valor = f"{reais}.00"
     pedido = mercado_pago("POST", "/v1/orders", json={
         "type": "online", "processing_mode": "automatic", "total_amount": valor, "external_reference": f"mufenrir-{numero}",
-        "description": f"MU Fenrir, doação nº {numero}", "payer": {"email": email},
+        "description": f"MU Fenrir, {oque} nº {numero}", "payer": {"email": email},
         "transactions": {"payments": [{"amount": valor, "payment_method": {"id": "pix", "type": "bank_transfer"}, "expiration_time": "PT1H"}]}}) or {}
     for _ in range(4):  # às vezes o Pix fica pronto um pouco depois do pedido
         codigo = (primeiro_pagamento(pedido).get("payment_method") or {}).get("qr_code")
         if pedido.get("id") and codigo:
             if de_teste(pedido):
                 print("mercado pago: SITE_MP_TOKEN é de teste. Troque pelo Access Token de produção.", flush=True)
-                raise HTTPException(503, "A doação ainda não está aberta. Volte em breve.")
+                raise HTTPException(503, "O pagamento por Pix ainda não está aberto. Volte em breve.")
             return pedido["id"], codigo
         if not pedido.get("id") or pedido.get("status") not in ("created", "processing", "action_required"):
             break
@@ -648,7 +650,7 @@ def conferir_pedido(codigo: str) -> None:
     pedido = mercado_pago("GET", f"/v1/orders/{codigo}")
     referencia = re.fullmatch(r"mufenrir-(\d{1,18})", str((pedido or {}).get("external_reference")))
     if not referencia or pedido.get("id") != codigo:
-        return  # não é uma doação daqui
+        return  # não é um pagamento daqui
     situacao, detalhe = pedido.get("status"), pedido.get("status_detail")
     if (situacao, detalhe) == ("processed", "accredited"):
         evento = "pago"
@@ -658,12 +660,12 @@ def conferir_pedido(codigo: str) -> None:
         evento = "vencido"
     else:
         if detalhe in ("partially_refunded", "reimbursed"):
-            print("mercado pago: a equipe precisa olhar a doação", referencia[1], situacao, detalhe, flush=True)
+            print("mercado pago: a equipe precisa olhar o pagamento", referencia[1], situacao, detalhe, flush=True)
         return
     pago = None
     if evento == "pago":
         if de_teste(pedido):
-            print("mercado pago: pagamento de teste, sem Fenrir Coins para a doação", referencia[1], flush=True)
+            print("mercado pago: pagamento de teste, nada entra para o de número", referencia[1], flush=True)
             return
         try:
             pago = int(Decimal(str(pedido.get("total_paid_amount") or primeiro_pagamento(pedido).get("paid_amount"))) * 100)
@@ -672,7 +674,7 @@ def conferir_pedido(codigo: str) -> None:
         pago = max(0, min(pago, 2**31 - 1))
     mudou = consultar("select site.doacao_mercado_pago(%s, %s, %s, %s) situacao", int(referencia[1]), codigo, evento, pago)[0]["situacao"]
     if mudou:
-        print("doação", referencia[1], mudou, flush=True)
+        print("pagamento", referencia[1], mudou, flush=True)
 
 
 def reconferir(codigo: str, segundos: float) -> None:
@@ -687,6 +689,11 @@ def reconferir(codigo: str, segundos: float) -> None:
 
 class Doacao(BaseModel):
     reais: int = Field(ge=1, le=10_000)
+    email: str = Field("", max_length=300)
+
+
+class CompraDeVip(BaseModel):
+    reais: int = Field(ge=1, le=10_000)  # o preço que a página mostrou
     email: str = Field("", max_length=300)
 
 
@@ -714,28 +721,62 @@ def doacao_minhas(request: Request):
 def doacao_abrir(dados: Doacao, request: Request):
     if not (mp_ligado() or PIX_CHAVE):
         raise HTTPException(403, "A doação ainda não está aberta.")
-    usuario, nome = negociante(request), PIX_NOME
-    if mp_ligado():
-        email = validar_email(dados.email)
-        gerar_pix.usar(usuario)
+    usuario, email = pagador(dados.email, request)
     r = consultar("select * from site.doacao_abrir(%s, %s)", usuario, dados.reais)[0]
+    return {**cobrar(r["numero"], dados.reais, email, "doação"), "coins": r["ganho"]}
+
+
+@app.get("/api/vip")
+def vip(request: Request):
+    leituras.usar(ip_de(request))
+    return {"aberta": VIP_REAIS > 0 and (mp_ligado() or bool(PIX_CHAVE)), "automatica": mp_ligado(), "reais": VIP_REAIS, "dias": VIP_DIAS}
+
+
+@app.get("/api/vip/meu")
+def vip_meu(request: Request):
+    leituras.usar(ip_de(request))
+    return consultar("select * from site.vip_ate(%s)", usuario_atual(request))[0]
+
+
+@app.post("/api/vip", status_code=201)
+def vip_comprar(dados: CompraDeVip, request: Request):
+    if VIP_REAIS < 1 or not (mp_ligado() or PIX_CHAVE):
+        raise HTTPException(403, "O VIP não está à venda agora.")
+    usuario, email = pagador(dados.email, request)
+    if dados.reais != VIP_REAIS:
+        raise HTTPException(409, "O preço do VIP mudou. Atualize a página.")
+    numero = consultar("select site.vip_abrir(%s, %s, %s) numero", usuario, VIP_REAIS, VIP_DIAS)[0]["numero"]
+    return {**cobrar(numero, VIP_REAIS, email, f"VIP de {VIP_DIAS} dias,"), "dias": VIP_DIAS}
+
+
+def pagador(email: str, request: Request) -> tuple[str, str]:
+    usuario = negociante(request)
     if mp_ligado():
-        pedido, codigo = criar_pedido(r["numero"], dados.reais, email)
-        consultar("select site.doacao_pedido(%s, %s, %s)", r["numero"], dados.reais, pedido)
+        email = validar_email(email)
+        gerar_pix.usar(usuario)
+    return usuario, email
+
+
+def cobrar(numero: int, reais: int, email: str, oque: str) -> dict:
+    """O Pix de um pagamento já aberto no banco, do jeito que a página mostra."""
+    nome = PIX_NOME
+    if mp_ligado():
+        pedido, codigo = criar_pedido(numero, reais, email, oque)
+        consultar("select site.doacao_pedido(%s, %s, %s)", numero, reais, pedido)
         nome = quem_recebe(codigo)
         # Conta sem nome de negócio vem com um código, como BDAHFCBEG54907, que não é o que o banco mostra a quem paga.
         if re.fullmatch(r"[A-Z]+\d+", nome):
             nome = ""
     else:
-        codigo = pix(dados.reais * 100, r["numero"])
-    return {"numero": r["numero"], "coins": r["ganho"], "nome": nome, "codigo": codigo, "automatica": mp_ligado(),
+        codigo = pix(reais * 100, numero)
+    return {"numero": numero, "nome": nome, "codigo": codigo, "automatica": mp_ligado(),
             "qr": segno.make(codigo, error="m").svg_data_uri(scale=5, border=3, dark="#000", light="#fff")}
 
 
 @app.post("/api/doacao/paguei")
 def doacao_paguei(dados: DoacaoPaga, request: Request):
     if mp_ligado():
-        raise HTTPException(409, "Esta doação se confirma sozinha assim que o Pix cai.")
+        raise HTTPException(409, "Este pagamento se confirma sozinho assim que o Pix cai.")
     consultar("select site.doacao_paguei(%s, %s)", negociante(request), dados.numero)
     return {"ok": True}
 
@@ -745,11 +786,11 @@ def doacao_situacao(numero: int, request: Request):
     leituras.usar(ip_de(request))
     usuario = usuario_atual(request)
     if not 1 <= numero <= 2**62:
-        raise HTTPException(404, "Doação não encontrada.")
+        raise HTTPException(404, "Pagamento não encontrado.")
     for vez in range(2):
         linhas = consultar("select * from site.doacao_situacao(%s, %s)", usuario, numero)
         if not linhas:
-            raise HTTPException(404, "Doação não encontrada.")
+            raise HTTPException(404, "Pagamento não encontrado.")
         if vez or linhas[0]["situacao"] != "aberta" or not linhas[0]["pedido"] or not mp_ligado():
             break
         reconferir(linhas[0]["pedido"], 15)

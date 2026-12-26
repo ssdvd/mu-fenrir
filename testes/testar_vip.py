@@ -388,6 +388,41 @@ def odin():
     return "Odin: só VIP e equipe entram, com o aviso certo; quem perde o VIP lá sai em 5 minutos, e o offlevel na hora"
 
 
+def compra():
+    """VIP pago no site com o jogador online: a primeira compra, a renovação e o estorno valem na hora, e nada fica em dobro no banco."""
+    nome = "cmp" + sufixo
+    criar(nome)
+
+    def pagar(evento="pago", numero=None):
+        numero = numero or sql(f"select site.vip_abrir('{nome}', 50, 30)")
+        sql(f"update loja.doacoes set pedido = 'VIP{sufixo}{numero}' where id = {numero}")
+        for vez in ("confirmada" if evento == "pago" else "estornada", ""):  # o segundo aviso não muda nada
+            assert sql(f"select site.doacao_mercado_pago({numero}, 'VIP{sufixo}{numero}', '{evento}', 5000)") == vez, (evento, vez)
+        return numero
+
+    prazos = lambda: sql(f"""select string_agg(round("Value"::numeric, 2) || '@' || round(extract(epoch from "ValidUntil" - now()) / 86400), ' ' order by "Value" desc)
+      from data."AccountAttributeGrant" where "AccountId" = {conta(nome)}""")  # noqa: E731
+    with ThreadPoolExecutor(1) as p:
+        jogo = p.submit(jogar, nome, "esperar:4", "diz:/vip", "esperar:36", "diz:/vip", "diz:/pkclear", "esperar:14", "diz:/vip")
+        time.sleep(12)
+        pagar()
+        assert prazos() == "1.00@30 0.25@30", prazos()
+        time.sleep(12)
+        segunda = pagar()
+        time.sleep(18)
+        pagar("estornado", segunda)
+        s = jogo.result()
+    assert s.index("não é VIP") < s.index("Pagamento confirmado") and s.count("Pagamento confirmado") == 2 and "tela: vip 1" in s and "Você não é PK" in s, s
+    datas = re.findall(r"(?:Sua|sua) conta é VIP até (\d+/\d+/\d+)", s)
+    assert len(datas) == 4 and datas[1] == datas[2] and datas[3] == datas[0] != datas[1], (datas, s)
+    assert prazos() == "1.00@30 0.25@30", ("depois de sair do jogo", prazos())
+    assert "Sua conta é VIP até " + datas[0] in jogar(nome, "esperar:3", "diz:/vip") and prazos() == "1.00@30 0.25@30", prazos()
+    assert sql(f"select coalesce(max(coins), 0) from mercado.contas where conta = {conta(nome)}") == "0", "o VIP pago deu Fenrir Coins"
+    pagar()  # fora do jogo
+    assert prazos() == "1.00@60 0.25@60", prazos()
+    return "compra no site: vale na hora com o jogador online, renovar soma, o aviso repetido não, o estorno tira, e não dá Fenrir Coins"
+
+
 def mercado():
     nome = "mrc" + sufixo
     criar(nome)
@@ -412,7 +447,7 @@ def mercado():
     return "mercado: 10 anúncios no normal, 20 no VIP, e os abertos continuam quando ele vence"
 
 
-partes = [odin, experiencia, inicial, reset, confessor, helper, baus, maquina, joias, pocao, mercado]
+partes = [compra, odin, experiencia, inicial, reset, confessor, helper, baus, maquina, joias, pocao, mercado]
 falhas = 0
 with ThreadPoolExecutor(int(os.environ.get("AO_MESMO_TEMPO", 2))) as p:  # algumas partes usam duas contas, e o limite por IP é de três
     for tarefa in [p.submit(f) for f in partes if not sys.argv[3:] or f.__name__ in sys.argv[3:]]:

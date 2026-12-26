@@ -100,7 +100,7 @@ def janela_do_bau() -> list[tuple[str, str]]:
     """Abas de 1 a 10, título com o número e botão do saldo. O clique usa o do botão de baú expandido, com um número (abas() em programa.py)."""
     abas = "".join(f"""<div class="aba aba-{chr(96 + n)}" data-event-click="storage_expand_click({n})"><div class="aba-luz"></div>"""
                    f"""<span class="sharp-text sharp-centre t-aba">{nome}</span>"""
-                   f"""<div class="aba-cadeado" data-hint="Baú {nome} trancado. O Baú Extra e o VIP, na loja do jogo (X), liberam mais."><div></div></div></div>"""
+                   f"""<div class="aba-cadeado" data-hint="Baú {nome} trancado. O Baú Extra, na loja do jogo (X), e o VIP liberam mais."><div></div></div></div>"""
                    for n, nome in enumerate(ABAS_DO_BAU, 1))
     titulos = "".join(f"""<div class="titulo-bau titulo-{chr(96 + n)}"><span class="sharp-text sharp-centre t-titulo-bau" data-class-trancado="title_locked">"""
                       f"""Baú {n} ({{{{title_locked ? 'Trancado' : 'Aberto'}}}})</span></div>""" for n in range(1, 11))
@@ -172,7 +172,7 @@ def botao_da_pocao() -> list[tuple[str, str]]:
                     f"""data-event-click="my_inventory_expand_click({10 * n})"><span class="sharp-text sharp-centre sharp-middle">{10 * n or 'Não'}</span></div>"""
                     for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 0))
     novo = ("""<div class="inv-btn fp-botao fp-com-vip" data-event-click="my_inventory_expand_click(100)" data-hint="Poção automática: clique para escolher"></div>"""
-            """<div class="inv-btn fp-botao fp-sem-vip" data-event-click="my_inventory_expand_click(50)" data-hint="Poção automática: só para VIP. O VIP está na loja do jogo (X)"></div>"""
+            """<div class="inv-btn fp-botao fp-sem-vip" data-event-click="my_inventory_expand_click(50)" data-hint="Poção automática: só para VIP. O VIP é por Pix, no site mufenrironline.com.br"></div>"""
             """<div class="inv-btn fp-letra"><span id="co-pct" class="sharp-text sharp-right fp-numero fp-com-vip"></span><span class="sharp-text sharp-right fp-numero fp-sem-vip">VIP</span></div>""")
     # Antes do quadro: aberto, ele fica por cima deste botão também.
     organizar = """<div class="zen-ponta"></div><div class="inv-btn fo-botao" data-event-click="my_inventory_expand_click(101)" data-hint="Organizar o inventário"></div>"""

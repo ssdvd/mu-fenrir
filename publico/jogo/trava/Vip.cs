@@ -1,5 +1,6 @@
-// VIP da conta: 30 dias por item da loja. Quem guarda é o próprio OpenMU, em AccountAttributeGrant (atributo "Is VIP" com validade), na
-// mesma gravação em que o item da loja some. A XP a mais é outra concessão igual, que o OpenMU soma sozinho.
+// VIP da conta: 30 dias por compra, só por Pix no site. Quem guarda é o próprio OpenMU, em AccountAttributeGrant (atributo "Is VIP" com
+// validade); a XP a mais é outra concessão igual, que o OpenMU soma sozinho. O site grava direto no banco (vip.somar, no preparo.sql), e o
+// VipDoSite, aqui, passa o prazo novo para quem está no jogo. O item da loja saiu da venda, mas quem o tem guardado ainda pode usar.
 // O que muda para o VIP: reset (Reset.cs), horas de MU Helper (HorasDoHelper.cs), baús (Baus.cs e baus.sql), máquina do caos
 // (MaquinaDoCaos.cs), joias (Joias.cs), drop (ItemAMais, no Loja.cs), poção automática (PocaoAutomatica.cs), o Odin (SoParaVip.cs), os
 // anúncios no mercado (mercado.sql) e os comandos daqui.
@@ -7,6 +8,7 @@ namespace Fenrir.Trava;
 
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.AttributeSystem;
@@ -18,7 +20,9 @@ using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
 using MUnique.OpenMU.GameLogic.Resets;
+using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
+using Npgsql;
 using CharacterStatus = MUnique.OpenMU.DataModel.Entities.CharacterStatus;
 
 internal static class Vip
@@ -26,7 +30,7 @@ internal static class Vip
     /// <summary>Soma à taxa do personagem, junto com os selos: 0,25 leva os 400x do servidor a 500x.</summary>
     public const float XpAMais = 0.25f;
 
-    public const string Convite = "O VIP de 30 dias está na loja do jogo (tecla X).";
+    public const string Convite = "O VIP de 30 dias é por Pix, na página VIP do site: mufenrironline.com.br";
 
     private static readonly TimeSpan Brasilia = TimeSpan.FromHours(-3);
 
@@ -53,7 +57,53 @@ internal static class Vip
         var fim = (Ate(player) is { } ate && ate > agora ? ate : agora) + prazo;
         Conceder(player, Stats.IsVip, 1, fim);
         Conceder(player, Stats.BonusExperienceRate, XpAMais, fim);
+        Aplicar(player);
+    }
 
+    /// <summary>
+    /// Traz do banco o prazo que o site mudou com a conta em jogo. Uma concessão nova entra como já gravada (Attach): criada pelo caminho
+    /// comum, o OpenMU gravaria outra igual, e a XP a mais valeria em dobro.
+    /// </summary>
+    public static async ValueTask AtualizarAsync(Player player)
+    {
+        if (player.Account is not { } conta)
+        {
+            return;
+        }
+
+        var mudou = false;
+        foreach (var (id, atributo, valor, fim) in await BancoDaLoja.ConcessoesAsync(conta.GetId(), Stats.IsVip.Id, Stats.BonusExperienceRate.Id).ConfigureAwait(false))
+        {
+            var concessao = conta.AttributeGrants.FirstOrDefault(g => g.GetId() == id);
+            if (concessao is null)
+            {
+                // A lista da conta só aceita a classe do banco, que é interna.
+                var tipo = Type.GetType("MUnique.OpenMU.Persistence.EntityFramework.Model.AccountAttributeGrant, MUnique.OpenMU.Persistence.EntityFramework", true)!;
+                concessao = (AccountAttributeGrant)Activator.CreateInstance(tipo, true)!;
+                tipo.GetProperty("Id")!.SetValue(concessao, id);
+                concessao.Attribute = player.GameContext.Configuration.Attributes.First(a => a.Id == atributo);
+                concessao.Value = valor;
+                concessao.ValidUntil = fim;
+                player.PersistenceContext.Attach(concessao);
+                conta.AttributeGrants.Add(concessao);
+                mudou = true;
+            }
+            else if (concessao.ValidUntil?.ToUniversalTime() != fim)
+            {
+                concessao.Value = valor;
+                concessao.ValidUntil = fim;
+                mudou = true;
+            }
+        }
+
+        if (mudou)
+        {
+            Aplicar(player);
+        }
+    }
+
+    private static void Aplicar(Player player)
+    {
         // O OpenMU só aplica as concessões ao entrar no jogo. Sem isto, a XP maior valeria a partir da próxima entrada.
         var ganhos = typeof(Player).GetField("_accountAttributeGrantPowerUps", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(player);
         if (player.Attributes is { } atributos)
@@ -177,6 +227,73 @@ public class ComandosDoFenrir : IPeriodicTaskPlugIn
         }
 
         return ValueTask.CompletedTask;
+    }
+
+    public void ForceStart()
+    {
+        // Roda sozinho.
+    }
+}
+
+/// <summary>O VIP pago no site vale na hora para quem está no jogo, nos dois servidores e no /offlevel, sem sair e entrar de novo.</summary>
+[PlugIn]
+[Display(Name = "VIP do site", Description = "Aplica o VIP comprado no site a quem já está no jogo.")]
+[Guid("7C0C1E52-54D3-4C0B-9E9E-564950000020")]
+public class VipDoSite : IPeriodicTaskPlugIn
+{
+    private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(5);
+    private readonly ConditionalWeakTable<Player, StrongBox<DateTime>> _vistos = new();
+    private readonly ConditionalWeakTable<GameContext, StrongBox<DateTime>> _proximas = new();
+
+    public async ValueTask ExecuteTaskAsync(GameContext gameContext)
+    {
+        // O OpenMU chama a cada segundo, uma vez por servidor.
+        var proxima = this._proximas.GetValue(gameContext, _ => new());
+        if (DateTime.UtcNow < proxima.Value)
+        {
+            return;
+        }
+
+        proxima.Value = DateTime.UtcNow + Intervalo;
+        Dictionary<Guid, DateTime> mudaram;
+        try
+        {
+            mudaram = await BancoDaLoja.VipsMudadosAsync().ConfigureAwait(false);
+        }
+        catch (NpgsqlException)
+        {
+            return; // o banco voltando de um reinício: a próxima volta tenta de novo
+        }
+
+        if (mudaram.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var player in await gameContext.GetPlayersAsync().ConfigureAwait(false))
+        {
+            if (player.Account is not { } conta || !mudaram.TryGetValue(conta.GetId(), out var quando)
+                || this._vistos.TryGetValue(player, out var visto) && visto.Value >= quando)
+            {
+                continue;
+            }
+
+            try
+            {
+                var antes = Vip.Ate(player);
+                await Vip.AtualizarAsync(player).ConfigureAwait(false);
+                this._vistos.AddOrUpdate(player, new(quando));
+                if (Vip.Ate(player) is { } ate && (antes is null || ate > antes))
+                {
+                    player.Logger.LogInformation("VIP do site: {Conta} é VIP até {Ate:u}.", conta.LoginName, ate);
+                    await player.ShowBlueMessageAsync($"Pagamento confirmado! Sua conta é VIP até {Vip.Data(ate)}. Digite /vip para conferir.").ConfigureAwait(false);
+                }
+            }
+            catch (Exception e)
+            {
+                player.Logger.LogWarning(e, "VIP do site: falha ao atualizar um jogador.");
+            }
+        }
     }
 
     public void ForceStart()
