@@ -44,7 +44,11 @@ internal static class EfeitosDaLoja
     // O relógio do OpenMU conta em milissegundos num int, que estoura em 24,8 dias. Quem ficar mais que isto sem sair refaz ao entrar.
     private static readonly TimeSpan MaiorRelogio = TimeSpan.FromDays(20);
 
-    public sealed record Efeito(byte Numero, int Familia, int ItemAMais, params (AttributeDefinition Atributo, Func<Player, float> Valor)[] Ganhos);
+    // Ira, Magia, Defesa, Vida e Mana: o valor fixo segura quem está começando, e a parte em porcentagem, quem tem muitos resets. Ela
+    // multiplica também o que os outros buffs dão, então fica baixa de propósito: com o Demônio, o ataque vai de 1,40 para 1,44 vez.
+    private const float Porcento = 1.03f;
+
+    public sealed record Efeito(byte Numero, int Familia, int ItemAMais, params (AttributeDefinition Atributo, Func<Player, float> Valor, AggregateType Conta)[] Ganhos);
 
     /// <summary>Por item (grupo, número). O número do efeito é o do ícone no cliente. Dois da mesma família (acima de 0) não somam.</summary>
     public static readonly IReadOnlyDictionary<(byte Grupo, short Item), Efeito> Todos = new Dictionary<(byte, short), Efeito>
@@ -55,14 +59,14 @@ internal static class EfeitosDaLoja
         [(13, 63)] = new(88, 2, 50, Fixo(Stats.ManaRecoveryMultiplier, 0.05f)),
         [(13, 93)] = new(101, 3, 0, Fixo(Stats.MasterExperienceRate, 0.5f)),
         [(13, 94)] = new(102, 3, 50, Fixo(Stats.MasterExperienceRate, 1f)),
-        [(13, 104)] = new(113, 4, 0, (Stats.MaximumAbility, p => p.Attributes![Stats.Level])),
-        [(13, 105)] = new(114, 4, 0, (Stats.MaximumShield, p => p.Attributes![Stats.Level] * 10)),
+        [(13, 104)] = new(113, 4, 0, (Stats.MaximumAbility, p => p.Attributes![Stats.Level], AggregateType.AddRaw)),
+        [(13, 105)] = new(114, 4, 0, (Stats.MaximumShield, p => p.Attributes![Stats.Level] * 10, AggregateType.AddRaw)),
         [(14, 72)] = new(44, 0, 0, Fixo(Stats.AttackSpeedAny, 15)),
-        [(14, 73)] = new(45, 0, 0, Fixo(Stats.DefenseBase, 60)),
-        [(14, 74)] = new(46, 0, 0, Fixo(Stats.PhysicalBaseDmg, 30)),
-        [(14, 75)] = new(47, 0, 0, Fixo(Stats.WizardryBaseDmg, 30)),
-        [(14, 76)] = new(48, 0, 0, Fixo(Stats.MaximumHealth, 200)),
-        [(14, 77)] = new(49, 0, 0, Fixo(Stats.MaximumMana, 300)),
+        [(14, 73)] = new(45, 0, 0, Fixo(Stats.DefenseBase, 60), Vezes(Stats.DefenseBase)),
+        [(14, 74)] = new(46, 0, 0, Fixo(Stats.PhysicalBaseDmg, 30), Vezes(Stats.MinimumPhysBaseDmg), Vezes(Stats.MaximumPhysBaseDmg)),
+        [(14, 75)] = new(47, 0, 0, Fixo(Stats.WizardryBaseDmg, 30), Vezes(Stats.MinimumWizBaseDmg), Vezes(Stats.MaximumWizBaseDmg)),
+        [(14, 76)] = new(48, 0, 0, Fixo(Stats.MaximumHealth, 200), Vezes(Stats.MaximumHealth)),
+        [(14, 77)] = new(49, 0, 0, Fixo(Stats.MaximumMana, 300), Vezes(Stats.MaximumMana)),
         [(14, 97)] = new(89, 0, 0, Fixo(Stats.CriticalDamageChance, 0.2f)),
         [(14, 98)] = new(90, 0, 0, Fixo(Stats.ExcellentDamageChance, 0.2f)),
     };
@@ -72,6 +76,24 @@ internal static class EfeitosDaLoja
     /// <summary>Chance, em %, de o monstro soltar um item a mais para este jogador.</summary>
     public static int ItemAMais(Player player)
         => Todos.Values.Where(e => e.ItemAMais > 0 && player.MagicEffectList.ContainsEffect(e.Numero)).Select(e => e.ItemAMais).DefaultIfEmpty().Max();
+
+    /// <summary>O Kit PvP: Força, Batalha, Rapidez, Defesa e Vida de uma vez. No catálogo é o Pergaminho Força com nível 1.</summary>
+    public static readonly IReadOnlyList<Efeito> KitPvp = [.. new short[] { 98, 97, 72, 73, 76 }.Select(n => Todos[(14, n)])];
+
+    /// <summary>Usa vários que somam entre si. Os prazos entram no banco juntos: ou todos valem, ou nenhum.</summary>
+    public static async ValueTask UsarJuntosAsync(Player player, IReadOnlyList<Efeito> efeitos, TimeSpan prazo)
+    {
+        var personagem = player.SelectedCharacter!;
+        await BancoDaLoja.LerAsync(
+            """
+            insert into loja.efeitos as e (personagem, efeito, ate) select $1, n, now() + $3 from unnest($2) n
+            on conflict (personagem, efeito) do update set ate = greatest(e.ate, now()) + $3
+            """,
+            personagem.GetId(),
+            efeitos.Select(e => (short)e.Numero).ToArray(),
+            prazo).ConfigureAwait(false);
+        await ReativarAsync(player, personagem).ConfigureAwait(false);
+    }
 
     /// <summary>Soma o prazo ao que ainda resta do mesmo efeito. Devolve falso quando outro da mesma família está ativo.</summary>
     public static async ValueTask<bool> UsarAsync(Player player, Efeito efeito, TimeSpan prazo)
@@ -121,7 +143,9 @@ internal static class EfeitosDaLoja
         }
     }
 
-    private static (AttributeDefinition Atributo, Func<Player, float> Valor) Fixo(AttributeDefinition atributo, float valor) => (atributo, _ => valor);
+    private static (AttributeDefinition Atributo, Func<Player, float> Valor, AggregateType Conta) Fixo(AttributeDefinition atributo, float valor) => (atributo, _ => valor, AggregateType.AddRaw);
+
+    private static (AttributeDefinition Atributo, Func<Player, float> Valor, AggregateType Conta) Vezes(AttributeDefinition atributo) => (atributo, _ => Porcento, AggregateType.Multiplicate);
 
     private static async ValueTask AtivarAsync(Player player, Efeito efeito, TimeSpan resta)
     {
@@ -137,7 +161,7 @@ internal static class EfeitosDaLoja
         }
 
         var definicao = new Definicao { Number = efeito.Numero, Name = $"Loja {efeito.Numero}", SendDuration = true };
-        var ganhos = efeito.Ganhos.Select(g => new MagicEffect.ElementWithTarget(new SimpleElement(g.Valor(player), AggregateType.AddRaw), g.Atributo)).ToArray();
+        var ganhos = efeito.Ganhos.Select(g => new MagicEffect.ElementWithTarget(new SimpleElement(g.Valor(player), g.Conta), g.Atributo)).ToArray();
         await player.MagicEffectList.AddEffectAsync(new MagicEffect(resta < MaiorRelogio ? resta : MaiorRelogio, definicao, ganhos)).ConfigureAwait(false);
     }
 
@@ -325,6 +349,8 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
 
     private static readonly (byte Grupo, short Item) Passe = (13, 124);
 
+    private static readonly (byte Grupo, short Item) KitPvp = (14, 98);
+
     private static readonly Dictionary<(byte, short), AttributeDefinition> Frutas = new()
     {
         [(13, 54)] = Stats.BaseStrength, [(13, 55)] = Stats.BaseAgility, [(13, 56)] = Stats.BaseVitality,
@@ -379,6 +405,12 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
 
         if (EfeitosDaLoja.Todos.TryGetValue(chave, out var efeito))
         {
+            if (chave == KitPvp && product.ItemLevel == 1 && player.SelectedCharacter is not null)
+            {
+                await EfeitosDaLoja.UsarJuntosAsync(player, EfeitosDaLoja.KitPvp, product.Duration).ConfigureAwait(false);
+                return CashShopUseResult.Success;
+            }
+
             if (await EfeitosDaLoja.UsarAsync(player, efeito, product.Duration).ConfigureAwait(false))
             {
                 return CashShopUseResult.Success;
@@ -402,7 +434,7 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
 
         if (Frutas.TryGetValue(chave, out var atributo))
         {
-            return await DevolverPontosAsync(player, atributo).ConfigureAwait(false);
+            return product.ItemLevel == 1 ? await DevolverTudoAsync(player).ConfigureAwait(false) : await DevolverPontosAsync(player, atributo).ConfigureAwait(false);
         }
 
         if (Bilhetes.TryGetValue(chave, out var evento))
@@ -457,6 +489,39 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
         }
 
         player.Attributes[atributo] -= pontos;
+        await SomarPontosAsync(player, personagem, pontos).ConfigureAwait(false);
+        return CashShopUseResult.Success;
+    }
+
+    /// <summary>O Reset de Pontos: todos os atributos voltam ao começo da classe. No catálogo é a fruta de Força com nível 1.</summary>
+    private static async ValueTask<CashShopUseResult> DevolverTudoAsync(Player player)
+    {
+        var personagem = player.SelectedCharacter!;
+        if (player.Inventory!.EquippedItems.Any())
+        {
+            await player.ShowBlueMessageAsync("Tire todos os itens equipados antes de usar o Reset de Pontos.").ConfigureAwait(false);
+            return CashShopUseResult.CannotUse;
+        }
+
+        var gastos = (personagem.CharacterClass?.StatAttributes ?? []).Where(a => a is { IncreasableByPlayer: true, Attribute: not null })
+            .Select(a => (Atributo: a.Attribute!, a.BaseValue, Pontos: (int)(player.Attributes![a.Attribute!] - a.BaseValue))).Where(a => a.Pontos > 0).ToList();
+        if (gastos.Count == 0)
+        {
+            await player.ShowBlueMessageAsync("Seus atributos já estão no mínimo da sua classe.").ConfigureAwait(false);
+            return CashShopUseResult.CannotUse;
+        }
+
+        foreach (var (gasto, comeco, _) in gastos)
+        {
+            player.Attributes![gasto] = comeco;
+        }
+
+        await SomarPontosAsync(player, personagem, gastos.Sum(a => a.Pontos)).ConfigureAwait(false);
+        return CashShopUseResult.Success;
+    }
+
+    private static async ValueTask SomarPontosAsync(Player player, Character personagem, int pontos)
+    {
         personagem.LevelUpPoints += pontos;
         await player.InvokeViewPlugInAsync<IUpdateCharacterBaseStatsPlugIn>(p => p.UpdateCharacterBaseStatsAsync()).ConfigureAwait(false);
         if (player is RemotePlayer remoto)
@@ -465,7 +530,6 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
         }
 
         await player.ShowBlueMessageAsync($"{pontos} pontos voltaram para você distribuir.").ConfigureAwait(false);
-        return CashShopUseResult.Success;
     }
 
     // O que não couber no inventário vai para o Baú 1. Tudo ou nada: se faltar lugar nos dois, os que já entraram saem.

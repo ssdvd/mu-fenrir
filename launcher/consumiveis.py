@@ -41,7 +41,7 @@ def textos() -> dict[str, list[tuple[tuple[int, int] | None, str]]]:
         faixas = {None: valor} if isinstance(valor, list) else {(int(k.split("-")[0]), int(k.split("-")[-1])): v for k, v in valor.items()}
         saida[item] = [(faixa, fonte["partes"].get(t, t)) for faixa, linhas in faixas.items() for t in linhas]
 
-    loja = {"-".join(map(str, i["item"])): i for i in ler("loja")["itens"].values()}
+    loja = {"-".join(map(str, i["item"])): i for i in reversed(ler("loja")["itens"].values())}  # o kit usa o desenho de um item avulso, que vem antes
     for item in fonte["da-loja"]:
         linhas = loja[item]["texto"].split("#") + [prazo(loja[item]["opcoes"])]
         assert item not in saida, item

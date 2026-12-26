@@ -106,7 +106,7 @@ print("ok W Coin antigos viram Fenrir Coins uma vez só")
 
 # Os que não somam com um já ligado, ou que não servem para esta classe, ficam para depois.
 # A Expansão do Baú só vende para quem tem os 10 baús: quem testa é o testar_baus.py.
-fora = {"bau", "selo-ascensao", "selo-divindade", "mestre-ascensao", "aura-ag", "fruta-comando", "fruta-agilidade", "fruta-vitalidade", "fruta-energia"}
+fora = {"bau", "selo-ascensao", "selo-divindade", "mestre-ascensao", "aura-ag"}
 todos = [c for lista in CONFIG["categorias"]["normal"].values() for c in lista if c not in fora]
 erros = []
 for i in range(0, len(todos), 9):
@@ -119,8 +119,16 @@ for i in range(0, len(todos), 9):
 assert not erros, erros
 print(f"ok {len(todos)} itens comprados com Fenrir Coins e usados")
 
+assert sql(f"""select sum(s."Value" - a."BaseValue") from data."StatAttribute" s join data."Character" c on c."Id" = s."CharacterId" join config."StatAttributeDefinition" a
+  on a."CharacterClassId" = c."CharacterClassId" and a."AttributeId" = s."DefinitionId" where a."IncreasableByPlayer" and c."Name" = '{LIA}'""") == "0", "sobrou ponto nos atributos"
+assert int(sql(f"""select "LevelUpPoints" from data."Character" where "Name" = '{LIA}'""")) >= 2500 + 500, "o Reset de Pontos não devolveu tudo"
+print("ok Reset de Pontos: todos os atributos no começo e os pontos de volta")
+# As frutas de um atributo saíram da venda, mas a comprada antes ainda se usa; a de Comando é recusada, porque a classe não é a dela.
+assert not [p for p in PACOTES if p["chave"].startswith("fruta-")]
+sql(f"""insert into data."CashShopStorageItem" ("Id", "AccountId", "ProductSequence", "PriceSequence", "IsGift", "AddedAt")
+  select gen_random_uuid(), "Id", {PRODUTOS["fruta-comando"]["seq"]}, {PRODUTOS["fruta-comando"]["opcoes"][0]["seq"]}, false, now() from data."Account" where "LoginName" = '{LIA}'""")
 efeitos = sql(f"""select string_agg(efeito::text, ',' order by efeito) from loja.efeitos e join data."Character" p on p."Id" = e.personagem where p."Name" = '{LIA}'""")
-de_novo = bot(LIA, comprar("selo-riqueza"), usar("selo-riqueza"), comprar("selo-ascensao"), usar("selo-ascensao"), comprar("fruta-comando"), usar("fruta-comando"))
+de_novo = bot(LIA, comprar("selo-riqueza"), usar("selo-riqueza"), comprar("selo-ascensao"), usar("selo-ascensao"), usar("fruta-comando"))
 ligados = set(re.findall(r'"efeito","numero":(\d+),"ligado":true', de_novo.split("> ")[0]))
 assert ligados == set(efeitos.split(",")), (ligados, efeitos)
 assert sql(f"""select round(extract(epoch from ate - now()) / 86400) from loja.efeitos e join data."Character" p on p."Id" = e.personagem where p."Name" = '{LIA}' and efeito = 41""") == "2"
@@ -148,6 +156,18 @@ saida = bot(RUI, *["/vip"] * 3)
 assert "as 24 horas acabaram" in saida and sql(f"select count(*) {do_anel}") == "0", saida
 print("ok prazos: só 1 dia à venda, o antigo de 30 vale, e o anel dura 24 horas do relógio sem gastar")
 
+sql(f"delete from loja.efeitos where personagem = {do_rui}")
+saida = bot(RUI, comprar("kit-pvp"), usar("kit-pvp"), "/vip", usar("kit-pvp"))
+assert saida.count("uso: 0") == 1, saida
+assert sql(f"select string_agg(efeito || '@' || round(extract(epoch from ate - now()) / 3600), ' ' order by efeito) from loja.efeitos where personagem = {do_rui}") == "44@24 45@24 48@24 89@24 90@24", saida
+print("ok Kit PvP: um uso liga os cinco pergaminhos por 24 horas")
+
+em_pontos = {k: (x["opcoes"], PRODUTOS[k.replace("g-", "", 1) if k.startswith("g-") else k.replace("kit-goblin-", "kit-")]["opcoes"]) for k, x in PRODUTOS.items() if k.startswith(("g-", "kit-goblin-"))}
+assert len(em_pontos) == 29 and all([o["preco"] for o in g] == [150 * o["preco"] for o in c] for g, c in em_pontos.values()), em_pontos
+saida = bot(RUI, "saldo", comprar("g-kit-pvp", "Goblin"), usar("g-kit-pvp"), comprar("g-demonio", "Goblin"), usar("g-demonio"), "saldo")
+assert saida.count("uso: 0") == 2 and saldos(saida)[0][2] - saldos(saida)[-1][2] == 3000 + 750, saida
+print("ok buffs e mascotes por Pontos Goblin, a 150 por Fenrir Coin")
+
 goblin = [c for lista in CONFIG["categorias"]["goblin"].values() for c in lista]
 saida = bot(LIA, *[a for c in goblin[:8] for a in (comprar(c, "Goblin"), usar(c))])
 assert saida.count("compra: 0") == 8 and saida.count("uso: 0") == 8, saida
@@ -171,7 +191,7 @@ saida = bot(MUITAS, comprar("kit-kundun-5", opcao=1), usar("kit-kundun-5", 1), "
 assert "compra: 0" in saida and "uso: 0" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 0), saida
 assert saldos(saida)[-1] == (1000 - 75, 0, 10000), saldos(saida)
 saida = bot(MUITAS, comprar("kit-goblin-kundun-5", "Goblin"), usar("kit-goblin-kundun-5"), "saldo")
-assert "20 de 20 foram para o Baú 1" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 20) and saldos(saida)[-1] == (925, 0, 8500), saida
+assert "20 de 20 foram para o Baú 1" in saida and (caixas(MUITAS, "inventario"), caixas(MUITAS, "bau")) == (60, 20) and saldos(saida)[-1] == (925, 0, 5500), saida
 # Comprado avulso antes dos kits e ainda não usado: 97 caixas, que cabem no baú, e mais 60, que já não cabem.
 avulsas = PRODUTOS["kundun-5"]
 assert "kundun-5" not in {p["chave"] for p in PACOTES}
@@ -233,19 +253,19 @@ codigo, corpo = rui.pedir("doacao", {"reais": 40})
 assert (codigo, corpo["coins"]) == (201, 40) and "540540.00" in corpo["codigo"], corpo
 numero = corpo["numero"]
 codigo, corpo = rui.pedir("doacao", {"reais": 60})  # mudou de ideia: mesmo número, outra faixa
-assert (codigo, corpo["numero"], corpo["coins"]) == (201, numero, 63), corpo
+assert (codigo, corpo["numero"], corpo["coins"]) == (201, numero, 66), corpo
 assert "Nenhuma doação" in bot(GM, "/doacoes")
 assert rui.pedir("doacao/paguei", {"numero": numero})[0] == 200 and rui.pedir("doacao/paguei", {"numero": numero})[0] == 409
 assert Navegador(LIA).pedir("doacao/paguei", {"numero": numero})[0] == 409
 tinha = rui.pedir("mercado/conta")[1]["carteira"]["coins"]
 assert "Nº" not in bot(RUI, "/doacoes", f"/doacao {numero} sim"), "jogador comum viu as doações"
 equipe = bot(GM, "/doacoes", f"/doacao {numero} sim", f"/doacao {numero} sim", "/doacao 999999 sim")
-assert f"Nº {numero}: R$ 60,00 de {RUI} por 63" in equipe and f"{RUI}: +63 Fenrir Coins" in equipe and "já foi confirmada" in equipe and "Não existe" in equipe, equipe
-assert rui.pedir("doacao/minhas")[1][0]["situacao"] == "confirmada" and rui.pedir("mercado/conta")[1]["carteira"]["coins"] == tinha + 63
+assert f"Nº {numero}: R$ 60,00 de {RUI} por 66" in equipe and f"{RUI}: +66 Fenrir Coins" in equipe and "já foi confirmada" in equipe and "Não existe" in equipe, equipe
+assert rui.pedir("doacao/minhas")[1][0]["situacao"] == "confirmada" and rui.pedir("mercado/conta")[1]["carteira"]["coins"] == tinha + 66
 print("ok doação: o valor define a faixa, e só vira Fenrir Coins quando a equipe confirma, uma vez só")
 
 antes = saldos(bot(RUI, "saldo"))[0]
-assert antes[0] == tinha + 63, (antes, tinha)
+assert antes[0] == tinha + 66, (antes, tinha)
 troca = bot(RUI, comprar("troca-g-100", "Converter"), usar("troca-g-100"), "saldo")
 assert saldos(troca)[-1] == (antes[0] - 10, 0, antes[2] + 500), troca
 sql(f"""update mercado.contas set coins = 4 where conta = (select "Id" from data."Account" where "LoginName" = '{RUI}')""")

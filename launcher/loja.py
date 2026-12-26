@@ -6,6 +6,7 @@ Mudou preço, item ou texto? Suba o último número de "versao" no loja.json, ro
 catálogo quando a versão muda, e o cliente abre a pasta da versão que o servidor manda.
 """
 import json
+import re
 from pathlib import Path
 
 AQUI = Path(__file__).parent
@@ -53,6 +54,10 @@ def montar() -> tuple[dict, list[dict], dict[str, dict]]:
     for n, (chave, item) in enumerate(loja["itens"].items()):
         antigo = item.get("antigo")
         texto = loja["textos"].get(item["texto"], item["texto"])
+        if texto.startswith("@como:"):  # o mesmo item em outra moeda; o preço do kit separado muda junto
+            outro = loja["itens"][texto[6:]]
+            texto, vezes = outro["texto"], item["opcoes"][0][0] // outro["opcoes"][0][0]
+            texto = re.sub(r"(Separados, custam )(\d+)", lambda m: m[1] + f"{int(m[2]) * vezes:,}".replace(",", "."), texto)
         assert "@" not in item["nome"] + texto and "|" not in texto, chave
         opcoes = [{"preco": o[0], "dias": o[1] if len(o) > 1 else 0, "qtd": o[2] if len(o) > 2 else 1,
                    "seq": antigo[1] if antigo else 3000 + 10 * n + i} for i, o in enumerate(item["opcoes"])]
@@ -241,7 +246,7 @@ def sql() -> str:
         linhas_i += [f"  ({GUARDADOS}, {x['seq']}, {o['seq']}, {o['preco']}, {x['item'][0]}, {x['item'][1]}, {x['nivel']}, {o['qtd']}, {o['dias']})"
                      for o in x["guardadas"] + ([] if chave in a_venda else x["opcoes"])]
     linhas_i.sort(key=lambda linha: [int(n) for n in linha.strip(" ()").split(", ")])
-    novos = {tuple(x["item"]): x["nome"] for x in produtos.values() if x["item"][0] in (13, 14)}
+    novos = {tuple(x["item"]): x["nome"] for x in reversed(produtos.values()) if x["item"][0] in (13, 14)}  # em kit e avulso, o nome é o do avulso, que vem antes
     novos[14, 120] = "Moeda da loja"
     linhas_n = [f"  ({g}, {n}, {aspas(nome)}, {255 if (g, n) in ((14, 70), (14, 71), (14, 133)) else 1})" for (g, n), nome in sorted(novos.items())]
     modelo = (AQUI / "loja.modelo.sql").read_text(encoding="utf-8")

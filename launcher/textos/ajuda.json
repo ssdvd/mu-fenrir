@@ -17,7 +17,7 @@
    ["20 a 50", "Devias e Dungeon", "Nível 19 ao 55"],
    ["50 a 140", "Lost Tower, Atlans e Arena", "Nível 43 ao 148"],
    ["140 em diante", "Tarkan, Aida, Icarus, Kanturu e Karutan", "Nível 70 para cima"]], 2],
-  ["aviso", "14-53", "Personagem novo ganha *experiência em dobro* nas primeiras 24 horas de jogo. O tempo só corre com ele conectado, e o chat mostra quanto falta quando você entra."]]},
+  ["aviso", "14-53", "Personagem novo ganha *experiência em dobro* por 24 horas a partir da criação, dentro ou fora do jogo. O chat mostra quanto falta quando você entra."]]},
  {"nome": "Teclas", "item": "14-23", "blocos": [
   ["titulo", "Teclas", "As janelas e os atalhos do jogo."],
   ["duas", [
@@ -76,7 +76,7 @@
    ["h", "Evolução"], ["etapas", [["Lutador da Fúria", "ao criar"], ["Mestre do Punho", "nível 400"]]],
    ["h", "Atributos ao criar"], ["numeros", [["Força", 32], ["Agilidade", 27], ["Vitalidade", 25], ["Energia", 20]]], ["p", "Ganha 7 pontos por nível. Usa luvas de combate no lugar das do set, e entra nos mapas com um terço a menos do nível pedido."],
    ["h", "Sets, com o nível do monstro que já deixa a peça"], ["sets", 24],
-   ["h", "Como liberar"], ["p", "Tenha um personagem de nível 150 na conta, ou use a carta da loja (tecla X)."]]},
+   ["h", "Como liberar"], ["p", "Tenha um personagem de nível 150 na conta."]]},
   {"nome": "Gladiador Mágico", "detalhe": "220", "blocos": [
    ["titulo", "Gladiador Mágico", "Mistura espada e magia. Começa em Lorencia."],
    ["itens", ["8-15", "9-15", "10-15", "11-15", "0-14"], "Set do Corvo da Tempestade e Espada do Relâmpago"],
@@ -149,7 +149,7 @@
   ["h", "Bom saber"],
   ["p", "Todo personagem começa com *5 resets* e mais *1.500 pontos*, que voltam a cada reset. Com VIP, cada reset rende *10% a mais*, para sempre."],
   ["p", "Cada atributo vai até *32.767*. A classe, os itens e as habilidades continuam com você."],
-  ["p", "Colocou pontos no lugar errado? As frutas de reset, na loja do jogo, devolvem até 200 por vez. O VIP devolve todos com o */resetstats*, por 1 milhão de Zen."],
+  ["p", "Colocou pontos no lugar errado? O Reset de Pontos, na loja do jogo, devolve todos. O VIP faz isso com o */resetstats*, por 1 milhão de Zen."],
   ["aviso", "14-53", "O /resetinfo mostra quanto custa e quanto rende o seu próximo reset."]]}
 ]},
 {"grupo": "Mundo", "categorias": [
@@ -503,7 +503,7 @@
    ["titulo", "Loja do jogo", "Abre com a tecla X. Cada item explica o que faz."],
    ["p", "Tem selos de experiência, pergaminhos, mascotes, poções e mais espaço no inventário e nos baús."],
    ["h", "As moedas"],
-   ["tabela", ["Moeda", "Como conseguir"], [["Fenrir Coins", "Cada real doado por Pix, na página Doar do site, vale 1, e a partir de R$ 50 vem um bônus. Também vendendo no mercado, em eventos da equipe e de presente de outro jogador"], ["Pontos Goblin", "Caçando: 100 a cada hora, sozinho ou em grupo. Parado não conta. Ou trocando Fenrir Coins: cada uma vale 50"]]],
+   ["tabela", ["Moeda", "Como conseguir"], [["Fenrir Coins", "Cada real doado por Pix, na página Doar do site, vale 1, e a partir de R$ 50 vem um bônus. Também vendendo no mercado, em eventos da equipe e de presente de outro jogador"], ["Pontos Goblin", "Caçando: 100 a cada hora, sozinho ou em grupo. Parado não conta. Ou trocando Fenrir Coins: cada uma vale 50. Compram joias, caixas, buffs e mascotes"]]],
    ["aviso", "14-53", "O que você compra vai para o Baú da loja. Clique no item e em Usar."]]},
   {"nome": "Loja: bônus", "blocos": [
    ["titulo", "Loja: bônus de 24 horas", "O tempo começa no Usar e corre também *fora do jogo*."],
@@ -513,7 +513,7 @@
     ["<i 13-62>", "Selo da Cura", "Mais experiência e vida aos poucos"],
     ["<i 13-63>", "Selo da Divindade", "Mais itens e mana aos poucos"],
     ["<i 13-104>", "Auras", "Mais AG ou mais SD máximo"],
-    ["<i 14-74>", "Pergaminhos", "Velocidade, defesa, ataque, magia, vida, mana, crítico ou excelente"],
+    ["<i 14-74>", "Pergaminhos", "Velocidade, defesa, ataque, magia, vida, mana, crítico ou excelente. O Kit PvP junta cinco"],
     ["<i 13-64>", "Demônio e Esqueleto", "Mais ataque. O Esqueleto também dá experiência"],
     ["<i 13-65>", "Espírito do Guardião", "Reduz o dano recebido"],
     ["<i 13-80>", "Panda e Unicórnio", "Mais defesa, e experiência ou Zen"],
@@ -522,19 +522,18 @@
   {"nome": "Loja: outros", "blocos": [
    ["titulo", "Loja: outros itens", "Os preços estão na loja, na tecla X."],
    ["tabela", ["", "Item", "O que faz"], [
-    ["<i 14-11>", "Kits de Caixas de Kundun", "20 ou 60 caixas do mesmo nível, do +1 ao +5. O de 20 também sai por Pontos Goblin"],
+    ["<i 14-11>", "Kits de Caixas de Kundun", "20 ou 60 caixas do mesmo nível, do +1 ao +5"],
     ["<i 14-13>", "Pacotes de joias", "Bênção, Alma, Caos, Vida e Harmonia, por Pontos Goblin"],
     ["<i 14-162>", "Mochila Mágica", "Mais espaço no inventário do personagem, até 4 vezes"],
     ["<i 14-144>", "Baú Extra e Expansão do Baú", "Mais espaço nos baús da conta, para sempre"],
-    ["<i 14-169>", "Lutador da Fúria", "Libera a classe na sua conta, sem precisar do nível 150"],
-    ["<i 13-54>", "Reset de atributo", "Tira até 200 pontos de um atributo e devolve para distribuir"],
+    ["<i 13-54>", "Reset de Pontos", "Devolve todos os seus pontos para distribuir de novo"],
     ["<i 13-46>", "Bilhetes", "Entrada do Devil Square, do Blood Castle ou do Chaos Castle"],
     ["<i 14-70>", "Poções de Elite", "Enchem toda a vida, a mana ou o SD"],
     ["<i 14-87>", "Itens de cerejeira", "Mais ataque, mana ou vida por 30 minutos"]]],
    ["aviso", "14-18", "O que não couber no inventário vai para o *Baú 1*."]]},
   {"nome": "VIP: jogo", "blocos": [
    ["titulo", "VIP e conta normal: no jogo", "30 dias, por Pix, na página VIP do site. Vale para a conta toda."],
-   ["tabela", ["", "Normal", "VIP"], [["Servidores", "Thor", "Thor e *Odin*"], ["Experiência", "400x", "*500x*"], ["Drop de itens", "30% das mortes", "*40% das mortes*"], ["Reset", "Nível 400, com o Leo", "Nível 380, com o Leo ou */reset*"], ["Pontos por reset", "Os da tabela", "*10% a mais*, para sempre"], ["MU Helper e /offlevel, juntos", "8 horas por dia", "*16 horas por dia*"], ["Poção automática", "Só de vida, com o MU Helper", "Vida e mana, no botão do inventário"], ["Baús", "2, mais os que comprar", "*3 a mais*"], ["Itens à venda no mercado", "10", "*20*"], ["Limpar o PK", "Confessor, com Zen", "*/pkclear*, de graça"], ["Redistribuir pontos", "Frutas da loja", "*/resetstats*, por 1 milhão de Zen"], ["Falar com o servidor todo", "Não", "*/post* e */world*"]]],
+   ["tabela", ["", "Normal", "VIP"], [["Servidores", "Thor", "Thor e *Odin*"], ["Experiência", "400x", "*500x*"], ["Drop de itens", "30% das mortes", "*40% das mortes*"], ["Reset", "Nível 400, com o Leo", "Nível 380, com o Leo ou */reset*"], ["Pontos por reset", "Os da tabela", "*10% a mais*, para sempre"], ["MU Helper e /offlevel, juntos", "8 horas por dia", "*16 horas por dia*"], ["Poção automática", "Só de vida, com o MU Helper", "Vida e mana, no botão do inventário"], ["Baús", "2, mais os que comprar", "*3 a mais*"], ["Itens à venda no mercado", "10", "*20*"], ["Limpar o PK", "Confessor, com Zen", "*/pkclear*, de graça"], ["Redistribuir pontos", "Item da loja", "*/resetstats*, por 1 milhão de Zen"], ["Falar com o servidor todo", "Não", "*/post* e */world*"]]],
    ["aviso", "14-53", "Os selos da loja somam com a experiência e com o drop do VIP."]]},
   {"nome": "VIP: chances", "blocos": [
    ["titulo", "VIP e conta normal: chances", "As mesmas para todo tipo de item."],

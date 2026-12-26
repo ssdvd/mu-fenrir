@@ -62,7 +62,7 @@ def site(monkeypatch):
             chamadas.append(("vip", v))
             return [{"numero": 8}]
         if "doacao_faixas" in sql:
-            return [{"ate": 49, "bonus": 0}, {"ate": 10000, "bonus": 15}]
+            return [{"ate": 49, "bonus": 0}, {"ate": 10000, "bonus": 20}]
         if "doacao_" in sql:
             chamadas.append(("doacao", v))
             return [{"numero": 7, "ganho": 250}]
@@ -252,7 +252,7 @@ def test_envio_tenta_de_novo_e_nao_registra_o_endereco(monkeypatch, capsys):
 
 
 def test_doacao(site, monkeypatch):
-    assert site.get("/api/doacao").json() == {"aberta": False, "automatica": False, "faixas": [{"ate": 49, "bonus": 0}, {"ate": 10000, "bonus": 15}]}
+    assert site.get("/api/doacao").json() == {"aberta": False, "automatica": False, "faixas": [{"ate": 49, "bonus": 0}, {"ate": 10000, "bonus": 20}]}
     assert site.post("/api/doacao", json={"reais": 10}).status_code == 403  # sem chave Pix não abre
     monkeypatch.setattr(p, "PIX_CHAVE", "chave@exemplo.com")
     assert site.post("/api/doacao", json={"reais": 10}).status_code == 401
