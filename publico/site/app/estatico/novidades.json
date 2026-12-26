@@ -1,36 +1,40 @@
 [
   {
-    "versao": "1.5.1",
+    "versao": "1.6.0",
     "data": "2026-12-26",
-    "resumo": "Quem passou da vez agora consegue fazer a missão do herói e a do combo, mesmo na terceira classe.",
-    "melhorou": [
+    "resumo": "Agora 1 Fenrir Coin vale R$ 1. VIP por Pix, kits de Caixas de Kundun, caixas novas nos eventos e nos bosses, e mais excelentes na caça.",
+    "novo": [
+      "Agora 1 Fenrir Coin vale R$ 1. O seu saldo, os anúncios abertos no mercado e os pacotes guardados foram divididos por 10, sempre arredondando para cima, e a loja tem preços novos. No lugar do multiplicador, a doação ganha bônus: 10% a partir de R$ 50, 15% a partir de R$ 100 e 20% a partir de R$ 200. Cada Fenrir Coin troca por 50 Pontos Goblin.",
       "O VIP de 30 dias agora é vendido só por Pix, na página VIP do site, e entra na conta sozinho depois do pagamento, até com você no jogo. Ele saiu da loja das Fenrir Coins. Quem já é VIP continua com os dias que tem, e o VIP comprado e ainda não usado segue no Baú da loja.",
+      "As Caixas de Kundun agora são vendidas em kits de 20 ou de 60, do +1 ao +5, e cada caixa sai muito mais barata: a +5 custava o equivalente a R$ 64 e sai por R$ 1,25 no kit de 60. Os kits também se compram com Pontos Goblin.",
+      "Chegou o Kit PvP: os pergaminhos Força, Batalha, Rapidez, Defesa e Vida juntos, por 20 Fenrir Coins, e um clique liga os cinco.",
+      "Chegou o Reset de Pontos, por 5 Fenrir Coins: ele devolve todos os pontos dos atributos de uma vez, no lugar das cinco frutas que devolviam 200 cada. As frutas já compradas ainda se usam.",
+      "Blood Castle, Devil Square e Chaos Castle agora dão Caixas de Fita: uma para cada um do grupo que vence o Blood Castle, uma para os 4 primeiros da Devil Square e duas para o vencedor do Chaos Castle. A cor é sorteada, e toda fita dá uma arma ou peça de set excelente.",
+      "Com sorte, os bosses deixam também uma Caixa de Chocolate, além das de Kundun. A rosa dá joias, a vermelha dá um anel ou pendente excelente e a azul dá armas e sets excelentes fortes. Rosa e vermelha vêm de Balrog, Hydra e Zaikan; a azul, de Erohim, Selupan e das Kalimas 5 a 7."
+    ],
+    "melhorou": [
+      "Item excelente agora cai 5 vezes mais na caça comum: 1 a cada 2.000 mortes, em média, de monstros do nível 25 para cima. E ele pode vir full, com sorte e 2 opções, com a mesma chance das Caixas de Kundun.",
+      "Anéis e pendentes excelentes agora caem de +0 a +4, de monstros, bosses e caixas. Quanto maior o nível, mais raro. Antes vinham sempre +0.",
+      "Os Pontos Goblin agora são de quem caça: 100 a cada hora matando monstros, com ou sem o MU Helper, sozinho ou ao lado do seu grupo. O tempo parado não conta mais, e quem para e volta continua de onde estava.",
       "Chegou à terceira classe sem a missão do herói? Fale com o Marlon, a partir do nível 220: ele oferece a mesma missão, por 3 milhões de Zen e um Anel da Honra. Ela dá mais 1 ponto por nível, também pelos níveis acima do 220 que você já tem, e a Flecha Infinita para a Elfa.",
       "O mesmo vale para a missão do combo do Cavaleiro, por 2 milhões de Zen e uma Pedra Negra. O Mestre da Lâmina que não a fez pode fazer agora.",
       "Vale também para quem está na segunda classe e já terminou a primeira missão do Devin.",
       "O Anel da Honra e a Pedra Negra, das missões do herói e do combo, caem 5 vezes mais: 1 a cada 200 mortes, em média. Continuam caindo só com a missão ativa.",
-      "Abrir e fechar o inventário, os atributos e as outras janelas laterais não dá mais aquela travada no jogo.",
-      "O jogo não engasga mais a cada mensagem que aparece no canto da tela durante a caça.",
-      "Anéis e pendentes excelentes agora caem de +0 a +4, de monstros, bosses e caixas. Quanto maior o nível, mais raro. Antes vinham sempre +0.",
-      "Item excelente agora cai 5 vezes mais na caça comum: 1 a cada 2.000 mortes, em média, de monstros do nível 25 para cima. E ele pode vir full, com sorte e 2 opções, com a mesma chance das Caixas de Kundun.",
-      "Os Pontos Goblin agora são de quem caça: 100 a cada hora matando monstros, com ou sem o MU Helper, sozinho ou ao lado do seu grupo. O tempo parado não conta mais, e quem para e volta continua de onde estava.",
-      "Quem fica 15 minutos sem fazer nada volta para a tela de login, com aviso no chat 2 minutos antes. Não vale para quem está no MU Helper, no /offlevel, com a loja pessoal aberta, em evento ou em duelo.",
-      "Os mascotes e os anéis de transformação da loja agora valem 24 horas corridas a partir do uso, sem gastar. Antes os mascotes sumiam conforme o dano, e os anéis, em 3 horas e meia vestidos. A descrição do item mostra até quando ele vale. Os que você já tem ganham 24 horas ao entrar no jogo.",
-      "Agora 1 Fenrir Coin vale R$ 1. O seu saldo, os anúncios abertos no mercado e os pacotes guardados foram divididos por 10, sempre arredondando para cima, e a loja tem preços novos. No lugar do multiplicador, a doação ganha bônus: 10% a partir de R$ 50, 15% a partir de R$ 100 e 20% a partir de R$ 200. Cada Fenrir Coin troca por 50 Pontos Goblin.",
-      "Chegou o Reset de Pontos, por 5 Fenrir Coins: ele devolve todos os pontos dos atributos de uma vez, no lugar das cinco frutas que devolviam 200 cada. As frutas já compradas ainda se usam.",
       "Selos, auras, pergaminhos, mascotes, anéis e o Kit PvP agora também se compram com Pontos Goblin, que você ganha jogando.",
       "Na aba Goblin, as Joias do Caos, da Vida e da Harmonia e os itens de cerejeira ficaram bem mais baratos.",
-      "Chegou o Kit PvP: os pergaminhos Força, Batalha, Rapidez, Defesa e Vida juntos, por 20 Fenrir Coins, e um clique liga os cinco.",
-      "As Caixas de Kundun agora são vendidas em kits de 20 ou de 60, do +1 ao +5, e cada caixa sai muito mais barata: a +5 custava o equivalente a R$ 64 e sai por R$ 1,25 no kit de 60. Os kits também se compram com Pontos Goblin.",
-      "A carta do Lutador da Fúria saiu da loja: a classe já se abre de graça com um personagem de nível 150. Quem comprou a carta e ainda não usou continua podendo usar.",
       "Os pergaminhos Ira, Magia, Defesa, Vida e Mana ficaram mais fortes para quem tem muitos resets: além do valor de sempre, somam mais 3% do que o seu personagem tem.",
       "Selos, auras e pergaminhos da loja agora são vendidos só por 1 dia. O que você já comprou por 7 ou 30 dias continua valendo.",
+      "Os mascotes e os anéis de transformação da loja agora valem 24 horas corridas a partir do uso, sem gastar. Antes os mascotes sumiam conforme o dano, e os anéis, em 3 horas e meia vestidos. A descrição do item mostra até quando ele vale. Os que você já tem ganham 24 horas ao entrar no jogo.",
       "O bônus de novato, com experiência em dobro, agora vale 24 horas corridas desde a criação do personagem, dentro ou fora do jogo. Quem já tinha o bônus fica com o tempo que faltava, contado do mesmo jeito a partir da próxima entrada.",
-      "Os itens de cerejeira e do Jack O'Lantern não se perdem mais quando você sai do jogo: o efeito volta com o tempo que falta, e o relógio corre também fora do jogo.",
-      "Blood Castle, Devil Square e Chaos Castle agora dão Caixas de Fita: uma para cada um do grupo que vence o Blood Castle, uma para os 4 primeiros da Devil Square e duas para o vencedor do Chaos Castle. A cor é sorteada, e toda fita dá uma arma ou peça de set excelente.",
-      "Com sorte, os bosses deixam também uma Caixa de Chocolate, além das de Kundun. A rosa dá joias, a vermelha dá um anel ou pendente excelente e a azul dá armas e sets excelentes fortes. Rosa e vermelha vêm de Balrog, Hydra e Zaikan; a azul, de Erohim, Selupan e das Kalimas 5 a 7.",
       "A Caixa da Sorte agora dá só joias, sem Zen e sem item comum.",
+      "A carta do Lutador da Fúria saiu da loja: a classe já se abre de graça com um personagem de nível 150. Quem comprou a carta e ainda não usou continua podendo usar.",
+      "Quem fica 15 minutos sem fazer nada volta para a tela de login, com aviso no chat 2 minutos antes. Não vale para quem está no MU Helper, no /offlevel, com a loja pessoal aberta, em evento ou em duelo.",
       "O guia (F1) mostra o que vem em cada caixa e onde conseguir."
+    ],
+    "corrigido": [
+      "Abrir e fechar o inventário, os atributos e as outras janelas laterais não dá mais aquela travada no jogo.",
+      "O jogo não engasga mais a cada mensagem que aparece no canto da tela durante a caça.",
+      "Os itens de cerejeira e do Jack O'Lantern não se perdem mais quando você sai do jogo: o efeito volta com o tempo que falta, e o relógio corre também fora do jogo."
     ]
   },
   {
