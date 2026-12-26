@@ -1,6 +1,6 @@
 /* Trava ao abrir e fechar janela. Fonte de launcher/codigo/espaco.json; para refazer: python launcher/codigo/montar.py espaco
 
-   A cada janela lateral que abre ou fecha, o jogo publica quanto da tela sobrou (--world-left, --world-right, --workspace-top e
+   A cada janela lateral que abre ou fecha, e a cada mensagem que muda a altura do quadro do sistema, o jogo publica quanto da tela sobrou (--world-left, --world-right, --workspace-top e
    --workspace-bottom) na raiz da interface. Uma variável que muda na raiz faz o RmlUi refazer o estilo de todas as telas, e o jogo parava
    por isso. Só quatro telas leem essas medidas: efeitos, grupo, minimapa e durabilidade. Aqui a medida vai direto para elas.
    Fica no lugar de Element::SetProperty nas quatro chamadas de PublishWorkspaceBounds. A raiz recebe só a primeira medida, que vale para

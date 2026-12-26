@@ -1,7 +1,8 @@
 [
   {
     "melhorou": [
-      "Abrir e fechar o inventário, os atributos e as outras janelas laterais não dá mais aquela travada no jogo."
+      "Abrir e fechar o inventário, os atributos e as outras janelas laterais não dá mais aquela travada no jogo.",
+      "O jogo não engasga mais a cada mensagem que aparece no canto da tela durante a caça."
     ]
   },
   {
