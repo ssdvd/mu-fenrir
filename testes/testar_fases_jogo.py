@@ -108,7 +108,7 @@ def missoes(numeros, chance=None):
 sql("select fases.drops_por_mapa(); select fases.joias_dos_monstros()")  # se uma rodada anterior parou no meio, a chance ainda está alta
 if missoes("0, 1") == ["1"] * 8:
     missoes("0, 1", 0.005)
-assert missoes("0, 1") == ["0.005"] * 8 and missoes("2, 3") == ["0.001"] * 5, "chance dos itens das missões"
+assert missoes("0, 1") == ["0.005"] * 8 and missoes("2, 3") == ["0.005"] * 5, "chance dos itens das missões"
 antes = sql(ESTADO)
 assert sql("select fase from fases.estado") == "1"
 desde = sql("select mudou_em from fases.estado")
