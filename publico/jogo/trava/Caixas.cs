@@ -1,5 +1,5 @@
-// Caixas de item: a que dá equipamento passa a dar sempre um item excelente, nunca zen. A Caixa da Sorte, o Anel do Mago e as que não
-// têm equipamento (joias, fogos, festa) seguem como no OpenMU. O item sai da lista de excelentes da própria caixa ou, se ela não tem uma, do que ela já
+// Caixas de item: a que dá equipamento passa a dar sempre um item excelente, nunca zen. O Anel do Mago e as que não têm equipamento
+// (joias, fogos, festa) seguem como no OpenMU. As fitas, os chocolates e a Caixa da Sorte têm lista nossa (ConteudoDasCaixas.cs). Nas outras o item sai da lista de excelentes da própria caixa ou, se ela não tem uma, do que ela já
 // dava; as fases de itens e o limite de opções (fases.json) continuam valendo. As chances mudam no painel.
 // A abertura original (ItemBoxDroppedPlugIn) fica desligada no preparo.sql.
 namespace Fenrir.Trava;
@@ -33,14 +33,16 @@ public static class SorteioDaCaixa
     {
         if (caixa.Group == 13 || (caixa is { Group: 14, Number: 11 } && nivel == 0))
         {
-            return []; // o Anel do Mago, que não é caixa, e a Caixa da Sorte
+            return []; // o Anel do Mago, que não é caixa, e a Caixa da Sorte, que só dá joias
         }
 
         var grupos = caixa.DropItems.Where(g => g.SourceItemLevel == nivel).ToList();
         var deExcelentes = grupos.Where(g => g.ItemType == SpecialItemType.Excellent).ToList();
         return (deExcelentes.Count > 0 ? deExcelentes : grupos).SelectMany(g => g.PossibleItems)
-            .Where(d => d.IsActive && d.MaximumSockets == 0 && Opcoes(d, ItemOptionTypes.Excellent) is not null).Distinct().ToList();
+            .Where(PodeSerExcelente).Distinct().ToList();
     }
+
+    public static bool PodeSerExcelente(ItemDefinition d) => d.IsActive && d.MaximumSockets == 0 && Opcoes(d, ItemOptionTypes.Excellent) is not null;
 
     public static Item? Sortear(IDropGenerator gerador, ICollection<ItemDefinition> possiveis, ConfiguracaoDasCaixas regras)
     {
@@ -107,7 +109,7 @@ public static class SorteioDaCaixa
 }
 
 [PlugIn]
-[Display(Name = "Caixas de item excelente", Description = "Caixa de equipamento dá sempre um item excelente. A Caixa da Sorte não muda.")]
+[Display(Name = "Caixas de item excelente", Description = "Caixa de equipamento dá sempre um item excelente. As fitas, os chocolates e a Caixa da Sorte têm lista própria.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552435831")]
 public class Caixas : IItemDropPlugIn, ISupportCustomConfiguration<ConfiguracaoDasCaixas>, ISupportDefaultCustomConfiguration
 {
@@ -121,6 +123,24 @@ public class Caixas : IItemDropPlugIn, ISupportCustomConfiguration<ConfiguracaoD
     {
         if (item.Definition is not { DropItems.Count: > 0 } caixa)
         {
+            return;
+        }
+
+        if (ConteudoDasCaixas.Tem(caixa, item.Level))
+        {
+            dropArgs.WasHandled = true;
+            if (player.CurrentMap is { } aqui)
+            {
+                var premios = ConteudoDasCaixas.Sortear(caixa, player.GameContext.Configuration, player.GameContext.DropGenerator, this.Configuration ?? new());
+                dropArgs.Success = premios.Count > 0;
+                foreach (var (i, sorteado) in premios.Index())
+                {
+                    NivelDoAnel.Sortear(player.GameContext, sorteado);
+                    var lugar = i == 0 ? player.Position : aqui.Terrain.GetRandomCoordinate(player.Position, 2);
+                    await aqui.AddAsync(new DroppedItem(sorteado, lugar, aqui, player)).ConfigureAwait(false);
+                }
+            }
+
             return;
         }
 
