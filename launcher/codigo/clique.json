@@ -1,0 +1,120 @@
+{
+ "tirar": {
+  "codigo": "56574883ec384889ce8a4c24788b4424708b7e3883ff027507c7463800000000884c2428894424204889f1e800000000897e384883c4385f5ec3",
+  "trocas": [
+   [
+    44,
+    "AutoMoveItem"
+   ]
+  ],
+  "pilha": "010603000662027001600000"
+ },
+ "vaga": {
+  "codigo": "565755534883ec284489c689d74889cbe80000000089c585c0780b89e84883c4285b5d5f5ec3e8000000004889c1e8000000004885c074e34839583875dd4889c189fa4189f04883c4285b5d5f5ee900000000",
+  "trocas": [
+   [
+    17,
+    "FindEmptySlot"
+   ],
+   [
+    39,
+    "GetInstance"
+   ],
+   [
+    47,
+    "GetMyInventory"
+   ],
+   [
+    79,
+    "FindEmptySlotIncludingExtensions"
+   ]
+  ],
+  "pilha": "01080500084204300350027001600000"
+ },
+ "clicar": {
+  "codigo": "4156565755534883ec404889d64889cfe8000000004889c34889c1ba10000000e80000000084c00f84c2000000488b0f488b01ff50184889d9e8000000004989c64889d9e800000000493976380f85330100004889c7e8000000004885c00f85220100008a87cd0400000a05000000000f85100100004889f1e8000000004885c00f84ff0000004989c64889c1e80000000084c0746e488b0500000000488944242048c74424280000000048c7c1ffffffff66837c480200488d490175f4488d74242048894e104883c90f48894e184889d9e8000000004889c14889f241b804000000e800000000b301e9990000004889f94889f24883c4405b5d5f5e415ee900000000488b0500000000490fbf0e4c8d048949c1e005488b4f30420fb654006c460fb644006de80000000085c0785689c531db4889f14c89f24531c0e80000000084c07442e8000000004889c34889f14c89f2e8000000004889d9e8000000004889d9e8000000008987c804000089afc4040000e800000000c687cd04000001e962ffffff31db89d84883c4405b5d5f5e415ec3",
+  "trocas": [
+   [
+    17,
+    "GetInstance"
+   ],
+   [
+    33,
+    "IsVisible"
+   ],
+   [
+    58,
+    "GetMyInventory"
+   ],
+   [
+    69,
+    "GetMyShop"
+   ],
+   [
+    87,
+    "GetPickedItem"
+   ],
+   [
+    108,
+    "EquipmentItem"
+   ],
+   [
+    122,
+    "FindItemAtPointer"
+   ],
+   [
+    142,
+    "IsPersonalShopBan"
+   ],
+   [
+    153,
+    "NaoVaiParaALoja"
+   ],
+   [
+    211,
+    "GetSystemLog"
+   ],
+   [
+    228,
+    "AddText"
+   ],
+   [
+    256,
+    "HandleRightClick"
+   ],
+   [
+    263,
+    "ItemAttribute"
+   ],
+   [
+    296,
+    "FindEmptySlot"
+   ],
+   [
+    318,
+    "CreatePickedItem"
+   ],
+   [
+    327,
+    "GetPickedItem"
+   ],
+   [
+    341,
+    "RemoveItem"
+   ],
+   [
+    349,
+    "HidePickedItem"
+   ],
+   [
+    357,
+    "GetSourceLinealPos"
+   ],
+   [
+    374,
+    "ShowPersonalShopItemValueDialog"
+   ]
+  ],
+  "pilha": "010a06000a72063005500470036002e0"
+ }
+}
