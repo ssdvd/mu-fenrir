@@ -546,6 +546,14 @@ public abstract class EntregaDaLoja(byte grupo) : ICashShopProductDeliveryPlugIn
             var pilha = item.IsStackable() ? Math.Min(falta, (int)definicao.Durability) : 1; // nas poções a durabilidade é a quantidade
             item.Durability = item.IsStackable() ? pilha : definicao.Durability;
             falta -= pilha;
+            // Opção que o item sempre tem: o OpenMU só a põe no que cai de monstro. Sem ela, o Anel do Esqueleto não dá XP com o mascote.
+            foreach (var opcao in definicao.PossibleItemOptions.Where(o => o is { AddsRandomly: true, AddChance: >= 1 }).SelectMany(o => o.PossibleOptions))
+            {
+                var posta = player.PersistenceContext.CreateNew<ItemOptionLink>();
+                posta.ItemOption = opcao;
+                item.ItemOptions.Add(posta);
+            }
+
             if (Prazos.Tem(item))
             {
                 Prazos.Comecar(item);

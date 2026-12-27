@@ -1,6 +1,6 @@
 """Testa os selos e pergaminhos da loja: o ícone e o bônus continuam ao trocar de mapa, e cada um dá o que o texto promete.
 
-Uso: testar_selos.py <container do banco> [troca|xp|drop|atributos|recupera|grupo|festa|mascote...]   (sem nomes, roda tudo)
+Uso: testar_selos.py <container do banco> [troca|xp|drop|atributos|recupera|grupo|festa|mascote|par...]   (sem nomes, roda tudo)
 
 As contas são criadas direto no banco. Só rodar em cópia de teste. Precisa da imagem do bot (testes/carga) e do plugin testes/espia no jogo.
 """
@@ -16,6 +16,9 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from statistics import mean, median
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "launcher"))
+import loja  # noqa: E402
 
 BANCO = sys.argv[1]
 IP, REDE = os.environ["IP_BOT"], os.environ.get("REDE_BOT", "").split()
@@ -435,6 +438,44 @@ def mascote():
     return "mascote da loja vale 24 horas e não gasta com dano; o Imp segue gastando"
 
 
+def par():
+    """O Mascote Esqueleto dá +30% de XP, e o Anel do Esqueleto ao lado dele, mais 30%. Os dois são comprados e recebidos pela loja, como o jogador faz."""
+    nome, (mapa, monstro, x, y) = "par" + sufixo, spots(1, 9, 80)[0]
+    criar(nome, 0, 130, 130)  # a loja só abre na zona segura
+    sql(f"""select loja.creditar("Id", 100, 'teste') from data."Account" where "LoginName" = '{nome}'""")
+    _, pacotes, produtos = loja.montar()
+    acoes = []
+    for chave in ("esqueleto", "anel-esqueleto"):
+        pacote = next(p["seq"] for p in pacotes if p["chave"] == chave)
+        acoes += [f"comprar:{pacote}:0:508", f"usar:{produtos[chave]['opcoes'][0]['seq']}"]
+    saida = robo("loja", nome, SENHA, nome, *acoes)
+    assert saida.count("compra: 0") == saida.count("uso: 0") == 2, saida
+    time.sleep(1.5)
+
+    def vestir(numero, casa):
+        sql(f"""update data."Item" i set "ItemSlot" = {casa} from data."Character" c, config."ItemDefinition" d
+          where i."ItemStorageId" = c."InventoryId" and c."Name" = '{nome}' and d."Id" = i."DefinitionId" and d."Group" = 13 and d."Number" = {numero}""")
+
+    # Casas do inventário: 8 é o mascote, 10 é o primeiro anel, e a partir da 12 é a mochila.
+    medidas = []
+    for oque, esperado, casas in (("só o anel", 1, (40, 10)), ("só o mascote", 1.3, (8, 41)), ("os dois", 1.6, (8, 10))):
+        for numero, casa in zip((123, 122), casas):
+            vestir(numero, casa)
+        lugar(nome, mapa, x, y)
+        saida = jogar(nome, "esperar:2", "diz:/espia", f"cacar:{monstro}:30", "esperar:1")
+        valores = [int(v) for v in re.findall(rf"xp: {monstro} (\d+)", saida)]
+        assert len(valores) >= 20, f"{oque}: só {len(valores)} mortes: {saida[-600:]}"
+        medidas.append((oque, esperado, espia(saida)[0]["amais"], mean(valores), len(valores)))
+    falhas = []
+    for oque, esperado, a_mais, media, mortes in medidas:
+        razao = media / medidas[0][3]
+        print(f"{oque}: XP x{razao:.2f} em {mortes} mortes, e no servidor +{a_mais:.0%}")
+        if abs(razao / esperado - 1) > .09 or abs(1 + a_mais - esperado) > .001:
+            falhas.append(f"{oque}: XP x{razao:.2f}, e devia ser x{esperado:g}")
+    assert not falhas, "\n- ".join(["", *falhas])
+    return "o Anel do Esqueleto da loja dá mais 30% de XP junto do Mascote Esqueleto"
+
+
 def festa():
     """O efeito do item de festa volta na entrada com o tempo que falta, contado também fora do jogo, e a morte o tira de vez."""
     nome = "fes" + sufixo
@@ -462,7 +503,7 @@ def festa():
     return "o item de festa volta com o tempo que falta, um troca o outro, e a morte tira"
 
 
-partes = {f.__name__: f for f in (troca, xp, drop, atributos, recupera, grupo, festa, mascote)}
+partes = {f.__name__: f for f in (troca, xp, drop, atributos, recupera, grupo, festa, mascote, par)}
 falharam = []
 for parte in sys.argv[2:] or partes:
     try:

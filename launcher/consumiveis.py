@@ -1,7 +1,7 @@
-"""O que faz cada item de consumir, na dica do jogo.
+"""O que faz cada item de consumir, montaria e mascote, na dica do jogo.
 
 Os textos ficam em textos/consumiveis.json: por item (grupo-número) uma lista de linhas, ou uma lista por faixa de nível. Os da loja vêm do
-loja.json, e os orbes e pergaminhos de habilidade, do descricoes.json. O jogo já lê a descrição de cada item em Data/Items, então nada disto
+loja.json (com o que está em "a-mais", que não cabe lá), e os orbes e pergaminhos de habilidade, do descricoes.json. O jogo já lê a descrição de cada item em Data/Items, então nada disto
 passa pelo Main.exe. Uma linha roxa em branco logo no começo da dica marca o item para a tela (tooltip.rml), que põe o visual das habilidades.
 Linha vazia de verdade não serve: o jogo joga fora a cor dela (LegacyTextListTooltip.cpp, BuildLines). Por isso a marca e o traço têm um espaço que não quebra.
 """
@@ -12,8 +12,8 @@ from pathlib import Path
 TEXTOS = Path(__file__).parent / "textos"
 LIMITE = 340  # letras por item; é o tamanho da maior descrição de habilidade com o nome dela na frente
 ARQUIVOS = {12: "Group12_Wing", 13: "Group13_Helper", 14: "Group14_Potion", 15: "Group15_Etc"}
-# Linhas originais que continuam: quantidade, partes que faltam e o que não pode ser feito com o item.
-FICAM = ("@numberOfItems", "@cannotBeSold", "@cannotStoreInVault", "@cannotBeTraded", "@remainingTimeShown", "@whenYouRightClick")
+# Linhas originais que continuam: quantidade, vida do mascote, partes que faltam e o que não pode ser feito com o item.
+FICAM = ("@numberOfItems", "@life", "@cannotBeSold", "@cannotStoreInVault", "@cannotBeTraded", "@remainingTimeShown", "@whenYouRightClick")
 SEM_LINHA_DE_CLASSE = ("noClassLines", "noClassOrDurabilityLines")
 EM_BRANCO = "\u00a0"
 MARCA = {"text": {"en": EM_BRANCO, "pt": EM_BRANCO}, "color": "redPurple"}
@@ -43,7 +43,7 @@ def textos() -> dict[str, list[tuple[tuple[int, int] | None, str]]]:
 
     loja = {"-".join(map(str, i["item"])): i for i in reversed(ler("loja")["itens"].values())}  # o kit usa o desenho de um item avulso, que vem antes
     for item in fonte["da-loja"]:
-        linhas = loja[item]["texto"].split("#") + [prazo(loja[item]["opcoes"])]
+        linhas = loja[item]["texto"].split("#") + [prazo(loja[item]["opcoes"])] + [fonte["partes"].get(t, t) for t in fonte["a-mais"].get(item, [])]
         assert item not in saida, item
         saida[item] = [(None, t) for t in linhas if t]
 

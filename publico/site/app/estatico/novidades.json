@@ -1,6 +1,6 @@
 [
   {
-    "resumo": "Arena de treino em Lorencia, com bonecos para praticar o combo. Mais itens com o botão direito: resultado da chaos machine e do refino, e a loja pessoal. Uma janela com todos os atributos do personagem.",
+    "resumo": "Arena de treino em Lorencia, uma janela com todos os atributos do personagem, mais itens com o botão direito e a descrição das montarias.",
     "novo": [
       "Lorencia ganhou uma arena só de treino, ao lado da ponte norte (143, 157), com quatro bonecos. Eles não morrem e não atacam, então dá para praticar o combo à vontade, e ali ninguém pode atacar você. O treino não dá experiência, Zen, itens nem Pontos Goblin.",
       "Agora dá para ver todos os atributos do personagem em uma janela só: dano, acerto, esquiva, chances de crítico e excelente, defesa, redução e reflexão de dano, resistências, recuperação, experiência, drop e Zen. Aperte C e clique em Ver tudo, ou escreva /atributos no chat. Passe o mouse em um atributo para saber o que ele faz e de onde vem. Em azul fica o que está maior por um efeito ativo."
@@ -8,7 +8,11 @@
     "melhorou": [
       "O botão direito agora também tira o resultado da chaos machine, do refino e das outras máquinas, e o que sobra quando a combinação falha. Antes era preciso arrastar.",
       "Com a loja pessoal aberta, o botão direito em um item da mochila põe ele na loja, depois de perguntar o preço.",
-      "Com a mochila cheia, o item tirado de uma máquina ou da troca vai para a mochila expandida, se houver lugar nela."
+      "Com a mochila cheia, o item tirado de uma máquina ou da troca vai para a mochila expandida, se houver lugar nela.",
+      "A descrição das montarias e dos mascotes agora diz o que cada um faz: Uniria, Dinorant, Fenrir, Anjo Guardião, Diabrete e os mascotes da loja. O Chifre de Uniria só mostrava a vida."
+    ],
+    "corrigido": [
+      "O Anel do Esqueleto da loja agora dá mais 30% de experiência junto com o Mascote Esqueleto. Vale para os anéis recebidos a partir desta versão."
     ]
   },
   {
