@@ -1,6 +1,8 @@
 # Sobe as duas versões (PC e pública) de verdade e testa pelo protocolo do jogo e pelo site.
 # Na main, se tudo passar, deploy da pública no Coolify (workflow em ssdvd/ssdvdlab-ci).
 name: CI/CD
+# Rodada parcial leva outro nome, para não passar por completa. Vazio = o nome de sempre.
+run-name: ${{ github.event_name == 'workflow_dispatch' && (github.ref != 'refs/heads/main' && inputs.so_testes && format('PARCIAL, só {0}', inputs.so_testes) || format('Ensaio completo de {0}', github.ref_name)) || '' }}
 
 on:
   push:
@@ -16,7 +18,39 @@ permissions:
   contents: read
 
 jobs:
+  # Confere a lista de testes e decide o que roda.
+  preparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      passou: ${{ steps.decidir.outputs.passou }}
+      parcial: ${{ steps.decidir.outputs.parcial }}
+      grupos: ${{ steps.decidir.outputs.grupos }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Decidir o que roda
+        id: decidir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NA_MAIN: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+          # Na main sempre vale o ensaio inteiro: é o que libera o deploy.
+          SO_TESTES: ${{ github.ref != 'refs/heads/main' && inputs.so_testes || '' }}
+        run: |
+          passou=nao parcial=nao
+          grupos=$(bash testes/ensaio-publico.sh grupos)
+          if [ -n "$SO_TESTES" ]; then parcial=sim grupos='["parcial"]'; fi
+          if [ "$NA_MAIN" = true ]; then passou=$(bash scripts/ja-passou.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA"); fi
+          printf '%s\n' "passou=$passou" "parcial=$parcial" "grupos=$grupos" | tee -a "$GITHUB_OUTPUT"
+
   testes:
+    needs: preparar
+    if: needs.preparar.outputs.passou != 'sim'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -37,6 +71,8 @@ jobs:
         run: docker compose logs --tail 200
 
   organizar:
+    needs: preparar
+    if: needs.preparar.outputs.passou != 'sim'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -46,14 +82,6 @@ jobs:
 
       - name: Testar a arrumação dos itens
         run: bash testes/organizar/rodar.sh
-
-  testes-publico:
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -66,8 +94,35 @@ jobs:
           pip install -r requirements.txt pytest
           python -m pytest -q
 
+  testes-publico:
+    name: testes-publico (${{ matrix.grupo }})
+    needs: preparar
+    if: needs.preparar.outputs.passou != 'sim'
+    runs-on: ubuntu-latest
+    # Um grupo leva uns 15 minutos. A folga é para a rodada parcial com testes longos.
+    timeout-minutes: 45
+    strategy:
+      # Um grupo que falha não para os outros: uma rodada só mostra todos os defeitos.
+      fail-fast: false
+      matrix:
+        grupo: ${{ fromJSON(needs.preparar.outputs.grupos) }}
+    env:
+      SO_TESTES: ${{ github.ref != 'refs/heads/main' && inputs.so_testes || '' }}
+      GRUPO: ${{ matrix.grupo != 'parcial' && matrix.grupo || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # Mesma versão da imagem (publico/site/Dockerfile).
+          python-version: "3.15"
+
       - name: Navegador do teste do painel
         run: |
+          bash testes/ensaio-publico.sh listar > /tmp/lista
+          grep -qx testar_painel_moedas /tmp/lista || { echo "Este grupo não usa o navegador."; exit 0; }
           pip install playwright
           playwright install --with-deps chromium
 
@@ -75,18 +130,28 @@ jobs:
         run: bash testes/ensaio-publico.sh subir
 
       - name: Testar jogo, isolamento de contas e site
-        env:
-          # Na main sempre roda tudo: é o que libera o deploy.
-          SO_TESTES: ${{ github.ref != 'refs/heads/main' && inputs.so_testes || '' }}
         run: bash testes/ensaio-publico.sh testar
 
       - name: Logs em caso de falha
         if: failure()
         run: bash testes/ensaio-publico.sh logs --tail 100
 
+  # Só existe com sucesso quando tudo rodou e passou. O scripts/ja-passou.sh procura este nome: não mude um sem o outro.
+  completo:
+    name: ensaio completo
+    needs: [preparar, testes, organizar, testes-publico]
+    if: needs.preparar.outputs.parcial == 'nao'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "Todos os grupos passaram."
+
   deploy:
-    needs: [testes, organizar, testes-publico]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [preparar, completo]
+    # Sai com o ensaio desta rodada ou com um anterior do mesmo commit. O !cancelled() é preciso porque, no segundo caso, o "completo" é pulado.
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.preparar.result == 'success'
+      && (needs.completo.result == 'success' || needs.preparar.outputs.passou == 'sim')
     permissions:
       contents: read
       id-token: write
