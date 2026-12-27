@@ -4,7 +4,7 @@ Uso: python launcher/vendedores.py [previa <arquivo.png>]    refaz publico/backu
 
 A janela tem 8 colunas e 15 linhas. Cada item ocupa largura x altura; aqui se escolhe a casa de cada um de forma que nenhuma casa vazia
 fique antes do último item. Os sete vendedores de classe não existem no OpenMU nem no cliente: os números 590 a 596 estavam livres, e a
-aparência deles entra no Monsters.json (npcs_novos() em gerar-pacote.py).
+aparência deles entra no Monsters.json (NPCS_NOVOS, em gerar-pacote.py).
 """
 import json
 import sys
