@@ -3,6 +3,9 @@
     "resumo": "As montarias e os mascotes agora dizem o que fazem.",
     "melhorou": [
       "A descrição das montarias e dos mascotes agora diz o que cada um faz: Uniria, Dinorant, Fenrir, Anjo Guardião, Diabrete e os mascotes da loja. O Chifre de Uniria só mostrava a vida."
+    ],
+    "corrigido": [
+      "O Anel do Esqueleto da loja agora dá mais 30% de experiência junto com o Mascote Esqueleto. Vale para os anéis recebidos a partir desta versão."
     ]
   },
   {

@@ -55,7 +55,7 @@ for item, esperados in {
     "13-0": ("20%", "+50 de vida máxima"), "13-1": ("30%",), "13-2": (corre(15), "Dez"), "13-3": ("Icarus", "15%", "10%", "30%", corre(15)),
     "13-37": ("Icarus", corre(17), corre(19), "10%", "Joia da Bênção"), "13-64": ("+40%", "+10 de velocidade"), "13-65": ("30%", "+50 de vida máxima"),
     "13-67": ("Zen",), "13-80": ("+50% de experiência", "+50 de defesa", "Recolhe"), "13-106": ("+50% de zen", "+50 de defesa", "Recolhe"),
-    "13-123": ("+20%", "+10 de velocidade", "+30% de experiência", "Recolhe"),
+    "13-123": ("+20%", "+10 de velocidade", "+30% de experiência", "+60%", "Recolhe"),
 }.items():
     conferir(f"números da montaria ou mascote {item}", all(e in junto[item] for e in esperados), junto[item])
 com_prazo = {f"13-{n}" for n in re.findall(r"\[(\d+)\] = \"(?:Dem|Esp|Mas)", (RAIZ / "publico/jogo/trava/Prazos.cs").read_text(encoding="utf-8"))}
