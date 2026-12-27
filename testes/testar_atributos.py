@@ -23,6 +23,7 @@ BOT = shlex.split(os.environ["BOT_CMD"]) if "BOT_CMD" in os.environ else [
 SENHA, sufixo = secrets.token_hex(8), secrets.token_hex(2)
 EXPANDIR_VIDA, COMANDO = 48, "6af2c9df-3ae4-4721-8462-9a8ec7f56fe4"
 IS_VIP, XP = "195474d6-59a2-4033-9c30-8628ecc0097e", "d48a9d05-533a-4556-9fc3-f71c8bec4b8e"
+VOLTA_VIDA = "0a427a13-3708-4125-ba83-a2df7c0753b8"  # quanto da vida máxima volta sozinho; sem item nem árvore master é 0
 # conta: classe, as linhas de dano que ela tem e quantos atributos
 CLASSES = {"cav": (4, ["Dano físico"], 4), "mag": (0, ["Dano mágico"], 4), "gla": (12, ["Dano físico", "Dano mágico"], 4), "lor": (16, ["Dano físico"], 5), "inv": (20, ["Dano mágico", "Dano de maldição"], 4)}
 
@@ -72,6 +73,10 @@ def criar(nome):
         sql(f"""insert into data."AccountAttributeGrant" ("Id", "AttributeId", "AccountId", "Value", "ValidUntil") select gen_random_uuid(), a::uuid, "Id", v, now() + interval '9 days'
           from data."Account", (values ('{IS_VIP}', 1), ('{XP}', 0.25)) x(a, v) where "LoginName" = '{nome}'""")
 
+    if nome.startswith("inv"):
+        sql(f"""insert into data."AccountAttributeGrant" ("Id", "AttributeId", "AccountId", "Value", "ValidUntil") select gen_random_uuid(), '{VOLTA_VIDA}', "Id", 0.05, now() + interval '9 days'
+          from data."Account" where "LoginName" = '{nome}'""")
+
 
 def conferir(nome):
     classe, danos, quantos = CLASSES[nome[:3]]
@@ -94,8 +99,13 @@ def conferir(nome):
     assert linhas["Velocidade de ataque"][0] == f"{n(velocidade)} de 200" and linhas["Defesa"][0] == n(v["defesafinal"]), (linhas, v)
     for linha, chave in (("Chance de crítico", "critico"), ("Chance de excelente", "excelente")):
         assert linhas[linha][0] == f"{v[chave] * 100:g}%".replace(".", ","), (linhas, v)
-    assert re.fullmatch(r"0|\+[\d.]+ a cada 7 s", linhas["Vida"][0]) and linhas["Mana"][0].endswith("a cada 3 s") and not linhas["Vida"][1]
-    assert com_vida["Vida"][1] and not com_vida["Mana"][1], ("Expandir Vida ligada tinha de deixar só a vida azul", com_vida)
+    recupera = nome.startswith("inv")
+    assert linhas["Mana"][0].endswith("a cada 3 s") and not linhas["Vida"][1] and not com_vida["Mana"][1], (linhas, com_vida)
+    if recupera:
+        antes, com = (int(re.fullmatch(r"\+([\d.]+) a cada 7 s", x["Vida"][0])[1].replace(".", "")) for x in (linhas, com_vida))
+        assert com > antes and com_vida["Vida"][1], ("Expandir Vida ligada tinha de aumentar a recuperação e deixar a vida azul", linhas, com_vida)
+    else:
+        assert linhas["Vida"] == com_vida["Vida"] == ("0", False), ("quem não recupera vida não pode ter o 0 em azul", linhas, com_vida)
     vip = nome.startswith("cav")
     assert linhas["Drop de itens"] == ("40%" if vip else "30%", vip), linhas
     return f"{quem}: {dict(linhas)}\n   {base}"
