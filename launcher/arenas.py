@@ -1,5 +1,5 @@
-"""Arenas de Lorencia: duas ilhas de pedra no fosso, uma de cada lado da ponte sul. A azul é de duelo; na dourada se entra andando,
-por um portão na muralha, de dentro da cidade.
+"""Arenas de Lorencia: três ilhas no fosso. A azul, de duelo, e a dourada ficam uma de cada lado da ponte sul; na dourada se entra andando,
+por um portão na muralha, de dentro da cidade. A de treino, com os bonecos, tem chão de terra e a entrada na ponte norte.
 
 Muda três arquivos do cliente: o relevo (sobe o chão), o piso e os objetos. Quem libera o passo é o servidor
 (publico/jogo/trava/ArenasDeX1.cs), com as mesmas casas de casas_livres(). Os arquivos do mapa têm uma cifra em que cada byte depende
@@ -10,18 +10,23 @@ import struct
 
 CHAVE = bytes((0xD1, 0x73, 0x52, 0xF6, 0xD2, 0x9A, 0xCB, 0x27, 0x3E, 0xAF, 0x59, 0x31, 0x37, 0xB3, 0xE7, 0xA2))
 LADO = 10  # casas
-X = 158
-ARENAS = {"azul": 112, "dourada": 133}  # menor Y de cada uma; a ponte fica entre as duas
+ARENAS = {"azul": (158, 112), "dourada": (158, 133), "treino": (138, 152)}  # menor X e menor Y de cada uma
 PASSAGEM = [(x, y) for x in range(154, 158) for y in range(133, 137)]  # do pátio da cidade, pela muralha, até a dourada
-PONTE = [(x, y) for x, y in PASSAGEM if x == X - 1]  # a parte dela que era fosso; o resto já é chão da cidade
+PASSAGEM += [(x, y) for x in (136, 137) for y in range(154, 158)]  # da ponte norte até a de treino
+PONTE = [(x, y) for x, y in PASSAGEM if x in (157, 137)]  # a parte delas que era fosso; o resto já é chão da cidade ou da ponte
 ALTURA = 110  # a mesma da ponte
-PEDRA, BORDA = 9, 3  # TileRock03 e TileGround02
-MURETA, PONTA, FOGUEIRA, ANJO, GRADE, BANDEIRA = 83, 84, 52, 42, 75, {"azul": 95, "dourada": 72}
+PEDRA, BORDA, TERRA = 9, 3, 2  # TileRock03, TileGround02 e TileGround01
+MURETA, PONTA, FOGUEIRA, ANJO, GRADE, TAMBOR, LAMPIAO, BANDEIRA = 83, 84, 52, 42, 75, 58, 90, {"azul": 95, "dourada": 72}
 
 
 def ilhas() -> set[tuple[int, int]]:
-    """As casas de pedra das duas, sem a passagem."""
-    return {(x, y) for y0 in ARENAS.values() for x in range(X, X + LADO) for y in range(y0, y0 + LADO)}
+    """As casas das três, sem as passagens."""
+    return {(x, y) for x0, y0 in ARENAS.values() for x in range(x0, x0 + LADO) for y in range(y0, y0 + LADO)}
+
+
+def chao(x: int) -> int:
+    """O piso do miolo: terra na de treino, pedra nas outras."""
+    return TERRA if x < ARENAS["treino"][0] + LADO else PEDRA
 
 
 def cantos(casas) -> set[tuple[int, int]]:
@@ -75,7 +80,7 @@ def piso(cifrado: bytes) -> list[tuple[int, int, bytes]]:
     miolo = {(x, y) for x, y in ilha if all((x + i, y + j) in ilha for i in (-1, 0, 1) for j in (-1, 0, 1))}
     volta = {(x + i, y + j) for x, y in pedra for i in (-1, 0, 1) for j in (-1, 0, 1)}
     for y, x0, x1 in linhas(volta):
-        linha = [PEDRA if (x, y) in miolo else BORDA for x in range(x0, x1 + 1)]
+        linha = [chao(x) if (x, y) in miolo else BORDA for x in range(x0, x1 + 1)]
         # O byte da emenda cai na primeira casa em que esta camada não aparece.
         x = x1 + 1
         while any(aberto[mistura + (y + j) * 256 + x + i] for i in (0, 1) for j in (0, 1)):
@@ -96,23 +101,31 @@ def relevo(bmp: bytes) -> list[tuple[int, int, bytes]]:
 def pecas() -> list[tuple]:
     """(tipo, x, y, altura em casas, giro, tamanho) de cada objeto."""
     lista = []
-    for nome, y0 in ARENAS.items():
-        x1, y1 = X + LADO, y0 + LADO
+    for nome, (x0, y0) in ARENAS.items():
+        x1, y1 = x0 + LADO, y0 + LADO
         for i in range(1, LADO, 2):
-            lista += [(MURETA, X + i, y0 + .13, 1.65, 0, 1), (MURETA, X + i, y1 - .13, 1.65, 180, 1), (MURETA, x1 - .13, y0 + i, 1.65, 90, 1)]
-        lista += [(PONTA, X + .13, y + .5, 1.65, 270, 1) for y in range(y0, y1) if (X - 1, y) not in PASSAGEM]
+            lista += [(MURETA, x0 + i, y0 + .13, 1.65, 0, 1), (MURETA, x0 + i, y1 - .13, 1.65, 180, 1), (MURETA, x1 - .13, y0 + i, 1.65, 90, 1)]
+        lista += [(PONTA, x0 + .13, y + .5, 1.65, 270, 1) for y in range(y0, y1) if (x0 - 1, y) not in PASSAGEM]
         perto, longe = (y1 - .5, y0 + .5) if nome == "azul" else (y0 + .5, y1 - .5)
-        for x in (X + .5, x1 - .5):
+        for x in (x0 + .5, x1 - .5):
+            if nome == "treino":
+                lista += [(LAMPIAO, x, perto, 1.65, 0, 1), (TAMBOR, x, longe, 1.65, 0, 1)]
+                continue
             lista += [(BANDEIRA[nome], x, perto, 1.65, 90, 1 if nome == "azul" else 1.8), (ANJO, x, longe, 1.65, 0 if nome == "azul" else 180, 1)]
-        lista += [(FOGUEIRA, X + LADO / 2, longe, 1.65, 0, 1)]
-    return lista
+        if nome != "treino":
+            lista += [(FOGUEIRA, x0 + LADO / 2, longe, 1.65, 0, 1)]
+    # A passagem da ponte norte, e o que sobrou do parapeito trocado: o lado do parapeito que não é passagem.
+    lista += [(PONTA, x, y, 1.65, giro, 1) for x in (136.5, 137.5) for y, giro in ((153.87, 0), (158.13, 180))]
+    return lista + [(PONTA, 136.5, y + .5, 1.65, 90, 1) for y in (152, 153, 158)]
 
 
-# O portão da dourada, igual aos da cidade, entra no lugar de dois pedaços da muralha e de uma tocha: (tipo, x, y) de antes e a peça de agora.
+# O portão da dourada, igual aos da cidade, entra no lugar de dois pedaços da muralha e de uma tocha; a entrada da de treino, no lugar de metade do
+# parapeito da ponte norte: (tipo, x, y) de antes e a peça de agora.
 TROCADAS = [
-    ((51, 155.8, 135.4), (PONTA, X - .5, 133.13, 1.65, 0, 1)),
+    ((51, 155.8, 135.4), (PONTA, 157.5, 133.13, 1.65, 0, 1)),
     ((78, 155.5, 133.5), (GRADE, 155, 135, 1.65, 90, 1)),
-    ((77, 155.5, 136.5), (PONTA, X - .5, 136.87, 1.65, 180, 1)),
+    ((77, 155.5, 136.5), (PONTA, 157.5, 136.87, 1.65, 180, 1)),
+    ((80, 136.51, 155.02), (PONTA, 136.5, 151.5, 1.65, 90, 1)),
 ]
 
 
@@ -147,9 +160,11 @@ def objetos(cifrado: bytes) -> list[tuple[int, int, bytes]]:
 
 
 def casas_livres() -> set[tuple[int, int]]:
-    """Onde se anda: as ilhas menos os cantos e a fogueira, e a passagem."""
+    """Onde se anda: as ilhas menos os cantos e as fogueiras, e as passagens."""
     tomadas = set()
-    for nome, y0 in ARENAS.items():
+    for nome, (x0, y0) in ARENAS.items():
         longe = y0 if nome == "azul" else y0 + LADO - 1
-        tomadas |= {(x, y) for x in (X, X + LADO - 1) for y in (y0, y0 + LADO - 1)} | {(X + LADO // 2 - 1, longe), (X + LADO // 2, longe)}
+        tomadas |= {(x, y) for x in (x0, x0 + LADO - 1) for y in (y0, y0 + LADO - 1)}
+        if nome != "treino":
+            tomadas |= {(x0 + LADO // 2 - 1, longe), (x0 + LADO // 2, longe)}
     return ilhas() - tomadas | set(PASSAGEM)

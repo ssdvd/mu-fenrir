@@ -522,6 +522,18 @@ def chances_da_maquina(dados: bytes) -> bytes:
     return saida + dados[inicio:]
 
 
+# O boneco de treino (publico/backup/arenas.sql) é um "monster" para dar para clicar e bater. O desenho é do docs/design/gerar-boneco.py.
+BONECO = json.dumps({"name": {"en": "Training Dummy", "es": "Muñeco de Entrenamiento", "pt": "Boneco de Treino"}, "kind": "monster",
+                     "model": "MONSTER_MODEL_CHIEF_SKELETON_WARRIOR_2", "scale": 1, "noTurnOnHit": True, "noBloodPool": True,
+                     "numbers": [{"number": 700, "maps": [0]}]}, ensure_ascii=False) + ", "
+# Trocas no Models.json: o modelo do boneco, em um lugar da lista que nenhum monstro usa.
+MODELOS_NOVOS = [("""      "slot": "MONSTER_MODEL_CHIEF_SKELETON_WARRIOR_2",
+      "file": "Data/Monster/Monster91.bmd",
+""", """      "slot": "MONSTER_MODEL_CHIEF_SKELETON_WARRIOR_2",
+      "file": "Data/Monster/fenrir_boneco.bmd",
+""")]
+
+
 # Trocas no Monsters.json, linha por linha: o Leo também fora de Lorencia, e o Confessor no número 372, antes sem uso, com a aparência do Devin.
 NPCS_NOVOS = [
     ('{"number": 371, "maps": [0]}', '{"number": 371, "maps": [0, 2, 3, 51]}'),
@@ -547,17 +559,17 @@ NPCS_NOVOS = [
       "scale": 1.1,
 
 """),
-    # Os sete vendedores de classe (vendedores.py), na mesma linha da estátua: a receita troca linha por linha.
+    # Os sete vendedores de classe (vendedores.py) e o boneco de treino, na mesma linha da estátua: a receita troca linha por linha.
     ("""    {
       "name": {"en": "Cursed Statue"},
-""", "    " + vendedores.monstros() + """{
+""", "    " + vendedores.monstros() + BONECO + """{
       "name": {"en": "Cursed Statue"},
 """),
 ]
 
 
-def npcs_novos(dados: bytes) -> bytes:
-    for antes, depois in NPCS_NOVOS:
+def trocar_linhas(dados: bytes, trocas: list[tuple[str, str]]) -> bytes:
+    for antes, depois in trocas:
         fim = "\r\n" if b"\r\n" in dados else "\n"
         antes, depois = (t.replace("\n", fim).encode() for t in (antes, depois))
         assert dados.count(antes) == 1, antes
@@ -672,7 +684,7 @@ def receitas(mumain: Path) -> tuple[list[dict], dict[str, bytes]]:
     # Itens, monstros e efeitos: o "pt" original é tradução automática.
     for f in sorted(f for padrao in ("Items", "Monsters", "Buffs") for f in (ORIGINAIS / "Data" / padrao).rglob("*.json")):
         nome, antes = f.relative_to(ORIGINAIS).as_posix(), f.read_bytes()
-        novo = npcs_novos(antes) if nome == "Data/Monsters/Monsters.json" else antes
+        novo = trocar_linhas(antes, {"Data/Monsters/Monsters.json": NPCS_NOVOS, "Data/Monsters/Models.json": MODELOS_NOVOS}.get(nome, []))
         if grupo := {f"Data/Items/{v}.json": k for k, v in consumiveis.ARQUIVOS.items()}.get(nome):
             novo = consumiveis.descrever(grupo, novo)
         novo = nomes_em_portugues(novo)

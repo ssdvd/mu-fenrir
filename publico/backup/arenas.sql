@@ -42,3 +42,25 @@ insert into preparo.aplicado (lote) values ('mestre-das-arenas');
 
 -- A resposta original do duelo cancela a luta quando os dois já estão em Lorencia. Desligada, entra a de ArenasDeX1.cs.
 update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = 'c2a7fd08-3f93-467e-ae8b-13f97b7f7888' and "IsActive";
+
+-- Os bonecos de treino, na arena de treino, ao lado da ponte norte (publico/jogo/trava/BonecoDeTreino.cs). O monstro 700 é só nosso: do tipo
+-- destrutível, como o portão do Blood Castle, que não anda nem ataca. No cliente, o nome e a aparência vêm de BONECO, em launcher/gerar-pacote.py.
+select not exists (select from preparo.aplicado where lote = 'boneco-de-treino') as falta_boneco \gset
+\if :falta_boneco
+do $$ begin
+  if exists (select from config."MonsterDefinition" where "Number" = 700) or (select count(*) from config."MonsterDefinition" where "Number" = 131 and "ObjectKind" = 7) <> 1 then
+    raise exception 'arenas: o monstro 700 já existe ou o portão do Blood Castle mudou';
+  end if;
+end $$;
+insert into config."MonsterDefinition" ("Id", "GameConfigurationId", "Number", "Designation", "MoveRange", "AttackRange", "ViewRange", "MoveDelay", "AttackDelay", "RespawnDelay",
+  "Attribute", "NumberOfMaximumItemDrops", "NpcWindow", "ObjectKind", "IntroducedIn", "IsActive")
+select 'f3e41701-0007-4000-8000-000000000700', "GameConfigurationId", 700, 'Boneco de Treino', 0, 0, 0, '0', '0', '3 seconds', 0, 0, 0, "ObjectKind", "IntroducedIn", true
+from config."MonsterDefinition" where "Number" = 131;
+insert into config."MonsterAttribute" ("Id", "AttributeDefinitionId", "MonsterDefinitionId", "Value")
+select 'f3e41701-0008-4000-8000-000000000700', a."AttributeDefinitionId", 'f3e41701-0007-4000-8000-000000000700', 2000000000
+from config."MonsterAttribute" a join config."MonsterDefinition" m on m."Id" = a."MonsterDefinitionId" where m."Number" = 131; -- o portão só tem a vida
+insert into config."MonsterSpawnArea" ("Id", "MonsterDefinitionId", "GameMapId", "X1", "Y1", "X2", "Y2", "Direction", "Quantity", "SpawnTrigger", "WaveNumber")
+select ('f3e41701-0009-4000-8000-' || lpad((x * 1000 + y)::text, 12, '0'))::uuid, 'f3e41701-0007-4000-8000-000000000700', m."Id", x, y, x, y, 3, 1, 0, 0
+from config."GameMapDefinition" m, unnest(array[141, 145]) x, unnest(array[155, 159]) y where m."Number" = 0 and m."Discriminator" = 0;
+insert into preparo.aplicado (lote) values ('boneco-de-treino');
+\endif

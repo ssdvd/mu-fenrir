@@ -17,7 +17,7 @@ falhas=""
 # mesmo tempo, e recusa teste sem grupo. Dentro do grupo vale a ordem de "testes". Pelos tempos da 1.6.0, cada um leva uns 11 minutos.
 GRUPOS=(
   "testar_mercado testar_publicacao testar_fases_jogo"
-  "testar_publico testar_efeitos testar_vip"
+  "testar_publico testar_efeitos testar_vip testar_boneco"
   "fases testar_recuperacao testar_zen_party testar_arena_livre testar_selos testar_pontos_caca"
   "testar_mercado_jogo testar_loja_jogo testar_moeda testar_pocoes_reset testar_arenas testar_bosses"
   "testar_doacao_simultanea testar_bonus_novato testar_bonus_party testar_combo testar_missoes_marlon testar_caixas"
@@ -61,6 +61,7 @@ testes() {
   com_robo testar_arenas "$banco"
   com_robo testar_arena_livre "$banco"
   com_robo testar_combo "$banco"
+  com_robo testar_boneco "$banco"
   com_robo testar_missoes_marlon "$banco"
   com_robo testar_vip "$banco" "$jogo"
   # As medidas de XP e de drop levam 12 minutos e estourariam o prazo do CI: rodam com SO_TESTES=testar_selos.

@@ -1,5 +1,11 @@
 [
   {
+    "resumo": "Arena de treino em Lorencia, com bonecos para praticar o combo.",
+    "novo": [
+      "Lorencia ganhou uma arena só de treino, ao lado da ponte norte (143, 157), com quatro bonecos. Eles não morrem e não atacam, então dá para praticar o combo à vontade, e ali ninguém pode atacar você. O treino não dá experiência, Zen, itens nem Pontos Goblin."
+    ]
+  },
+  {
     "versao": "1.6.0",
     "data": "2026-12-26",
     "resumo": "Agora 1 Fenrir Coin vale R$ 1. VIP por Pix, kits de Caixas de Kundun, caixas novas nos eventos e nos bosses, e mais excelentes na caça.",

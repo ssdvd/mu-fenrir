@@ -8,7 +8,7 @@
 //         medir:<número do monstro>:<segundos>:<x>:<y> (só bate nos que estão a 4 casas ou mais desse ponto, e mostra onde cada um
 //         morreu, onde caiu o que ele deixou e onde e quando renasceu)
 //         desafiar:<personagem>  aceitar:<personagem>  recusar:<personagem>  bater:<personagem>:<segundos>  teleporte:<número na lista>  onde (mostra o lugar)
-//         combo:<personagem>:<habilidade>:<habilidade>:<habilidade>:<vezes>
+//         combo:<personagem>:<habilidade>:<habilidade>:<habilidade>:<vezes>  (em bater e combo, #<número> no lugar do personagem é o monstro mais perto)
 //         aguardar:<número> (até chegar esse aviso de duelo: 1 resposta, 3 encerrado, 7 começou, 12 acabou)
 //         portal:<número>  magia:<número> (em si mesmo)  trocar:<personagem>[:novo] (volta à seleção e entra com ele)  icones (os efeitos na tela)
 //         contas (golpes por tipo e itens que caíram)
@@ -129,7 +129,7 @@ sealed partial class Bot
                 case "bater": // no outro personagem, enquanto o tempo não acaba
                     for (var ate = Environment.TickCount64 + (1000 * N(2)); NoJogo && Environment.TickCount64 < ate;)
                     {
-                        if (_vistos.TryGetValue(p[1], out var alvo))
+                        if (Alvo(p[1]) is { } alvo)
                         {
                             await c.SendHitRequestAsync(alvo, 120, 0);
                         }
@@ -139,14 +139,14 @@ sealed partial class Bot
 
                     break;
                 case "combo": // três habilidades seguidas no outro personagem, tantas vezes; as de área vão no pedido delas
-                    await AteAsync(() => _vistos.ContainsKey(p[1]), 30, passo);
+                    await AteAsync(() => Alvo(p[1]) is not null, 30, passo);
                     for (var vez = 0; NoJogo && vez < N(5); vez++)
                     {
                         foreach (var habilidade in p[2..5].Select(ushort.Parse))
                         {
                             await (habilidade is 41 or 42 or 232 or (>= 330 and <= 333) or 337
-                                ? c.SendAreaSkillAsync(habilidade, _x, _y, 0, _vistos[p[1]], (byte)vez)
-                                : c.SendTargetedSkillAsync(habilidade, _vistos[p[1]]));
+                                ? c.SendAreaSkillAsync(habilidade, _x, _y, 0, Alvo(p[1])!.Value, (byte)vez)
+                                : c.SendTargetedSkillAsync(habilidade, Alvo(p[1])!.Value));
                             await Task.Delay(700); // as três cabem nos 3 segundos do combo
                         }
 
@@ -189,6 +189,10 @@ sealed partial class Bot
             await Pausa(300);
         }
     }
+
+    private ushort? Alvo(string quem) => quem[0] != '#' ? (_vistos.TryGetValue(quem, out var id) ? id : null)
+        : _tipos.Where(t => t.Value == int.Parse(quem[1..])).Select(t => (ushort?)t.Key)
+            .MinBy(t => Math.Max(Math.Abs(_casas[t!.Value].X - _x), Math.Abs(_casas[t!.Value].Y - _y)));
 
     private void Medida(string que, int id, byte x, byte y)
     {

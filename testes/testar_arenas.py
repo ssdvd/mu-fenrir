@@ -56,7 +56,7 @@ def duelo(nome, sub):
 
 def qual(lugar):
     """A arena em que o lugar fica, ou None."""
-    return next((n for n, y in arenas.ARENAS.items() if arenas.X <= lugar[0] < arenas.X + arenas.LADO and y <= lugar[1] < y + arenas.LADO), None)
+    return next((n for n, (x, y) in arenas.ARENAS.items() if x <= lugar[0] < x + arenas.LADO and y <= lugar[1] < y + arenas.LADO), None)
 
 
 sql("".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
