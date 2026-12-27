@@ -152,7 +152,7 @@ create or replace view baus_teste.depositos as
   select a."LoginName" conta, 0 numero, c."InventoryId" id from data."Account" a join data."Character" c on c."AccountId" = a."Id"
   union all select "LoginName", 1, "VaultId" from data."Account" where "VaultId" is not null
   union all select a."LoginName", b.numero, b.deposito from baus.baus b join data."Account" a on a."Id" = b.conta""")
-contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "raro", "loja", "junto", "morte", "arruma", "recusa", "par")}
+contas = {n: f"{n}{sufixo}" for n in ("troca", "clique", "queda", "pin", "caos", "raro", "loja", "junto", "morte", "arruma", "recusa", "par", "cola")}
 sql("\n".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")
   values (gen_random_uuid(), '{c}', public.crypt('{SENHA}', public.gen_salt('bf', 6)), '', '', now(), 0, 0, '{"1234" if n == "pin" else ""}', {str(n == "raro").lower()});""" for n, c in contas.items()))
 with ThreadPoolExecutor(2) as p:
@@ -269,6 +269,21 @@ def troca():
     assert j.abrir(1)["zenBau"] == 3000000
     j.sair()
     conferir(c, "outra entrada mostra o mesmo, e o baú fechado e reaberto também")
+
+
+def colados():
+    """Cada pedido é tratado inteiro antes do seguinte. Na 1.6.0, um segundo inscrito na conexão (Inatividade.cs) fazia o jogo ler um pedido por cima do outro."""
+    j = Jogador(contas["cola"])
+    j.mandar("esperar 3000")  # a escuta da inatividade entra na conexão até um segundo depois do jogador
+    j.avisos.clear()
+    for _ in range(30):  # o primeiro consulta o banco, e os outros se juntam atrás dele
+        j.mandar("diz /bau 9", "diz /bau 11", "diz /bau 8", "diz /bau x", "diz /bau 7", "esperar 100")
+    j.ver(1000)
+    esperado = ["baú 9 está trancado", "número de 1 a 10", "baú 8 está trancado", "número de 1 a 10", "baú 7 está trancado"] * 30
+    trocadas = [(n, a) for n, (e, a) in enumerate(zip(esperado, j.avisos)) if e not in a]
+    assert len(j.avisos) == len(esperado) and not trocadas, (len(j.avisos), len(trocadas), trocadas[:4])
+    j.sair()
+    print("ok 150 pedidos colados respondidos um a um, na ordem")
 
 
 def clique():
@@ -642,7 +657,7 @@ def recusas():
 assert sql(f"""select string_agg(p."PriceSequence" || ':' || p."Price", ' ' order by p."Price") from config."CashShopProduct" p join config."CashShopPackage" c on c."Id" = p."CashShopPackageId"
   where c."PackageSequence" in ({BAU_EXTRA.split()[0]}, {EXPANSAO.split()[0]})""") == f"{OPCAO_EXPANSAO}:{PRECO_EXPANSAO} {OPCAO_EXTRA}:{PRECO}", "o banco está com outro catálogo"
 assert sql("""select "IsActive" from config."PlugInConfiguration" where "TypeId" = '1f7f1a32-63de-429d-96a5-2eeb1b0f2b5b'""") == "f", "a expansão de fábrica, da conta inteira, está ligada"
-testes = [troca, clique, queda, pin, especiais, caos, loja, corrida, arruma, recusas]
+testes = [colados, troca, clique, queda, pin, especiais, caos, loja, corrida, arruma, recusas]
 if os.environ.get("SO"):  # só estas partes, por nome
     testes = [t for t in testes if t.__name__ in os.environ["SO"].split()]
 # O jogo aceita 3 contas por IP. Em cópia com esse limite desligado, JUNTOS=5 roda tudo ao mesmo tempo.

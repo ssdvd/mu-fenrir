@@ -72,8 +72,8 @@ public class Inatividade : IPeriodicTaskPlugIn, ISupportCustomConfiguration<Conf
         if (!Sinais.TryGetValue(player, out var sinal))
         {
             sinal = new Sinal { Ultimo = agora };
+            OuvirAntesDoJogo((Connection)conexao, sinal.OuvirAsync);
             Sinais.Add(player, sinal);
-            conexao.PacketReceived += sinal.OuvirAsync;
         }
 
         if (Dispensado(player))
@@ -99,6 +99,22 @@ public class Inatividade : IPeriodicTaskPlugIn, ISupportCustomConfiguration<Conf
             await player.ShowBlueMessageAsync("Você está parado há um tempo e vai sair do jogo em instantes. Ande ou ligue o MU Helper para continuar.").ConfigureAwait(false);
         }
     }
+
+    // O OpenMU só espera o último inscrito do evento. Com "+=", o último seria esta escuta, e o servidor começaria um pedido do jogador antes de acabar o
+    // anterior, com os dois lendo a mesma memória. O jogo tem de continuar por último.
+    private static void OuvirAntesDoJogo(Connection conexao, AsyncEventHandler<ReadOnlySequence<byte>> escuta)
+    {
+        ref var inscritos = ref Inscritos(conexao);
+        AsyncEventHandler<ReadOnlySequence<byte>>? antes;
+        do
+        {
+            antes = inscritos;
+        }
+        while (antes is not null && Interlocked.CompareExchange(ref inscritos, (AsyncEventHandler<ReadOnlySequence<byte>>)Delegate.Combine(escuta, antes), antes) != antes);
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "PacketReceived")]
+    private static extern ref AsyncEventHandler<ReadOnlySequence<byte>>? Inscritos(Connection conexao);
 
     private static bool Dispensado(Player player)
         => player.Attributes?[Stats.IsMuHelperActive] > 0 || player.ShopStorage?.StoreOpen is true || player.CurrentMiniGame is not null || player.DuelRoom is not null
