@@ -490,6 +490,38 @@ def da_pocao(funcao: str):
     return bloco
 
 
+# Botão direito nas janelas de itens: launcher/codigo/clique.c. "tirar" atende o clique em um item da máquina, "vaga" acha o lugar também na
+# mochila expandida e "clicar" põe o item na loja pessoal.
+CLIQUE = json.loads((Path(__file__).parent / "codigo/clique.json").read_text(encoding="utf-8"))
+DO_CLIQUE = {
+    "GetInstance": DO_JOGO["GetInstance"], "IsVisible": DO_JOGO["IsVisible"], "GetMyInventory": (0x140545250, "488b4158c3"), "GetMyShop": (0x140545280, "488b81c0000000c3"),
+    "GetSystemLog": (0x1405453B0, "488b4128c3"), "AddText": (0x140441810, "48895c2418555657415441554156"), "FindEmptySlot": (0x1403AFF90, "40535556574154415541564157"),
+    "FindEmptySlotIncludingExtensions": (0x140372B00, "48895c2408574883ec20488b4938418b"), "AutoMoveItem": (0x14037F540, "40534881ec80000000488b05f058da01"),
+    "HandleRightClick": (0x1403B7250, "48895c2408574883ec20488bf9488bda"), "GetPickedItem": (0x1403B0BC0, "488b0599d1de01c3"), "FindItemAtPointer": (0x1403B0290, "48895c2418574883ec30f30f1005"),
+    "IsPersonalShopBan": (0x140956610, "40534883ec20488bd94885c9743d80b9"), "CreatePickedItem": (0x1403AFA40, "48895c24084889742410574883ec3041"),
+    "RemoveItem": (0x1403B15B0, "48895c2408574883ec20488bf9488bda"), "HidePickedItem": (0x1403B0F50, "c6412000c3"), "GetSourceLinealPos": (0x1403B0CD0, "488b51104885d2741c488b49180fb681"),
+    "ShowPersonalShopItemValueDialog": (0x14036A290, "4883ec58488b05a5abdb014833c44889"), "ItemAttribute": (0x14AE2F5B0, None), "EquipmentItem": (0x14AC52C8E, None),
+    "NaoVaiParaALoja": (0x142097270, None),
+}
+
+
+def do_clique(funcao: str, chamada: int, no_lugar_de: str, instrucao: bytes = b"\xe8"):
+    def bloco(p: "Programa", dados: bytes, aqui: int) -> tuple[bytes, list[tuple[int, int, bytes]], bytes]:
+        parte, casa = CLIQUE[funcao], p.posicao(chamada)
+        codigo = bytearray.fromhex(parte["codigo"])
+        for onde, nome in parte["trocas"]:
+            alvo, comeco = DO_CLIQUE[nome]
+            assert comeco is None or dados[p.posicao(alvo):].startswith(bytes.fromhex(comeco)), nome
+            struct.pack_into("<i", codigo, onde, alvo - (aqui + onde + 4))
+        assert dados[casa:casa + 5] == instrucao + struct.pack("<i", DO_CLIQUE[no_lugar_de][0] - (chamada + 5)), hex(chamada)
+        saida = [(casa + 1, 4, struct.pack("<i", aqui - (chamada + 5)))]
+        if funcao == "vaga":  # logo depois vem CanMove, que confere o mesmo lugar, mas só na grade principal: vira mov al, 1
+            assert dados[casa + 5:casa + 26].hex() == "8be885c0786e4c8bc38bd0488bcfe8ef49ffff84c0", "o programa do jogo mudou"
+            saida.append((casa + 0x13, 5, bytes.fromhex("b001909090")))
+        return bytes(codigo), saida, bytes.fromhex(parte["pilha"])
+    return bloco
+
+
 # Funções novas que não cabem na sobra do .text. Todas ficam na seção .fcodigo, que o jogo pode ler e executar, nunca escrever.
 # Cada função daqui recebe (programa, dados, endereço) e devolve (código, trocas no programa, informação da pilha ou b"").
 CODIGO_NOVO = [
@@ -502,6 +534,9 @@ CODIGO_NOVO = [
     do_helper("mirar", "CheckTarget", (0x140988720, 0x140988C52, 0x14098E323, 0x14099137C)),
     da_pocao("estado"), da_pocao("clique"),
     espaco,
+    do_clique("tirar", 0x14038641B, "AutoMoveItem"),  # em CMixInventory::UpdateMouseEvent
+    do_clique("vaga", 0x1403BA599, "FindEmptySlot"),  # em AutoMoveItemAtCursor
+    do_clique("clicar", 0x1403B6B9D, "HandleRightClick", b"\xe9"),  # em CInventoryActionController::HandleInventoryActions
 ]
 
 
