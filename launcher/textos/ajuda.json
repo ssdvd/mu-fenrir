@@ -32,7 +32,7 @@
  {"nome": "Comandos", "item": "14-101", "blocos": [
   ["titulo", "Comandos", "Escreva no chat (Enter) ou escolha na lista da tecla J."],
   ["h", "Personagem"],
-  ["tabela", ["", ""], [["*/add str 100*", "Coloca 100 pontos em Força. Os outros são agi, vit, ene e cmd."], ["*/vip*", "Mostra até quando vai o seu VIP e quanto resta de MU Helper hoje."], ["*/atributos*", "Mostra todos os atributos do personagem. O mesmo que o botão *Ver tudo* da tecla *C*."], ["*/resetinfo*", "Mostra o custo e os pontos do próximo reset."], ["*/offlevel*", "Segue caçando com o jogo fechado, dentro das suas horas de MU Helper. Ligue ele antes."], ["*/bau 2*", "Troca de baú. O número vai de 1 a 10."], ["*/saldo*", "Soma as joias e as caixas do inventário e de todos os baús."], ["*/language pt*", "Muda o idioma das mensagens até você sair."]], 2],
+  ["tabela", ["", ""], [["*/add str 100*", "Coloca 100 pontos em Força. Os outros são agi, vit, ene e cmd."], ["*/vip*", "Mostra até quando vai o seu VIP e quanto resta de MU Helper hoje."], ["*/atributos*", "Todos os atributos, como no *Ver tudo* da tecla *C*."], ["*/resetinfo*", "Mostra o custo e os pontos do próximo reset."], ["*/offlevel*", "Caça com o jogo fechado, nas suas horas de MU Helper. Ligue ele antes."], ["*/bau 2*", "Troca de baú. O número vai de 1 a 10."], ["*/saldo*", "Soma as joias e as caixas do inventário e de todos os baús."], ["*/language pt*", "Muda o idioma das mensagens até você sair."]], 2],
   ["h", "Viagem"],
   ["tabela", ["", ""], [["*/move Lorencia*", "Leva você ao mapa, com o mesmo nível e custo da tecla M."]], 2],
   ["h", "Só para VIP"],

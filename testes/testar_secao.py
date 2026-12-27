@@ -27,7 +27,8 @@ def ficticio(numero, tamanho, com_pilha):
 
 
 de_hoje = list(programa.CODIGO_NOVO)
-for caso, extras in (("250", [(7001, 250, True)]), ("dois", [(7001, 249, False), (7002, 251, True)]), ("pagina", [(7001, 250, True), (7002, 4001, True)])):
+# Só cabe mais um bloco com pilha: a tabela .pdata do programa tem 1 vaga.
+for caso, extras in (("250", [(7001, 250, True)]), ("dois", [(7001, 249, False), (7002, 251, True)]), ("pagina", [(7001, 250, True), (7002, 4001, False)])):
     programa.CODIGO_NOVO[:] = de_hoje + [ficticio(*x) for x in extras]
     lista = programa.trocas(antes, mumain / "src/Localization", RAIZ / "launcher/textos")
     depois = derivar.receita("Main.exe", "Main.exe", antes, lista)[1]
