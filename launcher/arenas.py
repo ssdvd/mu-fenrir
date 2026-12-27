@@ -112,7 +112,8 @@ def pecas() -> list[tuple]:
                 lista += [(LAMPIAO, x, perto, 1.65, 0, 1), (TAMBOR, x, longe, 1.65, 0, 1)]
                 continue
             lista += [(BANDEIRA[nome], x, perto, 1.65, 90, 1 if nome == "azul" else 1.8), (ANJO, x, longe, 1.65, 0 if nome == "azul" else 180, 1)]
-        lista += [(FOGUEIRA, x0 + LADO / 2, longe, 1.65, 0, 1)]
+        if nome != "treino":
+            lista += [(FOGUEIRA, x0 + LADO / 2, longe, 1.65, 0, 1)]
     # A passagem da ponte norte, e o que sobrou do parapeito trocado: o lado do parapeito que não é passagem.
     lista += [(PONTA, x, y, 1.65, giro, 1) for x in (136.5, 137.5) for y, giro in ((153.87, 0), (158.13, 180))]
     return lista + [(PONTA, 136.5, y + .5, 1.65, 90, 1) for y in (152, 153, 158)]
@@ -159,9 +160,11 @@ def objetos(cifrado: bytes) -> list[tuple[int, int, bytes]]:
 
 
 def casas_livres() -> set[tuple[int, int]]:
-    """Onde se anda: as ilhas menos os cantos e a fogueira, e as passagens."""
+    """Onde se anda: as ilhas menos os cantos e as fogueiras, e as passagens."""
     tomadas = set()
     for nome, (x0, y0) in ARENAS.items():
         longe = y0 if nome == "azul" else y0 + LADO - 1
-        tomadas |= {(x, y) for x in (x0, x0 + LADO - 1) for y in (y0, y0 + LADO - 1)} | {(x0 + LADO // 2 - 1, longe), (x0 + LADO // 2, longe)}
+        tomadas |= {(x, y) for x in (x0, x0 + LADO - 1) for y in (y0, y0 + LADO - 1)}
+        if nome != "treino":
+            tomadas |= {(x0 + LADO // 2 - 1, longe), (x0 + LADO // 2, longe)}
     return ilhas() - tomadas | set(PASSAGEM)

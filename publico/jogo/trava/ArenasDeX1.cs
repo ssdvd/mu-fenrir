@@ -30,13 +30,13 @@ public class ArenasDeX1 : IObjectAddedToMapPlugIn
 {
     internal const short Mapa = 0;
 
-    // Cada ilha tem 10 por 10 casas; ficam de fora os cantos (bandeiras e estátuas) e as duas casas da fogueira.
+    // Cada ilha tem 10 por 10 casas; ficam de fora os cantos (bandeiras e estátuas) e, no x1 e na dourada, as duas casas da fogueira.
     private static readonly (byte StartX, byte StartY, byte EndX, byte EndY)[] Livres =
     [
         (158, 113, 167, 120), (159, 121, 166, 121), (159, 112, 161, 112), (164, 112, 166, 112), // azul
         (158, 134, 167, 141), (159, 133, 166, 133), (159, 142, 161, 142), (164, 142, 166, 142), // dourada
         (154, 133, 157, 136), // passagem da cidade para a dourada
-        (138, 153, 147, 160), (139, 152, 146, 152), (139, 161, 141, 161), (144, 161, 146, 161), // treino
+        (138, 153, 147, 160), (139, 152, 146, 152), (139, 161, 146, 161), // treino
         (136, 154, 137, 157), // passagem da ponte norte para a de treino
     ];
 
