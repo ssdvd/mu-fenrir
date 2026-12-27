@@ -156,13 +156,13 @@ missoes("0, 1", 1)
 torre_de_kanturu("'null'")
 reiniciar(JOGO)
 matar = [p for _ in range(5) for p in (*["dizer:/createmonster 576"] * 3, "dizer:/createmonster 354", "dizer:/killall", "esperar:4000")]
-lugar(GM, 0, 134, 78)  # fora da cidade: na zona segura monstro não nasce
 em_lorencia = []
 # Os monstros de Lorencia vão até o nível 20 e pouco: item de nível 60 para cima só pode ser do Narcondra.
 altos = set(sql("""select "Group" || '-' || "Number" from config."ItemDefinition" where "Group" <= 11 and "DropLevel" >= 60""").splitlines())
 rodadas = 0
 joias = set()
-while rodadas < 10 and not (any(i["item"] in altos for i in em_lorencia) and "12-15" in joias and len(joias) >= 3):  # é sorteio: 15 mortes às vezes não bastam
+while rodadas < 16 and not (any(i["item"] in altos for i in em_lorencia) and "12-15" in joias and len(joias) >= 3):  # é sorteio: 15 mortes às vezes não bastam
+    lugar(GM, 0, 134, 78)  # fora da cidade, onde monstro nasce. É a cada rodada porque sair do jogo leva o personagem de volta para a cidade
     em_lorencia += itens(bot("itens", GM, *matar))
     joias = {i["item"] for i in em_lorencia} & {"12-15", "14-13", "14-14", "14-16", "14-22"}
     rodadas += 1
@@ -172,9 +172,9 @@ assert not any(i["item"] in (PEDRA, PENDENTE) for i in em_lorencia), "item de Ka
 assert "12-15" in joias and len(joias) >= 3, f"poucas joias, e a chance estava alta: {joias}"
 x, y = sql("""select s."X1", s."Y1" from config."MonsterSpawnArea" s join config."GameMapDefinition" g on g."Id" = s."GameMapId" join config."MonsterDefinition" m
   on m."Id" = s."MonsterDefinitionId" where g."Number" = 37 and m."Number" = 354 and s."X1" = s."X2" order by s."X1", s."Y1" limit 1""").split("|")
-lugar(GM, 37, x, y)
 em_kanturu = []
 for _ in range(10):  # sorteio também: para quando os dois já saíram
+    lugar(GM, 37, x, y)
     em_kanturu += itens(bot("itens", GM, *matar))
     if {PEDRA, PENDENTE} <= {i["item"] for i in em_kanturu}:
         break
@@ -182,7 +182,7 @@ confere_itens(em_kanturu, 1, "monstro")
 assert any(i["item"] == PENDENTE for i in em_kanturu), f"o Moonstone Pendant não caiu em Kanturu: {em_kanturu}"
 pedras = sum(i["item"] == PEDRA for i in em_kanturu)
 assert pedras, f"a Gemstone não caiu em Kanturu: {em_kanturu}"
-print(f"ok monstros: {len(em_lorencia)} itens em Lorencia, com {len(joias)} tipos de joia e nada de Kanturu; {len(em_kanturu)} em Kanturu, com o pendente e {pedras} Gemstones; todos da fase 1")
+print(f"ok monstros: {len(em_lorencia)} itens em Lorencia, em {rodadas} rodadas, com {len(joias)} tipos de joia e nada de Kanturu; {len(em_kanturu)} em Kanturu, com o pendente e {pedras} Gemstones; todos da fase 1")
 
 
 def cacar_na_missao(mapa, numero, minimo, maximo):
