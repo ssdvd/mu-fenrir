@@ -1,8 +1,9 @@
 [
   {
-    "resumo": "Arena de treino em Lorencia, com bonecos para praticar o combo. Mais itens com o botão direito: resultado da chaos machine e do refino, e a loja pessoal.",
+    "resumo": "Arena de treino em Lorencia, com bonecos para praticar o combo. Mais itens com o botão direito: resultado da chaos machine e do refino, e a loja pessoal. Uma janela com todos os atributos do personagem.",
     "novo": [
-      "Lorencia ganhou uma arena só de treino, ao lado da ponte norte (143, 157), com quatro bonecos. Eles não morrem e não atacam, então dá para praticar o combo à vontade, e ali ninguém pode atacar você. O treino não dá experiência, Zen, itens nem Pontos Goblin."
+      "Lorencia ganhou uma arena só de treino, ao lado da ponte norte (143, 157), com quatro bonecos. Eles não morrem e não atacam, então dá para praticar o combo à vontade, e ali ninguém pode atacar você. O treino não dá experiência, Zen, itens nem Pontos Goblin.",
+      "Agora dá para ver todos os atributos do personagem em uma janela só: dano, acerto, esquiva, chances de crítico e excelente, defesa, redução e reflexão de dano, resistências, recuperação, experiência, drop e Zen. Aperte C e clique em Ver tudo, ou escreva /atributos no chat. Passe o mouse em um atributo para saber o que ele faz e de onde vem. Em azul fica o que está maior por um efeito ativo."
     ],
     "melhorou": [
       "O botão direito agora também tira o resultado da chaos machine, do refino e das outras máquinas, e o que sobra quando a combinação falha. Antes era preciso arrastar.",

@@ -89,14 +89,14 @@
 #btn_right { left: 115px; }
 .t-botao { font-size: calc(10.5px * var(--root-scale)); color: #ffffff; }
 
-/* Janela de eventos (tecla H): a mesma moldura, com a tela que o servidor manda no lugar da lista. */
-#eventos, .titulo-eventos, .nota { display: none; }
-.eventos #eventos, .eventos .titulo-eventos, .eventos .nota { display: block; }
+/* Janelas que o servidor manda prontas (eventos, na tecla H, e atributos): a mesma moldura, com a tela delas no lugar da lista. */
+#eventos { display: none; }
+.eventos #eventos { display: block; }
 .eventos .titulo, .eventos .vazio, .eventos .lista, .eventos .pagina, .eventos .botao { display: none; }
-.titulo-eventos { position: absolute; left: 0; right: 0; top: 11px; height: 14px; }
+.titulo-pronta { position: absolute; left: -13px; top: -21px; width: 190px; height: 14px; }
 #eventos { position: absolute; left: 13px; top: 32px; width: 164px; height: 356px; }
-.nota { position: absolute; left: 52px; right: 10px; top: 397px; height: 11px; }
-.nota2 { top: 408px; }
+.nota { position: absolute; left: 39px; top: 365px; width: 128px; height: 11px; }
+.nota2 { top: 376px; }
 
 .destaque { display: block; position: relative; height: 40px; border-top: 1px #c88230; border-bottom: 1px #c88230; box-sizing: border-box; decorator: linear-gradient(90deg, #f07a2800, #f07a2850, #f07a2800); }
 .d1, .d2, .d3 { position: absolute; left: 0; right: 0; height: 12px; }
@@ -130,10 +130,38 @@
 /* Ficha do evento com o mouse em cima: fica à esquerda da janela. */
 .ficha { display: none; position: absolute; left: -196px; top: 0; width: 176px; box-sizing: border-box; background-color: #0c0806f4; border: 1px #8a6a3a; padding: 6px 8px 7px 8px; pointer-events: none; }
 .ficha.cima { top: auto; bottom: 0; }
-.ev:hover .ficha { display: block; }
+.ev:hover .ficha, .li:hover .ficha, .res:hover .ficha { display: block; }
 .ficha .nome { display: block; position: relative; height: 16px; border-bottom: 1px #c88230; }
 .t-titulo-ficha { left: 0; top: 0; font-size: calc(11.5px * var(--root-scale)); font-weight: bold; color: #ffdc78; }
 .lr { display: block; position: relative; height: 12px; margin-top: 4px; }
 .lt { display: block; position: relative; height: 11px; }
 .t-rotulo-ficha { left: 0; top: 0; font-size: calc(9px * var(--root-scale)); font-weight: bold; color: #f0a850; }
 .t-ficha { left: 0; top: 0; font-size: calc(9px * var(--root-scale)); color: #e4dccb; }
+
+/* Atributos do personagem (publico/jogo/trava/Atributos.cs). No pior caso, 3 linhas de base e 19 de números, fica logo acima do botão de sair. */
+.azul, .t-pontos .azul, .t-dica .azul { color: #6fb7ff; }
+.quem { display: block; position: relative; height: 11px; margin-top: -1px; }
+.t-quem { top: 0; font-size: calc(8.5px * var(--root-scale)); color: #c9a56a; }
+.base { display: block; position: relative; padding: 2px 2px 1px 2px; border-top: 1px #c88230; border-bottom: 1px #c88230; decorator: linear-gradient(90deg, #f07a2800, #f07a2838, #f07a2800); }
+.par { display: flex; justify-content: space-between; height: 16.5px; }
+.at { display: block; position: relative; width: 76px; height: 16.5px; }
+.t-at { left: 0; top: 0; font-size: calc(9px * var(--root-scale)); color: #e4dccb; }
+/* Largura fixa: com duas letras de tamanhos diferentes, a caixa medida pelo texto saía estreita, e o bônus passava da borda. */
+.t-pontos { right: 0; top: 0; width: calc(60px * var(--root-scale)); text-align: right; font-size: calc(9px * var(--root-scale)); color: #ffdc78; }
+.t-pontos .azul { font-size: calc(7.5px * var(--root-scale)); }
+.barra { position: absolute; left: 0; top: 12.4px; width: 76px; height: 2.4px; background-color: #5e4a2c80; }
+.barra div { display: block; height: 2.4px; decorator: linear-gradient(90deg, #8a3a12, #f0a030); }
+.li { display: block; position: relative; height: 11px; box-sizing: border-box; border-left: 2px #00000000; pointer-events: auto; }
+.li .marca { left: 3px; top: 4px; width: 3px; height: 3px; }
+.t-li { left: 10px; top: -0.5px; font-size: calc(9.2px * var(--root-scale)); color: #e4dccb; }
+.t-valor-li { right: 3px; top: -0.5px; font-size: calc(9.2px * var(--root-scale)); color: #ffffff; }
+.sobe .t-valor-li, .sobe .t-ev { color: #6fb7ff; }
+.li:hover { border-left-color: #ffdc78; decorator: linear-gradient(90deg, #f07a2870, #f07a2810); }
+.li:hover .t-li { color: #ffffff; }
+.res { display: flex; justify-content: space-between; position: relative; height: 23px; padding: 0 1px; pointer-events: auto; }
+.res:hover { decorator: linear-gradient(90deg, #f07a2850, #f07a2810); }
+.el { display: block; position: relative; width: 22px; height: 23px; }
+.el:nth-child(6) { width: 29px; } /* Veneno, o nome mais comprido */
+.t-el { top: 0; font-size: calc(8.4px * var(--root-scale)); color: #c9a56a; }
+.t-ev { top: 10.5px; font-size: calc(8.4px * var(--root-scale)); color: #ffffff; }
+.zero .t-ev { color: #7d7464; }

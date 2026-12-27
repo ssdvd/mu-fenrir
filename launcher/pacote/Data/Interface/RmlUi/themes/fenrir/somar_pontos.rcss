@@ -55,3 +55,11 @@
 .sp-aviso { left: 4px; top: 35px; font-size: calc(9.5px * var(--root-scale)); color: #ffffff; }
 .sp-aviso.erro { color: #ff8a00; font-weight: bold; }
 .sp-limite { left: 4px; top: 47px; font-size: calc(9px * var(--root-scale)); color: #4cc5fe; }
+
+/* "Ver tudo": abre a janela com todos os atributos. Fica na linha dos pontos livres, que vai à direita. */
+.sp-tudo { display: block; position: absolute; left: 12px; top: 114.5px; width: 52px; height: 12px; box-sizing: border-box; border: 1px #a07c48; decorator: linear-gradient(180deg, #3a2412, #1a0e06); pointer-events: auto; cursor: pointer; }
+.sp-tudo:hover { border-color: #ffdc78; decorator: linear-gradient(180deg, #6a3a16, #2e180a); }
+.sp-tudo:active { decorator: linear-gradient(180deg, #1a0e06, #3a2412); }
+.sp-losango { position: absolute; left: 5px; top: 3.4px; width: 3.4px; height: 3.4px; background-color: #ffb060; transform: rotate(45deg); }
+.sp-tudo-texto { display: block; position: absolute; white-space: nowrap; pointer-events: none; left: 12px; top: -0.5px; font-size: calc(9px * var(--root-scale)); font-weight: bold; color: #ffdc78; }
+.sp-tudo:hover .sp-tudo-texto { color: #ffffff; }
