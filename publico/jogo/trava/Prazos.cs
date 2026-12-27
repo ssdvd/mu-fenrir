@@ -200,7 +200,8 @@ public class FestaComPrazo : IItemConsumedPlugIn, IAttackableGotKilledPlugIn
 
     public ValueTask AttackableGotKilledAsync(IAttackable killed, IAttacker? killer)
     {
-        if (killed is Player { SelectedCharacter: { } personagem } player && Efeitos.Any(e => player.MagicEffectList.ContainsEffect(e)))
+        // Sem olhar se o efeito está ligado: ele só volta dois segundos depois da entrada, e quem morresse antes ficaria com ele.
+        if (killed is Player { SelectedCharacter: { } personagem } player)
         {
             _ = TentarAsync(player, () => BancoDaLoja.LerAsync("delete from loja.efeitos where personagem = $1 and efeito = any($2)", personagem.GetId(), Efeitos));
         }

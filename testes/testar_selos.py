@@ -449,12 +449,16 @@ def festa():
     print(f"antes de sair {antes}, na volta {depois}, {h2 - h1} s depois")
     assert set(antes) == set(depois) == {80}, "a pétala devia ficar no lugar da bênção, e voltar"
     assert h2 - h1 >= 10 and abs(antes[80] - depois[80] - (h2 - h1)) <= 3, "o relógio parou fora do jogo"
-    sql(f"""update data."StatAttribute" s set "Value" = 1 from config."AttributeDefinition" d where d."Id" = s."DefinitionId" and s."CharacterId" = {dele(nome)}
-      and split_part(d."Designation", '||', 1) in ('Level', 'Base Strength', 'Base Vitality', 'Base Agility', 'Current Health')""")
-    lugar(nome, 0, 85, 128)
-    fim = jogar(nome, "esperar:28")
-    assert "morreu" in fim, "o personagem não morreu: " + fim[-1500:]
-    assert sql(f"select count(*) from loja.efeitos where personagem = {dele(nome)}") == "0", "o efeito voltaria depois da morte"
+    guardado = f"select count(*) from loja.efeitos where personagem = {dele(nome)}"
+    # O efeito só volta dois segundos depois da entrada: quem morre antes e quem morre depois disso têm de perder do mesmo jeito.
+    for quando in ("esperar:4", None):
+        assert sql(guardado) == "1", "o efeito devia estar guardado antes da morte"
+        fim = jogar(nome, *filter(None, [quando]), "diz:/espia morrer", "esperar:6", "icones")
+        assert "morreu" in fim, "o personagem não morreu: " + fim[-1500:]
+        assert sql(guardado) == "0", f"o efeito voltaria depois da morte ({quando or 'logo na entrada'})"
+        assert icones(fim)[0][1] == {}, "o efeito continuou ligado depois da morte"
+        if quando:
+            sql(f"insert into loja.efeitos (personagem, efeito, ate) values ({dele(nome)}, 80, now() + interval '20 minutes')")
     return "o item de festa volta com o tempo que falta, um troca o outro, e a morte tira"
 
 

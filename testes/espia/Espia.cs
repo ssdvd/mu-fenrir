@@ -2,6 +2,7 @@
 // "/espia gastar <por cento>" deixa a vida e a mana nessa parte do máximo (na entrada no jogo o servidor enche a mana).
 // "/espia drop <monstro> <vezes>" repete o sorteio de itens daquele monstro e conta em quantos caiu algum item.
 // "/espia evento <tipo> <nível>" entra no evento sem ingresso, com os tempos no mínimo (30 s de entrada, 30 s de contagem e 30 s de jogo).
+// "/espia morrer" mata o próprio personagem na hora.
 // "/espia grupo <personagem>" põe os dois no mesmo grupo, e "/espia arcanjo" espera o Blood Castle começar e devolve a arma.
 namespace Fenrir.Espia;
 
@@ -61,6 +62,12 @@ public class Espia : IChatCommandPlugIn
         {
             player.Attributes![Stats.CurrentHealth] = player.Attributes[Stats.MaximumHealth] * int.Parse(porCento) / 100;
             player.Attributes[Stats.CurrentMana] = player.Attributes[Stats.MaximumMana] * int.Parse(porCento) / 100;
+            return;
+        }
+
+        if (partes is [_, "morrer"])
+        {
+            await player.KillInstantlyAsync().ConfigureAwait(false);
             return;
         }
 
