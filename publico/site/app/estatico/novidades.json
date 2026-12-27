@@ -1,5 +1,11 @@
 [
   {
+    "resumo": "As montarias e os mascotes agora dizem o que fazem.",
+    "melhorou": [
+      "A descrição das montarias e dos mascotes agora diz o que cada um faz: Uniria, Dinorant, Fenrir, Anjo Guardião, Diabrete e os mascotes da loja. O Chifre de Uniria só mostrava a vida."
+    ]
+  },
+  {
     "versao": "1.6.0",
     "data": "2026-12-26",
     "resumo": "Agora 1 Fenrir Coin vale R$ 1. VIP por Pix, kits de Caixas de Kundun, caixas novas nos eventos e nos bosses, e mais excelentes na caça.",

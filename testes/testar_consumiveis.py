@@ -1,4 +1,4 @@
-"""Testa a descrição dos itens de consumir sem abrir o jogo: textos completos, números iguais aos do servidor e a dica montada como o jogo monta.
+"""Testa a descrição dos itens de consumir, das montarias e dos mascotes sem abrir o jogo: textos completos, números iguais aos do servidor e a dica montada como o jogo monta.
 
 Uso: python testes/testar_consumiveis.py [pasta com os arquivos originais do cliente]. Sem a pasta, pula a parte que lê Data/Items.
 """
@@ -48,6 +48,19 @@ for base, vida in ((1, "vida"), (4, "mana")):
 
 cura = re.search(r'\'"TotalRecoverPercentage": (\d+),\'\)\n  where "TypeId" = \'58518298', (RAIZ / "publico/backup/preparo.sql").read_text(encoding="utf-8"))
 conferir("a Maçã cura o que o preparo.sql manda", cura and f"Recupera {cura[1]}% da vida máxima" in junto["14-0"], junto["14-0"])
+
+# Montarias e mascotes: os valores são do OpenMU 0.10.1 (VersionSeasonSix/Items/Pets.cs, MovementSpeedConstants.cs e AttackableExtensions.cs). Andando, a velocidade é 12.
+corre = lambda v: f"{round((v / 12 - 1) * 100)}%"  # noqa: E731
+for item, esperados in {
+    "13-0": ("20%", "+50 de vida máxima"), "13-1": ("30%",), "13-2": (corre(15), "Dez"), "13-3": ("Icarus", "15%", "10%", "30%", corre(15)),
+    "13-37": ("Icarus", corre(17), corre(19), "10%", "Joia da Bênção"), "13-64": ("+40%", "+10 de velocidade"), "13-65": ("30%", "+50 de vida máxima"),
+    "13-67": ("Zen",), "13-80": ("+50% de experiência", "+50 de defesa", "Recolhe"), "13-106": ("+50% de zen", "+50 de defesa", "Recolhe"),
+    "13-123": ("+20%", "+10 de velocidade", "+30% de experiência", "Recolhe"),
+}.items():
+    conferir(f"números da montaria ou mascote {item}", all(e in junto[item] for e in esperados), junto[item])
+com_prazo = {f"13-{n}" for n in re.findall(r"\[(\d+)\] = \"(?:Dem|Esp|Mas)", (RAIZ / "publico/jogo/trava/Prazos.cs").read_text(encoding="utf-8"))}
+conferir("mascote com prazo diz as 24 horas, e só os outros somem com o dano", len(com_prazo) == 5 and all(("24 horas" in junto[i], "some quando" in junto[i]) == (i in com_prazo, i not in com_prazo and i != "13-37")
+         for i in (f"13-{n}" for n in (0, 1, 2, 3, 37, 64, 65, 67, 80, 106, 123))), com_prazo)
 
 
 def classes(linha):
@@ -106,6 +119,9 @@ def ids(nome):
     return {i.get("id") for i in x["lines"]} - {None} if "lines" in x else ids(x["base"]) - set(x["hide"])
 
 
+CODIGO = {"13-4", "13-5"}  # a dica do Cavalo Negro e a do Corvo Negro são do Main.exe (GIPetManager.cpp) e já mostram os bônus
+sem = [k for k, i in itens.items() if "@life" in [x["text"] for x in i.get("description", [])] and k not in textos and k not in CODIGO]
+conferir("toda montaria e todo mascote tem descrição e ainda mostra a vida", not sem and all("@life" in [x["text"] for x in itens[k]["description"]] for k in ("13-2", "13-106")), sem)
 errados = [k for k in textos if set(itens[k]["tooltipLayoutChanges"]["hide"]) - ids(itens[k].get("tooltipLayout", "default"))]
 conferir("só esconde linhas que o molde do item tem (o jogo recusa o arquivo se não tiver)", not errados, errados)
 errados = []
