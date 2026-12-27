@@ -43,12 +43,16 @@ def lugares(nome):
     return [tuple(map(int, l.split()[1:])) for l in saidas[nome].splitlines() if l.startswith("lugar: ")]
 
 
+def na_arena(lugar, nome):
+    return all(menor <= casa < menor + arenas.LADO for casa, menor in zip(lugar, arenas.ARENAS[nome]))
+
+
 def na_livre(lugar):
-    return arenas.X <= lugar[0] < arenas.X + arenas.LADO and arenas.ARENAS["dourada"] <= lugar[1] < arenas.ARENAS["dourada"] + arenas.LADO
+    return na_arena(lugar, "dourada")
 
 
 def no_x1(lugar):
-    return arenas.X <= lugar[0] < arenas.X + arenas.LADO and arenas.ARENAS["azul"] <= lugar[1] < arenas.ARENAS["azul"] + arenas.LADO
+    return na_arena(lugar, "azul")
 
 
 sql("".join(f"""insert into data."Account" ("Id", "LoginName", "PasswordHash", "SecurityCode", "EMail", "RegistrationDate", "State", "TimeZone", "VaultPassword", "IsVaultExtended")

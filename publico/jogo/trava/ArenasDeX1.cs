@@ -1,4 +1,4 @@
-// Arenas de Lorencia: duas ilhas no fosso, uma de cada lado da ponte sul. A azul é a primeira sala do duelo do OpenMU (publico/backup/arenas.sql);
+// Arenas de Lorencia: três ilhas no fosso. A azul e a dourada ficam uma de cada lado da ponte sul; a de treino, na ponte norte, é de BonecoDeTreino.cs. A azul é a primeira sala do duelo do OpenMU (publico/backup/arenas.sql);
 // as outras três continuam na Arena de Duelo. O fosso em volta dela é bloqueado, então só entra quem o duelo leva. Na dourada se entra andando,
 // por um portão na muralha, de dentro da cidade, e lá dentro o PvP é livre e sem PK. O desenho é do cliente (launcher/arenas.py), com as mesmas casas daqui:
 // testes/testar_arenas.py confere.
@@ -24,7 +24,7 @@ using MUnique.OpenMU.Pathfinding;
 using MUnique.OpenMU.PlugIns;
 
 [PlugIn]
-[Display(Name = "Arenas de Lorencia", Description = "Abre o chão das duas arenas, encerra o duelo de quem sai da azul e tira quem ficou nela sem duelo.")]
+[Display(Name = "Arenas de Lorencia", Description = "Abre o chão das três arenas, encerra o duelo de quem sai da azul e tira quem ficou nela sem duelo.")]
 [Guid("7C0C1E52-54D3-4C0B-9E9E-583141524531")]
 public class ArenasDeX1 : IObjectAddedToMapPlugIn
 {
@@ -36,10 +36,12 @@ public class ArenasDeX1 : IObjectAddedToMapPlugIn
         (158, 113, 167, 120), (159, 121, 166, 121), (159, 112, 161, 112), (164, 112, 166, 112), // azul
         (158, 134, 167, 141), (159, 133, 166, 133), (159, 142, 161, 142), (164, 142, 166, 142), // dourada
         (154, 133, 157, 136), // passagem da cidade para a dourada
+        (138, 153, 147, 160), (139, 152, 146, 152), (139, 161, 141, 161), (144, 161, 146, 161), // treino
+        (136, 154, 137, 157), // passagem da ponte norte para a de treino
     ];
 
     // Zona segura, como o resto da cidade: ninguém é atacado na porta, e monstro não passa.
-    private static readonly (byte StartX, byte StartY, byte EndX, byte EndY)[] Passagem = [(154, 133, 157, 136)];
+    private static readonly (byte StartX, byte StartY, byte EndX, byte EndY)[] Passagem = [(154, 133, 157, 136), (136, 154, 137, 157)];
 
     /// <summary>Na azul, a do duelo.</summary>
     internal static bool Dentro(Point p) => p.X is >= 158 and <= 167 && p.Y is >= 112 and <= 121;

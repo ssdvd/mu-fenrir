@@ -34,7 +34,7 @@ for y in range(255):
     for x in range(255):
         alfas = [em(d, 2, x + i, y + j) for i in (0, 1) for j in (0, 1)]
         if (x, y) in ilha:
-            assert min(alfas) >= 170 and em(d, 1, x, y) in (arenas.PEDRA, arenas.BORDA), (x, y)
+            assert min(alfas) >= 170 and em(d, 1, x, y) in (arenas.chao(x), arenas.BORDA), (x, y)
         elif em(a, 1, x, y) != em(d, 1, x, y):
             assert max(alfas) == 0 or em(d, 1, x, y) == arenas.BORDA, f"piso estranho à vista em {x}, {y}"
         if em(a, 2, x, y) != em(d, 2, x, y):
@@ -48,8 +48,8 @@ ler = lambda dados: [struct.unpack_from("<h7f", dados, 4 + 30 * i) for i in rang
 antigos, novos = ler(a), ler(d)
 assert len(d) == 4 + 30 * len(novos)
 mudados = [i for i, o in enumerate(antigos) if o[0] != novos[i][0] or max(abs(x - y) for x, y in zip(o[1:], novos[i][1:])) > 0.3]
-assert [antigos[i][0] for i in mudados] == [51, 78, 77], f"mudou objeto que não devia: {[antigos[i] for i in mudados]}"
-assert sum(a != b for a, b in zip(antigos, novos)) <= len(mudados) + 3, "a emenda mexeu em objeto demais"
+assert [antigos[i][0] for i in mudados] == [80, 51, 78, 77], f"mudou objeto que não devia: {[antigos[i] for i in mudados]}"
+assert sum(a != b for a, b in zip(antigos, novos)) <= len(mudados) + 4, "a emenda mexeu em objeto demais"
 assert [(o[0], round(o[1]), round(o[2])) for o in novos[len(antigos):]] == [(p[0], round(p[1] * 100), round(p[2] * 100)) for p in arenas.pecas()]
 presos = {(int(p[1]), int(p[2])) for p in arenas.pecas() if p[0] not in (arenas.MURETA, arenas.PONTA, arenas.GRADE)}
 assert not presos & arenas.casas_livres(), "dá para andar por cima de estátua, bandeira ou fogueira"
