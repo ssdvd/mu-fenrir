@@ -1,5 +1,13 @@
 [
   {
+    "resumo": "Mais itens com o botão direito: resultado da chaos machine e do refino, e a loja pessoal.",
+    "melhorou": [
+      "O botão direito agora também tira o resultado da chaos machine, do refino e das outras máquinas, e o que sobra quando a combinação falha. Antes era preciso arrastar.",
+      "Com a loja pessoal aberta, o botão direito em um item da mochila põe ele na loja, depois de perguntar o preço.",
+      "Com a mochila cheia, o item tirado de uma máquina ou da troca vai para a mochila expandida, se houver lugar nela."
+    ]
+  },
+  {
     "versao": "1.6.0",
     "data": "2026-12-26",
     "resumo": "Agora 1 Fenrir Coin vale R$ 1. VIP por Pix, kits de Caixas de Kundun, caixas novas nos eventos e nos bosses, e mais excelentes na caça.",
