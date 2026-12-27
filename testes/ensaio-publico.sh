@@ -95,7 +95,8 @@ conferir() {
 }
 case "${1:-}" in
   subir) docker network inspect coolify >/dev/null 2>&1 || docker network create coolify >/dev/null
-         compor up -d --build --wait --wait-timeout 420
+         # Com um banco de outra versão, o jogo se reinicia uma vez na subida (Reinicio.cs), e o --wait desiste ao ver o contêiner parar.
+         compor up -d --build --wait --wait-timeout 420 || compor up -d --wait --wait-timeout 300
          # Plugin de teste (/espia), só dentro deste contêiner; o jogo o carrega na subida de baixo.
          docker build -q --output "type=local,dest=testes/espia/saida" testes/espia
          docker cp testes/espia/saida/Fenrir.Espia.dll "$(compor ps -q mu-online):/app/plugins/"
