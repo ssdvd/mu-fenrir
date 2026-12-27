@@ -314,6 +314,8 @@ alter role site with password :'senha_site' connection limit 20;
 alter role site set statement_timeout = '5s';
 create schema if not exists site;
 grant usage on schema site to site;
+-- Uma linha por preparo que mudou alguma coisa: a soma dos arquivos (rotina.sh) e se o jogo precisa ler o banco de novo (Reinicio.cs).
+create table if not exists site.preparo (quando timestamptz primary key default clock_timestamp(), soma text not null, reiniciar boolean not null);
 
 create or replace view site.personagens_todos as
 select a."LoginName" usuario, c."Name" nome, split_part(cc."Name", '||', 1) classe,

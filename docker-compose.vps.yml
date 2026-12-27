@@ -9,6 +9,8 @@ services:
       context: .
       dockerfile: publico/jogo/Dockerfile
     restart: unless-stopped
+    # Tempo para salvar quem está dentro antes de o Docker matar o jogo (publico/jogo/mercado/Reinicio.cs).
+    stop_grace_period: 60s
     depends_on:
       mu-online-db:
         condition: service_healthy

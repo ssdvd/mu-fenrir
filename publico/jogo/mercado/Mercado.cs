@@ -29,7 +29,7 @@ using NpgsqlTypes;
 public class Entrada : IHostingStartup
 {
     public void Configure(IWebHostBuilder builder)
-        => builder.ConfigureServices(s => s.AddScoped<Microsoft.AspNetCore.Components.IComponentActivator, TrocaDeTelas>()
+        => builder.ConfigureServices(s => s.AddHostedService<Reinicio>().AddScoped<Microsoft.AspNetCore.Components.IComponentActivator, TrocaDeTelas>()
             .AddControllers().AddApplicationPart(typeof(Entrada).Assembly));
 }
 

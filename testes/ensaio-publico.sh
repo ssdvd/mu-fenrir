@@ -16,7 +16,7 @@ falhas=""
 # Teste novo entra em "testes", lá embaixo, e em um grupo daqui, de preferência no mais curto. O CI roda um grupo por máquina, todos ao
 # mesmo tempo, e recusa teste sem grupo. Dentro do grupo vale a ordem de "testes". Pelos tempos da 1.6.0, cada um leva uns 11 minutos.
 GRUPOS=(
-  "testar_mercado testar_fases_jogo"
+  "testar_mercado testar_publicacao testar_fases_jogo"
   "testar_publico testar_efeitos testar_vip"
   "fases testar_recuperacao testar_zen_party testar_arena_livre testar_selos testar_pontos_caca"
   "testar_mercado_jogo testar_loja_jogo testar_moeda testar_pocoes_reset testar_arenas testar_bosses"
@@ -69,6 +69,7 @@ testes() {
   com_robo testar_bosses "$banco"
   com_robo testar_caixas "$banco"
   docker stats --no-stream --format 'memória e CPU do jogo: {{.MemUsage}} {{.CPUPerc}}' "$jogo"
+  com_robo testar_publicacao "$banco" "$jogo" "$(compor ps -q mu-online-backup)"
   # Os quatro últimos mudam os drops no banco e reiniciam o jogo.
   com_robo testar_aneis "$banco" "$jogo"
   com_robo testar_pontos_caca "$banco" "$jogo"
