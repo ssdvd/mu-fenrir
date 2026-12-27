@@ -1,12 +1,9 @@
-// Janela de eventos (tecla H no cliente). O H manda /eventos, e a resposta vai pela mesma mensagem da lista de comandos (tecla J):
-// uma lista marcada com "@eventos", em que as descrições emendadas são a tela pronta em RML. O cliente a mostra dentro do
-// chat_command.rml (launcher/codigo/eventos.c), e o visual fica no chat_command.rcss do tema. Logo depois vai a lista de comandos
-// verdadeira, para a tecla J continuar certa. Os horários saem da configuração viva de cada evento: mudou no painel, muda aqui.
+// Janela de eventos (tecla H no cliente). O H manda /eventos, e a resposta é a tela pronta (JanelaPronta.cs). Os horários saem da
+// configuração viva de cada evento: mudou no painel, muda aqui.
 namespace Fenrir.Trava;
 
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using MUnique.OpenMU.DataModel.Configuration;
@@ -17,8 +14,6 @@ using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PlugIns.InvasionEvents;
 using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
-using MUnique.OpenMU.GameLogic.Views;
-using MUnique.OpenMU.GameServer.RemoteView;
 using MUnique.OpenMU.PlugIns;
 
 // Sem ChatCommandHelp de propósito: assim o comando não aparece na lista da tecla J.
@@ -27,13 +22,10 @@ using MUnique.OpenMU.PlugIns;
 [Guid("7C0C1E52-54D3-4C0B-9E9E-4D5552455654")]
 public class Eventos : IChatCommandPlugIn
 {
-    private const int BytesPorParte = 250; // o campo da mensagem tem 256
-    private static readonly TimeSpan Intervalo = TimeSpan.FromMilliseconds(400);
     private static readonly CultureInfo Brasil = CultureInfo.GetCultureInfo("pt-BR");
 
     // O Brasil não tem horário de verão desde 2019, e a imagem do servidor pode não ter a tabela de fusos.
     private static readonly TimeZoneInfo Brasilia = TimeZoneInfo.CreateCustomTimeZone("Brasília", TimeSpan.FromHours(-3), "Brasília", "Brasília");
-    private static readonly ConditionalWeakTable<Player, StrongBox<DateTime>> Ultimos = new();
 
     private static readonly (string Titulo, Ficha[] Eventos)[] Grupos =
     [
@@ -61,47 +53,8 @@ public class Eventos : IChatCommandPlugIn
 
     public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
 
-    public async ValueTask HandleCommandAsync(Player player, string command)
-    {
-        if (player is not RemotePlayer remoto)
-        {
-            return;
-        }
-
-        // Segurar a tecla não pode virar uma enxurrada de mensagens.
-        var ultimo = Ultimos.GetValue(player, _ => new StrongBox<DateTime>());
-        var agora = DateTime.UtcNow;
-        if (agora - ultimo.Value < Intervalo)
-        {
-            return;
-        }
-
-        ultimo.Value = agora;
-        var partes = Repartir(Tela(player.GameContext, agora)).ToList();
-        var lista = partes.Select((p, i) => new ChatCommandInfo(i == 0 ? "@eventos" : "@", "Eventos", p, CharacterStatus.Normal, string.Empty, [])).ToList();
-        await new ChatCommandListViewPlugIn(remoto).ShowChatCommandListAsync(lista).ConfigureAwait(false);
-        var comandos = player.GetAvailableChatCommandInfos().ToList();
-        await player.InvokeViewPlugInAsync<IChatCommandListViewPlugIn>(p => p.ShowChatCommandListAsync(comandos)).ConfigureAwait(false);
-    }
-
-    /// <summary>Corta em partes que cabem no campo da mensagem, sem dividir uma letra acentuada.</summary>
-    public static IEnumerable<string> Repartir(string texto)
-    {
-        var (inicio, bytes) = (0, 0);
-        for (var i = 0; i < texto.Length; i++)
-        {
-            var custo = texto[i] < 0x80 ? 1 : texto[i] < 0x800 ? 2 : 3;
-            if (bytes + custo > BytesPorParte)
-            {
-                yield return texto[inicio..i];
-                (inicio, bytes) = (i, 0);
-            }
-
-            bytes += custo;
-        }
-
-        yield return texto[inicio..];
-    }
+    public ValueTask HandleCommandAsync(Player player, string command)
+        => JanelaPronta.MostrarAsync(player, "Eventos", ("Passe o mouse para ver detalhes", "Horário de Brasília"), () => Tela(player.GameContext, DateTime.UtcNow));
 
     public static string Tela(IGameContext jogo, DateTime agora)
     {
@@ -120,7 +73,7 @@ public class Eventos : IChatCommandPlugIn
         var (feitas, total) = (0, grupos.Sum(g => g.Linhas.Count));
         foreach (var (titulo, linhas) in grupos)
         {
-            tela.Append("<div class=\"assunto\"><div class=\"fio fio-e\"></div><span class=\"sharp-text sharp-centre t-assunto\">").Append(titulo).Append("</span><div class=\"fio fio-d\"></div></div>");
+            JanelaPronta.Assunto(tela, titulo);
             foreach (var l in linhas)
             {
                 // Na metade de baixo a ficha cresce para cima, para não sair da tela.
@@ -204,42 +157,10 @@ public class Eventos : IChatCommandPlugIn
                 tela.Append("&nbsp; <span class=\"l\">").Append(this.Nota ?? this.Local).Append("</span>");
             }
 
-            tela.Append("</span><div class=\"ficha").Append(paraCima ? " cima" : string.Empty).Append("\"><div class=\"nome\"><span class=\"sharp-text t-titulo-ficha\">").Append(this.Ficha.Nome).Append("</span></div><div class=\"corpo\">");
-            Paragrafo(tela, "Onde", this.Local);
-            Paragrafo(tela, "O que é", this.Texto);
-            if (this.Ficha.Entrada is { } entrada)
-            {
-                Paragrafo(tela, "Para entrar", entrada);
-            }
-
-            tela.Append("</div></div></div>");
-        }
-
-        // A altura do texto não conta para a caixa em volta, porque ele é desenhado em pixels da tela; por isso cada linha é medida aqui.
-        private static void Paragrafo(StringBuilder tela, string titulo, string texto)
-        {
-            tela.Append("<div class=\"lr\"><span class=\"sharp-text t-rotulo-ficha\">").Append(titulo).Append("</span></div>");
-            foreach (var linha in Quebrar(texto, 36))
-            {
-                tela.Append("<div class=\"lt\"><span class=\"sharp-text t-ficha\">").Append(linha).Append("</span></div>");
-            }
-        }
-
-        private static IEnumerable<string> Quebrar(string texto, int letras)
-        {
-            var linha = new StringBuilder();
-            foreach (var palavra in texto.Split(' '))
-            {
-                if (linha.Length > 0 && linha.Length + 1 + palavra.Length > letras)
-                {
-                    yield return linha.ToString();
-                    linha.Clear();
-                }
-
-                linha.Append(linha.Length > 0 ? " " : string.Empty).Append(palavra);
-            }
-
-            yield return linha.ToString();
+            tela.Append("</span>");
+            (string, string)[] partes = [("Onde", this.Local), ("O que é", this.Texto)];
+            JanelaPronta.Ficha(tela, this.Ficha.Nome, paraCima, this.Ficha.Entrada is { } entrada ? [.. partes, ("Para entrar", entrada)] : partes);
+            tela.Append("</div>");
         }
 
         private static List<string> EmBrasilia(IEnumerable<DateTime> inicios) => inicios.Select(Relogio).Distinct().Order().ToList();

@@ -194,7 +194,7 @@ def mapa(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:
 # Entra na sobra do .text. Recebe edx = número da tela e ecx = quantos atributos a classe tem (4 ou 5).
 SOMAR = bytes.fromhex(
     "4883c428c3"  # saída: desfaz a pilha da original e volta
-    "89d083e00739c873f2c1ea0374ed81faff7f000077e5"  # separa atributo e quantidade (1 a 32.767); inválido sai
+    "89d083e00739c873f2c1ea0374ed81faffff000077e5"  # separa atributo e quantidade (1 a 65.535, o que só o botão "Ver tudo" manda); inválido sai
     "488d0d00000000660f6e4114660f6e0c81660f62c10f57c9660f60c1"  # "/add str" em 16 bits
     "4883ec404c8d44243e6641832000926a0a5999f7f183c2304983e8026641891085c075ee"  # quantidade em dígitos, de trás para a frente
     "4983e812410f11006641c740102000"  # junta as duas partes
@@ -215,9 +215,13 @@ def somar(p: "Programa", dados: bytes, livre: int, nomes: int) -> list[tuple[int
         struct.pack_into("<i", codigo, onde, alvo - (aqui + onde + 4))
     casa = p.posicao(clique)
     assert dados[casa:casa + 28].hex() == "837c2438007c2d394c24387d27488b0dcb97620a8b542438488b4910"
+    sem_pontos = p.posicao(0x1405C692E)
+    assert dados[sem_pontos:sem_pontos + 2].hex() == "7655"  # jbe: sai se não há pontos
     # mov edx, [número]; cmp edx, ecx; jae função nova (o negativo, sem sinal, também vai para lá e sai).
     return [(livre, len(codigo), bytes(codigo)),
-            (casa, 13, bytes.fromhex("8b5424383bd10f83") + struct.pack("<i", aqui + 5 - (clique + 12)) + b"\x90")]
+            (casa, 13, bytes.fromhex("8b5424383bd10f83") + struct.pack("<i", aqui + 5 - (clique + 12)) + b"\x90"),
+            # Sem pontos livres o clique parava aqui, e o botão "Ver tudo" tem de abrir sempre. O + some sem pontos, e o servidor confere.
+            (sem_pontos, 2, b"\x90\x90")]
 
 
 def pilhas(p: "Programa", dados: bytes) -> list[tuple[int, int, bytes]]:

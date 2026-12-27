@@ -57,6 +57,7 @@ case "${1:-}" in
           com_robo testar_combo "$banco"
           com_robo testar_missoes_marlon "$banco"
           com_robo testar_vip "$banco" "$jogo"
+          com_robo testar_atributos "$banco"
           # As medidas de XP e de drop levam 12 minutos e estourariam o prazo do CI: rodam com SO_TESTES=testar_selos.
           com_robo testar_selos "$banco" $([ -n "${SO_TESTES:-}" ] || echo troca grupo festa mascote)
           com_robo testar_spots "$banco"

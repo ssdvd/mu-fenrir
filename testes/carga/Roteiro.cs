@@ -25,7 +25,8 @@ sealed partial class Bot
     private readonly ConcurrentDictionary<ushort, int> _tipos = new();
     private readonly ConcurrentDictionary<ushort, (byte X, byte Y, long Chegada)> _casas = new();
     private readonly ConcurrentDictionary<int, bool> _duelo = new(); // avisos de duelo que já chegaram
-    private bool _roteiro, _medir;
+    private readonly StringBuilder _tela = new(); // a janela pronta (JanelaPronta.cs) que está chegando
+    private bool _roteiro, _medir, _naTela;
     private TaskCompletionSource _voltou = new();
 
     private static async Task AteAsync(Func<bool> pronto, int segundos, string oque)
@@ -247,6 +248,21 @@ sealed partial class Bot
             case 0x33: Console.WriteLine($"venda: {p[3]}"); break;
             case 0x20: Console.WriteLine("chão: " + Convert.ToHexString(p)); break;
             case 0x23: Console.WriteLine($"largou: {p[3]}"); break;
+            case 0xF5 when longo && sub == 0x01: // lista de comandos; a marcada com @eventos é uma janela pronta, e a verdadeira vem logo depois
+                string Campo(int inicio, int tamanho) => Encoding.UTF8.GetString(p, inicio, tamanho).Split('\0')[0];
+                _naTela = p[5] == 0 ? Campo(9, 32) == "@eventos" : _naTela;
+                if (_naTela)
+                {
+                    _tela.Append(Campo(89, 256));
+                }
+
+                if (p[5] + 1 == p[6] && _tela.Length > 0)
+                {
+                    Console.WriteLine(_naTela ? $"janela pronta: {_tela}" : $"lista depois da janela: {p[6]}");
+                    _ = _naTela ? null : _tela.Clear();
+                }
+
+                break;
             case 0x2A: Console.WriteLine($"quantidade: casa {p[3]} = {p[4]}"); break;
             case 0xF1 when sub == 0x02:
                 Console.WriteLine($"saída: {p[4]}");

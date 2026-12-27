@@ -63,13 +63,12 @@ public class BonusDeNovato : ICharacterCreatedPlugIn, IExperienceCalculationPlug
 
     public ValueTask CalculateExperienceAsync(Player player, ExperienceCalculationArgs args)
     {
-        if (Falta(player) > 0)
-        {
-            args.Experience *= this.Multiplicador;
-        }
-
+        args.Experience *= this.VezesAgora(player);
         return ValueTask.CompletedTask;
     }
+
+    /// <summary>Por quanto o bônus multiplica a XP deste jogador neste momento; 1 sem bônus.</summary>
+    public double VezesAgora(Player player) => Falta(player) > 0 ? this.Multiplicador : 1;
 
     /// <summary>O OpenMU chama a cada segundo, uma vez por servidor.</summary>
     public async ValueTask ExecuteTaskAsync(GameContext gameContext)

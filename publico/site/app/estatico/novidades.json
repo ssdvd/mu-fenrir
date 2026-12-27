@@ -1,5 +1,11 @@
 [
   {
+    "resumo": "Uma janela com todos os atributos do personagem.",
+    "novo": [
+      "Agora dá para ver todos os atributos do personagem em uma janela só: dano, acerto, esquiva, chances de crítico e excelente, defesa, redução e reflexão de dano, resistências, recuperação, experiência, drop e Zen. Aperte C e clique em Ver tudo, ou escreva /atributos no chat. Passe o mouse em um atributo para saber o que ele faz e de onde vem. Em azul fica o que está maior por um efeito ativo."
+    ]
+  },
+  {
     "versao": "1.6.0",
     "data": "2026-12-26",
     "resumo": "Agora 1 Fenrir Coin vale R$ 1. VIP por Pix, kits de Caixas de Kundun, caixas novas nos eventos e nos bosses, e mais excelentes na caça.",

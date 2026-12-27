@@ -151,7 +151,8 @@ def somar_pontos() -> list[tuple[str, str]]:
         ('data-attr-data-hint="exit_tooltip"', 'data-hint="Fechar (C)"'),
         ('<!-- Bottom action row', quadro + '<!-- Bottom action row'),
     ]
-    campos = ""
+    # O botão manda "/add str 65535", que o quadro de somar nunca manda, e o servidor abre a janela com tudo (publico/jogo/trava/Atributos.cs).
+    campos = f"""<div class="sp-tudo" data-event-click="chainfo_increase_stat({8 * 65535})" data-hint="Todos os atributos"><div class="sp-losango"></div><span class="sharp-text sp-tudo-texto">Ver tudo</span></div>"""
     for i, a in enumerate(atributos):
         some = "!can_level_up" + (" || !show_charisma" if a == "cmd" else "")
         aberto = f"cmd_hint == {10 + i} &amp;&amp; can_level_up"
