@@ -1,5 +1,11 @@
 [
   {
+    "resumo": "Rankings da semana, com prêmio para os 3 primeiros.",
+    "novo": [
+      "Chegaram os rankings da semana: resets, PK, Herói e monstros de eventos. Eles vão de segunda, 00:00, a domingo, 23:59, em Brasília, e os 3 primeiros de cada um ganham Pontos Goblin, que caem na conta sozinhos. Veja na página Rankings do site ou com /ranking no jogo. No PK e no Herói, a mesma vítima vale uma vez por dia."
+    ]
+  },
+  {
     "versao": "1.7.0",
     "data": "2026-12-27",
     "resumo": "Arena de treino em Lorencia, uma janela com todos os atributos do personagem, mais itens com o botão direito e a descrição das montarias.",

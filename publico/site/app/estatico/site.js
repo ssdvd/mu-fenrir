@@ -29,7 +29,7 @@ async function api(caminho, dados) {
 
 /* ---------- páginas ---------- */
 const paginas = [...document.querySelectorAll("[data-pagina]")];
-const aoAbrir = { inicio: abrirInicio, cadastro: abrirCadastro, rankings: () => abrirRanking("nivel"), novidades: abrirNovidades, conta: abrirConta, doar: abrirDoar, vip: abrirVip, recuperar: abrirRecuperar, "nova-senha": abrirNovaSenha };
+const aoAbrir = { inicio: abrirInicio, cadastro: abrirCadastro, rankings: () => abrirRanking("s-reset"), novidades: abrirNovidades, conta: abrirConta, doar: abrirDoar, vip: abrirVip, recuperar: abrirRecuperar, "nova-senha": abrirNovaSenha };
 const TITULO = document.title;
 let atual = "";
 
@@ -159,12 +159,14 @@ setInterval(() => { if (atual === "inicio" && !document.hidden) lerEstado(); }, 
 const TABELAS = {
   nivel: [["#", null, "lugar"], ["Personagem", "nome", "nome"], ["Classe", "classe", "so-largo"], ["Nível", "nivel", "num"], ["Master", "master", "num so-largo"], ["Resets", "resets", "num"], ["Guilda", "guilda", "so-largo"]],
   pk: [["#", null, "lugar"], ["Personagem", "nome", "nome"], ["Classe", "classe", "so-largo"], ["Nível", "nivel", "num so-largo"], ["Abates", "pk", "num"], ["Guilda", "guilda", "so-largo"]],
+  semana: [["#", "lugar", "lugar"], ["Personagem", "nome", "nome"], ["Classe", "classe", "so-largo"], ["Guilda", "guilda", "so-largo"], ["Pontos", "pontos", "num"], ["Prêmio", "premio", "num premio so-largo"]],
   guildas: [["#", null, "lugar"], ["Guilda", "nome", "nome"], ["Pontos", "pontos", "num"], ["Membros", "membros", "num"]],
   personagens: [["Personagem", "nome", "nome"], ["Classe", "classe", "so-largo"], ["Nível", "nivel", "num"], ["Master", "master", "num so-largo"], ["Resets", "resets", "num"], ["Abates", "pk", "num so-largo"], ["Mapa", "mapa", "so-largo"]],
 };
 const RESUMO = {
   nivel: (l) => [l.classe, l.master && `master ${l.master}`, l.guilda],
   pk: (l) => [l.classe, `nível ${l.nivel}`, l.guilda],
+  semana: (l) => [l.classe, l.guilda, l.premio && `prêmio: ${l.premio}`],
   guildas: () => [],
   personagens: (l) => [l.classe, l.master && `master ${l.master}`, l.pk && plural(l.pk, "abate", "abates"), l.mapa],
 };
@@ -205,15 +207,65 @@ const VAZIOS = {
 };
 let pedido = 0;
 
+// Os rankings da semana: o que a coluna conta e a regra. As mesmas regras estão na janela /ranking do jogo (publico/jogo/trava/RankingSemanal.cs).
+const DA_MORTE = " A mesma vítima vale uma vez por dia. Não vale quem é da sua internet, do seu grupo ou da sua guilda, nem quem tem menos da metade dos seus resets.";
+const SEMANA = {
+  reset: ["Resets", "Resets", "Conta cada reset feito na semana. Os do bônus inicial ficam de fora."],
+  pk: ["PK", "Mortes", "Contam as mortes que dão PK. Duelo, evento e legítima defesa ficam de fora." + DA_MORTE],
+  heroi: ["Herói", "PKs mortos", "Conta matar quem está PK." + DA_MORTE],
+  evento: ["Eventos", "Monstros", "Contam os monstros mortos nas arenas de evento, nas invasões e em Crywolf, para quem dá o último golpe."],
+};
+function premio(p) {
+  return [p.goblin && `${numero(p.goblin)} Pontos Goblin`, p.coins && plural(p.coins, "Fenrir Coin", "Fenrir Coins")].filter(Boolean).join(" e ");
+}
+function faltam(fim) {
+  const minutos = Math.max(1, Math.ceil((new Date(fim) - Date.now()) / 60_000)), dias = Math.floor(minutos / 1440), horas = Math.floor(minutos / 60) % 24;
+  if (dias) return plural(dias, "dia", "dias") + (horas ? ` e ${plural(horas, "hora", "horas")}` : "");
+  return horas ? plural(horas, "hora", "horas") : plural(minutos, "minuto", "minutos");
+}
+function mostrarSemana(tabela, tipo, dados) {
+  const [, coluna, regra] = SEMANA[tipo], linhas = dados.lugares.filter((l) => l.tipo === tipo).map((l) => ({ ...l, premio: "" }));
+  // Lugar premiado sem ninguém aparece como vago, com o prêmio à espera.
+  for (const p of dados.premios) {
+    linhas[p.lugar - 1] ??= { lugar: p.lugar, nome: "Vago", vago: true };
+    linhas[p.lugar - 1].premio = premio(p);
+  }
+  TABELAS.semana[4][0] = coluna;
+  preencher(tabela, "semana", linhas);
+  linhas.forEach((l, i) => tabela.tBodies[0].rows[i].classList.toggle("vago", !!l.vago));
+  const prazo = $("#prazo"), [quando, texto] = prazo.children;
+  if (dados.premios.length) {
+    quando.firstChild.textContent = `Termina em ${faltam(dados.premios[0].fim)}`;
+    quando.lastChild.textContent = "domingo, 23:59, em Brasília";
+  }
+  texto.textContent = regra;
+  prazo.hidden = false;
+  $("#vencedores").hidden = !dados.vencedores.length;
+  $("#vencedores .vencedores").replaceChildren(...Object.entries(SEMANA).map(([chave, [titulo]]) => {
+    const grupo = el("div"), lista = el("ol"), deste = dados.vencedores.filter((v) => v.tipo === chave);
+    lista.append(...(deste.length ? deste.map((v) => { const li = el("li"); li.append(el("b", v.nome), el("span", numero(v.pontos))); return li; }) : [el("li", "Ninguém pontuou", "ninguem")]));
+    grupo.append(el("h3", titulo), lista);
+    return grupo;
+  }));
+}
+
 async function abrirRanking(tipo) {
+  const semana = tipo.startsWith("s-") && tipo.slice(2);
+  document.querySelectorAll("[data-periodo]").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.periodo === "semana") === !!semana));
+  document.querySelectorAll("[data-abas]").forEach((a) => { a.hidden = (a.dataset.abas === "semana") !== !!semana; });
+  $("#prazo").hidden = $("#vencedores").hidden = true;
+  $("#ranking-nota").textContent = semana
+    ? "O prêmio cai na conta quando a semana vira. Os Pontos Goblin entram com você no jogo. Cada conta aparece uma vez, com o melhor personagem."
+    : "Os números mudam quando o jogo salva o personagem, o que acontece de tempos em tempos e ao sair.";
   const tabela = $("#tabela"), alvo = $("#ranking-recado"), meu = ++pedido;
   document.querySelectorAll("[data-ranking]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ranking === tipo));
   tabela.hidden = true;
   tabela.className = "com-podio";
   alvo.replaceChildren(...Array.from({ length: 5 }, () => el("div", undefined, "espera")));
   try {
-    const linhas = await api("ranking/" + tipo);
+    const linhas = await api(semana ? "semana" : "ranking/" + tipo);
     if (meu !== pedido) return; // já trocaram de aba
+    if (semana) { mostrarSemana(tabela, semana, linhas); return recado(alvo); }
     preencher(tabela, tipo, linhas);
     if (linhas.length) recado(alvo); else recado(alvo, ...VAZIOS[tipo], tipo === "nivel" ? atalho("Criar conta", "#cadastro") : null);
   } catch (erro) {
@@ -225,6 +277,7 @@ async function abrirRanking(tipo) {
   }
 }
 document.querySelectorAll("[data-ranking]").forEach((b) => b.addEventListener("click", () => abrirRanking(b.dataset.ranking)));
+document.querySelectorAll("[data-periodo]").forEach((b) => b.addEventListener("click", () => abrirRanking(b.dataset.periodo === "semana" ? "s-reset" : "nivel")));
 
 /* ---------- novidades ---------- */
 // O mesmo arquivo alimenta o launcher. Entrada sem data é a versão que ainda não saiu: não aparece.

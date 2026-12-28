@@ -236,6 +236,19 @@ internal static class BancoDaLoja
         return contas;
     }
 
+    public static async Task<List<T>> LinhasAsync<T>(string sql, Func<NpgsqlDataReader, T> ler, params object[] valores)
+    {
+        await using var comando = Comando(sql, valores);
+        await using var linhas = await comando.ExecuteReaderAsync().ConfigureAwait(false);
+        var lista = new List<T>();
+        while (await linhas.ReadAsync().ConfigureAwait(false))
+        {
+            lista.Add(ler(linhas));
+        }
+
+        return lista;
+    }
+
     private static NpgsqlCommand Comando(string sql, params object[] valores)
     {
         var comando = Fonte.Value.CreateCommand(sql);

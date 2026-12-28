@@ -92,6 +92,7 @@ internal static class Reset
         atributos[Stats.Resets] = reset.Numero;
         atributos[Stats.Level] = reset.NivelDepois;
         personagem.Experience = 0;
+        RankingSemanal.Somar(RankingSemanal.DeReset, personagem);
         Guardar(player, personagem, reset.PontosAMais);
         if (regras.ResetStats)
         {

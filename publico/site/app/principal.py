@@ -270,6 +270,17 @@ RANKINGS = {
 }
 
 
+@app.get("/api/semana")
+def semana(request: Request):
+    """Os rankings da semana, os prêmios e quem venceu a anterior (publico/backup/ranking.sql)."""
+    leituras.usar(ip_de(request))
+    return guardado("semana", 60, lambda: {
+        "premios": consultar("select lugar, goblin, coins, fim from site.semana_premios order by lugar"),
+        "lugares": com_classe(consultar("select tipo, lugar, nome, classe, guilda, pontos from site.semana order by tipo, lugar")),
+        "vencedores": consultar("select tipo, lugar, nome, pontos, goblin, coins from site.semana_vencedores order by tipo, lugar"),
+    })
+
+
 @app.get("/api/ranking/{tipo}")
 def ranking(tipo: str, request: Request):
     if tipo not in RANKINGS:
