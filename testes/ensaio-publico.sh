@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sobe a versão pública inteira nesta máquina, com banco próprio, e testa. Uso: ensaio-publico.sh subir|testar|descer
 # listar mostra os testes que o testar rodaria, e grupos, os grupos do CI em JSON. Os dois não precisam do Docker.
-# O teste do painel precisa do Playwright (pip install playwright && playwright install --with-deps chromium). FOTOS_PAINEL guarda as fotos da tela.
+# Os testes do painel (testar_painel_moedas e testar_noticias) precisam do Playwright (pip install playwright && playwright install --with-deps chromium). FOTOS_PAINEL guarda as fotos da tela.
 # Com outro ensaio no ar, use nome, IP e portas próprios: PROJETO_ENSAIO, IP_ENSAIO, PORTA_ENSAIO e PORTA_ENSAIO_PAINEL.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,7 +21,7 @@ GRUPOS=(
   "fases testar_recuperacao testar_zen_party testar_arena_livre testar_selos testar_pontos_caca"
   "testar_mercado_jogo testar_loja_jogo testar_moeda testar_pocoes_reset testar_arenas testar_bosses"
   "testar_doacao_simultanea testar_bonus_novato testar_bonus_party testar_combo testar_missoes_marlon testar_caixas"
-  "testar_painel_moedas testar_baus testar_jerint testar_itens_npcs testar_spots testar_aneis testar_inatividade"
+  "testar_painel_moedas testar_noticias testar_baus testar_jerint testar_itens_npcs testar_spots testar_aneis testar_inatividade"
 )
 # SO_TESTES="testar_selos testar_efeitos" roda só esses. GRUPO=2 roda o segundo grupo.
 escolhidos=${SO_TESTES:-}
@@ -42,6 +42,7 @@ testes() {
   com_robo testar_publico "$IP" "$SITE_ORIGEM"
   fazer testar_mercado python3 testes/testar_mercado.py "$banco"
   fazer testar_painel_moedas python3 testes/testar_painel_moedas.py "$banco" "http://$ip_jogo:8080" ${FOTOS_PAINEL:-}
+  fazer testar_noticias python3 testes/testar_noticias.py "$banco" "http://$ip_jogo:8080" "$SITE_ORIGEM" ${FOTOS_PAINEL:-}
   fazer fases docker run --rm --network "${P}_default" -e DB_HOST=mu-online-db -e DB_ADMIN_PW "$P-fases"
   com_robo testar_mercado_jogo "$banco" "$SITE_ORIGEM"
   com_robo testar_baus "$banco"

@@ -11,6 +11,7 @@ RUN dotnet build todas.proj
 COPY publico/jogo/idioma-padrao/ /idioma-padrao/
 RUN dotnet build /idioma-padrao -c Release -o /saida-padrao
 COPY publico/jogo/mercado/ /mercado/
+COPY publico/site/app/estatico/noticia-texto.js publico/site/app/estatico/cena.jpg publico/site/app/estatico/season6.jpg publico/site/app/estatico/faixa.jpg /mercado/noticias/
 RUN dotnet build /mercado -c Release -o /saida-mercado
 
 FROM openmu

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notícias do site, MU Fenrir</title>
+<link rel="stylesheet" href="/noticias/arquivo/pagina.css">
+<script src="/noticias/arquivo/noticia-texto.js" defer></script>
+<script src="/noticias/arquivo/pagina.js" defer></script>
+</head>
+<body>
+<header class="topo">
+  <h1>Notícias do site</h1>
+  <a href="/">Voltar ao painel</a>
+</header>
+<main>
+  <aside>
+    <button type="button" class="botao" id="nova">Escrever notícia</button>
+    <ul id="lista" aria-label="Notícias"></ul>
+    <p class="dica" id="lista-recado" role="status">Buscando as notícias...</p>
+    <p class="dica">O que muda em cada versão do jogo já aparece no site sozinho. Não precisa escrever aqui.</p>
+  </aside>
+
+  <form id="form" novalidate>
+    <p class="situacao" id="situacao"></p>
+    <fieldset class="escolha"><legend>Tipo</legend>
+      <label><input type="radio" name="tipo" value="evento" checked> Evento</label>
+      <label><input type="radio" name="tipo" value="aviso"> Aviso</label>
+      <label><input type="radio" name="tipo" value="atualizacao"> Atualização</label>
+    </fieldset>
+    <label for="titulo">Título</label>
+    <input id="titulo" name="titulo" maxlength="90" autocomplete="off">
+    <label for="resumo">Resumo</label>
+    <textarea id="resumo" name="resumo" maxlength="240" rows="2" aria-describedby="d-resumo"></textarea>
+    <small id="d-resumo">Uma ou duas frases. É o que aparece na lista e na página inicial.</small>
+    <div class="datas" id="datas">
+      <div><label for="inicio">Começa</label><input id="inicio" name="inicio" type="datetime-local"></div>
+      <div><label for="fim">Termina</label><input id="fim" name="fim" type="datetime-local"></div>
+      <small>Os dois podem ficar vazios. Com eles, o site mostra quando é e avisa que está acontecendo agora.</small>
+    </div>
+    <label for="texto">Texto</label>
+    <textarea id="texto" name="texto" maxlength="20000" rows="12" aria-describedby="d-texto"></textarea>
+    <small id="d-texto">Linha em branco separa parágrafos. Comece a linha com <code>- </code> para fazer lista e com <code>## </code> para fazer subtítulo. <code>**Entre asteriscos**</code> fica em negrito. Endereço com https vira link.</small>
+    <fieldset class="artes"><legend>Imagem</legend>
+      <label><input type="radio" name="arte" value="lamina" checked><span data-arte="lamina"></span>Lâmina</label>
+      <label><input type="radio" name="arte" value="mago"><span data-arte="mago"></span>Mago</label>
+      <label><input type="radio" name="arte" value="elfa"><span data-arte="elfa"></span>Elfa</label>
+      <label><input type="radio" name="arte" value="cavaleiro"><span data-arte="cavaleiro"></span>Cavaleiro</label>
+      <label><input type="radio" name="arte" value="fogo"><span data-arte="fogo"></span>Fogo</label>
+      <label><input type="radio" name="arte" value="raio"><span data-arte="raio"></span>Raio</label>
+      <label><input type="radio" name="arte" value="ceu"><span data-arte="ceu"></span>Céu</label>
+    </fieldset>
+    <label class="marcar"><input type="checkbox" name="fixada"> Fixar no topo. Evento que termina sai do topo sozinho.</label>
+    <p class="aviso" id="aviso" role="alert"></p>
+    <div class="acoes">
+      <button type="submit" class="botao" id="publicar">Publicar no site</button>
+      <button type="button" class="botao vazado" id="rascunho">Salvar rascunho</button>
+      <button type="button" class="botao vazado" id="apagar" hidden>Apagar</button>
+    </div>
+  </form>
+
+  <section class="previa" aria-label="Como vai ficar">
+    <h2>Como vai ficar</h2>
+    <article>
+      <header id="p-arte"><p><b id="p-tipo"></b></p><h3 id="p-titulo"></h3><p id="p-resumo"></p></header>
+      <div id="p-texto"></div>
+    </article>
+  </section>
+</main>
+<dialog id="confirmar" aria-labelledby="confirmar-titulo">
+  <h2 id="confirmar-titulo">Apagar esta notícia?</h2>
+  <p>Não dá para recuperar. Se for só para tirar do site, use Tirar do ar: ela vira rascunho.</p>
+  <div class="acoes"><button type="button" class="botao" id="apagar-sim">Apagar</button><button type="button" class="botao vazado" id="apagar-nao">Voltar</button></div>
+</dialog>
+</body>
+</html>

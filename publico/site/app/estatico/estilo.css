@@ -103,10 +103,6 @@ main { flex: 1; }
 .lideres span, .lideres .vago b { color: var(--texto-suave); }
 .lideres .vago b { font-weight: 400; }
 .recado { padding: 1rem 0; color: var(--texto-suave); }
-.ultima { display: flex; flex-direction: column; justify-content: flex-end; gap: .7rem; min-height: 20rem; padding: 1.8rem; border-radius: 6px; text-decoration: none; color: var(--osso); background: linear-gradient(180deg, transparent 30%, rgb(7 9 15 / .88) 74%), url("/faixa.jpg?v=10") 34% 100% / auto 118%; }
-.ultima b { font-size: 2rem; font-weight: 800; line-height: 1.1; letter-spacing: -.025em; }
-.ultima span { font-size: 1.125rem; line-height: 1.45; }
-.ultima i { font-style: normal; font-weight: 600; text-decoration: underline 2px var(--fogo-claro); text-underline-offset: .22em; }
 
 .season { position: relative; isolation: isolate; overflow: hidden; }
 .season img { display: block; width: 100%; height: min(57.4vw, 48rem); object-fit: cover; object-position: 50% 30%; }
@@ -244,20 +240,66 @@ footer { color: var(--texto-suave); padding: 1.8rem var(--lateral) 2.2rem; borde
 footer div, footer ul { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1.8rem; }
 footer p, footer ul { margin: 0; padding: 0; list-style: none; }
 
-/* ---------- novidades ---------- */
-.versoes article { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: .6rem 3rem; padding: 2rem 1.8rem; }
-.versoes article + article { border-top: 1px solid var(--linha); }
-.versoes .laje { margin-bottom: 1.4rem; }
-.versoes .laje + article { border-top: 0; }
-.versoes time { display: block; margin-top: .3rem; color: var(--texto-suave); }
-.versoes .resumo { font-size: 1.25rem; line-height: 1.45; color: var(--osso); margin: 0; }
-.versoes h3 { margin: 1.5rem 0 .4rem; }
-.versoes .novo { --marca: var(--brasa); }
-.versoes .melhorou { --marca: var(--ouro); }
-.versoes ul { margin: 0; padding: 0 0 0 1.2rem; max-width: 65ch; }
-.versoes li { padding: .2rem 0; }
-.versoes li::marker { color: var(--marca, var(--raio)); }
-
+/* ---------- notícias ---------- */
+/* As ilustrações são recortes das três pinturas do jogo que o site já carrega. */
+.arte, .materia { background-color: var(--painel-alto); background-repeat: no-repeat; --pintura: none; background-image: var(--pintura); }
+[data-arte="cavaleiro"] { --pintura: url("/cena.jpg?v=10"); --foco: 50% 12%; --zoom: 210%; }
+[data-arte="fogo"] { --pintura: url("/cena.jpg?v=10"); --foco: 0 72%; --zoom: 260%; }
+[data-arte="raio"] { --pintura: url("/cena.jpg?v=10"); --foco: 100% 78%; --zoom: 260%; }
+[data-arte="mago"] { --pintura: url("/season6.jpg?v=10"); --foco: 11% 12%; --zoom: 230%; }
+[data-arte="lamina"] { --pintura: url("/season6.jpg?v=10"); --foco: 80% 46%; --zoom: 200%; }
+[data-arte="elfa"] { --pintura: url("/season6.jpg?v=10"); --foco: 100% 6%; --zoom: 240%; }
+[data-arte="ceu"] { --pintura: url("/faixa.jpg?v=10"); --foco: 30% 82%; --zoom: 150%; }
+.arte { background-position: var(--foco); background-size: var(--zoom) auto; }
+.assunto { display: flex; flex-wrap: wrap; gap: 0 .8rem; margin: 0; color: var(--texto-suave); font-size: 1rem; }
+.assunto b { color: var(--raio); }
+.assunto[data-tipo="evento"] b { color: var(--ouro); }
+.assunto[data-tipo="aviso"] b { color: var(--alerta); }
+.assunto .agora { color: var(--vivo); font-weight: 600; }
+.assunto .vem { color: var(--osso); font-weight: 600; }
+.chamada-noticia { display: grid; color: var(--texto-cor); text-decoration: none; }
+.chamada-noticia :is(h2, h3) { margin: .3rem 0 .5rem; overflow-wrap: anywhere; }
+.chamada-noticia:hover :is(h2, h3) { text-decoration: underline 2px var(--fogo-claro); text-underline-offset: .18em; }
+.chamada-noticia .resumo { margin: 0; }
+/* A primeira ocupa a largura toda, com o texto sobre a pintura. */
+.cartaz { position: relative; isolation: isolate; overflow: hidden; align-items: end; border-radius: 6px; min-height: 25rem; }
+.cartaz .arte { position: absolute; inset: 0; z-index: -1; }
+.cartaz .arte::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 12%, rgb(7 9 15 / .8) 52%, rgb(7 9 15 / .94) 80%); }
+.cartaz > div:last-child { padding: 2rem; }
+.cartaz .resumo { color: var(--osso); font-size: 1.15rem; line-height: 1.45; }
+.noticias .cartaz { margin-bottom: 1rem; }
+.noticias .cartaz h2 { font-size: clamp(1.9rem, 3.6vw, 3rem); font-weight: 900; letter-spacing: -.035em; max-width: 22ch; }
+.noticias .cartaz .arte { background-size: cover; }
+.linha { grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; align-items: center; padding: 1.5rem 0; }
+.linha + .linha { border-top: 1px solid var(--linha); }
+.linha .arte { height: 9.5rem; border-radius: 4px; }
+.linha h2 { font-size: 1.6rem; }
+.linha h2.mudou { font-size: 1.25rem; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; max-width: 44rem; margin-bottom: 0; text-wrap: pretty; }
+.numero { display: grid; place-items: center; font-size: 3.4rem; font-weight: 900; letter-spacing: -.04em; line-height: 1; color: var(--osso); background: linear-gradient(rgb(7 9 15 / .45), rgb(7 9 15 / .45)), url("/faixa.jpg?v=10") 80% 40% / 260%; }
+/* Na página inicial, ao lado do ranking. */
+.ultimas .cartaz { min-height: 17rem; }
+.ultimas .cartaz > div:last-child { padding: 1.4rem; }
+.ultimas .cartaz h3 { font-size: 1.6rem; }
+.ultimas .cartaz .resumo { font-size: 1rem; }
+.ultimas .curta { padding: 1rem 0 .9rem; }
+.ultimas .curta + .curta { border-top: 1px solid var(--linha); }
+.ultimas .curta h3 { margin: .1rem 0 0; }
+.ultimas .curta :is(.arte, .resumo) { display: none; }
+.materia { min-height: 27rem; background-size: cover; background-position: var(--foco); }
+.materia[data-arte="nenhuma"] { --pintura: url("/faixa.jpg?v=10"); --foco: 50% 86%; min-height: 19rem; }
+.materia::before { background: linear-gradient(180deg, rgb(7 9 15 / .05), rgb(7 9 15 / .84) 62%, var(--noite)); }
+.materia h1 { max-width: 20ch; margin: .4rem 0 0; }
+.materia .linha-fina { max-width: 60ch; line-height: 1.45; }
+[aria-busy="true"] > .materia > div { visibility: hidden; }
+.texto { max-width: 44rem; font-size: 1.125rem; line-height: 1.7; }
+.texto h2 { margin: 2.2rem 0 .7rem; }
+.texto > :first-child { margin-top: 0; }
+.texto ul { margin: 0 0 1.2rem; padding-left: 1.2rem; }
+.texto li { padding: .25rem 0; }
+.texto li::marker { color: var(--marca, var(--raio)); }
+.texto .novo { --marca: var(--brasa); }
+.texto .melhorou { --marca: var(--ouro); }
+.voltar { margin: 2.8rem 0 0; padding-top: 1.4rem; border-top: 1px solid var(--linha); max-width: 44rem; font-weight: 600; }
 /* ---------- mercado ---------- */
 .moeda { width: 1.35em; height: 1.35em; object-fit: contain; flex: none; vertical-align: -.3em; margin-right: .35em; }
 .carteira { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 3rem; padding: 1.1rem 1.5rem; margin-bottom: 1rem; }
@@ -387,8 +429,6 @@ dialog .peca .preco { margin: 0; }
   .fatos { grid-template-columns: 1fr 1fr; justify-content: normal; }
   .filtros { grid-template-columns: 1fr 1fr; }
   .filtros .busca { grid-column: 1 / -1; }
-  .versoes article { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
-  .versoes article.laje { padding-inline: 1.4rem; }
   .trilha, .par, .dupla, .informes, .doar, #doar-pix, .conversao { grid-template-columns: minmax(0, 1fr); }
   .faixas { border-left: 0; border-top: 1px solid var(--linha); }
   #doar-pix img { margin: 0 auto; }
@@ -420,6 +460,16 @@ dialog .peca .preco { margin: 0; }
   .carteira { gap: .8rem 1.6rem; }
   .carteira div b { font-size: 1.25rem; }
   .carteira .botao { margin: 0; flex: 1; }
+  .noticias .cartaz { min-height: 24rem; }
+  .cartaz > div:last-child { padding: 1.3rem; }
+  .linha { grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; align-items: start; padding: 1.2rem 0; }
+  .linha .arte { height: 6.5rem; }
+  .linha .numero { font-size: 1.9rem; }
+  .linha h2 { font-size: 1.3rem; }
+  .linha h2.mudou { font-size: 1.0625rem; }
+  .linha .resumo { font-size: 1rem; line-height: 1.5; }
+  .materia { min-height: 24rem; }
+  .texto { font-size: 1.0625rem; }
   /* Os tipos rolam de lado, sem quebrar em três linhas. */
   .tipos { display: flex; overflow-x: auto; margin-inline: -1.25rem; padding: .3rem 1.25rem; scrollbar-width: none; }
   .tipos label:not(.marcar) { flex: 0 0 5.6rem; }

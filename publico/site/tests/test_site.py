@@ -5,6 +5,7 @@ import hmac
 import json
 import os
 import re
+from pathlib import Path
 
 os.environ.update(SITE_ORIGEM="https://mu.teste", SITE_HOST_ANTIGO="antigo.teste www.mu.teste", SITE_CHAVE_API="chave", SITE_SEGREDO_SESSAO="segredo", SITE_DB_PW="x")
 
@@ -400,6 +401,28 @@ def test_novidades_contam_cada_versao_lancada(site):
         assert set(v) <= {"versao", "data", "resumo", "novo", "melhorou", "corrigido"} and v["resumo"]
         itens = [i for g in ("novo", "melhorou", "corrigido") for i in v.get(g, [])]
         assert itens and all(isinstance(i, str) and i for i in itens)
+
+
+# ---------- notícias ----------
+def test_noticias_mostra_o_que_a_equipe_publicou(site, monkeypatch):
+    noticia = {"id": 3, "tipo": "evento", "titulo": "<b>Torneio</b>", "resumo": "x", "texto": "y", "arte": "mago", "fixada": True, "inicio": None, "fim": None, "publicada": "2026-12-28T17:00:00Z"}
+    pedidos = []
+    monkeypatch.setattr(p, "consultar", lambda sql, *v: pedidos.append(sql) or [noticia])
+    p._cache.clear()
+    assert site.get("/api/noticias").json() == [noticia]
+    assert site.get("/api/noticias").json() == [noticia] and pedidos == ["select * from site.noticias()"]  # a segunda sai da memória
+    assert site.post("/api/noticias", json=noticia, headers={"origin": p.ORIGEM}).status_code == 405  # o site só lê
+
+
+def test_as_imagens_das_noticias_sao_as_mesmas_em_todo_lugar():
+    raiz = Path(__file__).resolve().parents[3]
+    ler = lambda caminho: (raiz / caminho).read_text(encoding="utf-8")
+    recortes = lambda css: {nome: resto.replace("/noticias/arquivo", "").replace("?v=10", "") for nome, resto in re.findall(r'\[data-arte="(\w+)"\] (\{ --pintura: url.*?--zoom.*?\})', css)}
+    site, painel = recortes(ler("publico/site/app/estatico/estilo.css")), recortes(ler("publico/jogo/mercado/noticias/pagina.css"))
+    assert site == painel and len(site) == 7
+    assert set(re.findall(r'name="arte" value="(\w+)"', ler("publico/jogo/mercado/noticias/pagina.html"))) == set(site)
+    listas = re.findall(r"arte_? (?:not )?in \(([^)]*)\)", ler("publico/backup/noticias.sql"))
+    assert len(listas) == 2 and all(set(re.findall(r"\w+", x)) == set(site) for x in listas)
 
 
 # ---------- mercado ----------

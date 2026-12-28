@@ -122,7 +122,7 @@ jobs:
       - name: Navegador do teste do painel
         run: |
           bash testes/ensaio-publico.sh listar > /tmp/lista
-          grep -qx testar_painel_moedas /tmp/lista || { echo "Este grupo não usa o navegador."; exit 0; }
+          grep -qxE 'testar_painel_moedas|testar_noticias' /tmp/lista || { echo "Este grupo não usa o navegador."; exit 0; }
           pip install playwright
           playwright install --with-deps chromium
 

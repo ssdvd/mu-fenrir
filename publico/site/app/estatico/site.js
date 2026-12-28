@@ -29,17 +29,18 @@ async function api(caminho, dados) {
 
 /* ---------- páginas ---------- */
 const paginas = [...document.querySelectorAll("[data-pagina]")];
-const aoAbrir = { inicio: abrirInicio, cadastro: abrirCadastro, rankings: () => abrirRanking("s-reset"), novidades: abrirNovidades, conta: abrirConta, doar: abrirDoar, vip: abrirVip, recuperar: abrirRecuperar, "nova-senha": abrirNovaSenha };
+const aoAbrir = { inicio: abrirInicio, cadastro: abrirCadastro, rankings: () => abrirRanking("s-reset"), noticias: abrirNoticias, noticia: abrirNoticia, conta: abrirConta, doar: abrirDoar, vip: abrirVip, recuperar: abrirRecuperar, "nova-senha": abrirNovaSenha };
 const TITULO = document.title;
 let atual = "";
 
 function navegar(foco) {
   const pedida = location.hash.slice(1).split("=")[0]; // #nova-senha=<chave do e-mail>
   if (pedida === "conteudo") return;
+  if (pedida === "novidades") { tipoDeNoticia = "atualizacao"; location.replace("#noticias"); return; } // o endereço de antes
   atual = paginas.some((p) => p.dataset.pagina === pedida) ? pedida : "inicio";
   paginas.forEach((p) => { p.hidden = p.dataset.pagina !== atual; });
   document.querySelectorAll("nav a").forEach((a) => {
-    if (a.hash === "#" + atual) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if (a.hash === "#" + (atual === "noticia" ? "noticias" : atual)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   const titulo = paginas.find((p) => !p.hidden).querySelector("h1").textContent;
   document.title = atual === "inicio" ? TITULO : `${titulo}, MU Fenrir`;
@@ -141,7 +142,7 @@ function linhaLider(nome, detalhe, classe) {
 
 async function abrirInicio() {
   lerEstado();
-  mostrarUltima();
+  mostrarUltimas();
   const lista = $("#lideres");
   try {
     const lideres = (await api("ranking/nivel")).slice(0, 5);
@@ -279,52 +280,127 @@ async function abrirRanking(tipo) {
 document.querySelectorAll("[data-ranking]").forEach((b) => b.addEventListener("click", () => abrirRanking(b.dataset.ranking)));
 document.querySelectorAll("[data-periodo]").forEach((b) => b.addEventListener("click", () => abrirRanking(b.dataset.periodo === "semana" ? "s-reset" : "nivel")));
 
-/* ---------- novidades ---------- */
-// O mesmo arquivo alimenta o launcher. Entrada sem data é a versão que ainda não saiu: não aparece.
+/* ---------- notícias ---------- */
+// Duas fontes numa lista só: o que a equipe publica pelo painel (/api/noticias) e o que mudou em cada versão (novidades.json, que também
+// alimenta o launcher). Entrada do arquivo sem data é a versão que ainda não saiu: não aparece.
 const GRUPOS = { novo: "Novo", melhorou: "Melhorias", corrigido: "Correções" };
-const dia = (iso, mes) => new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: mes, year: "numeric" });
+const TIPOS = { atualizacao: "Atualização", evento: "Evento", aviso: "Aviso" };
+const SEM_NOTICIAS = {
+  evento: ["Nenhum evento marcado", "Quando a equipe marcar um, ele aparece aqui com dia e hora."],
+  aviso: ["Nenhum aviso", "Manutenção e mudanças de regra aparecem aqui."],
+};
+let tipoDeNoticia = "", falhouEquipe = false;
+const dia = (quando) => new Date(quando).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+const diaEHora = (quando) => {
+  const d = new Date(quando), ano = d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" };
+  const hora = d.getHours() + "h" + (d.getMinutes() ? String(d.getMinutes()).padStart(2, "0") : "");
+  return `${d.toLocaleDateString("pt-BR", { day: "numeric", month: "long", ...ano })}, às ${hora}`;
+};
 
 async function lerNovidades() {
   const r = await fetch("/novidades.json", { cache: "no-cache" });
   if (!r.ok) throw new Error("novidades: " + r.status);
-  return (await r.json()).filter((v) => v.data);
+  return (await r.json()).filter((v) => v.data).map((v) => ({
+    chave: v.versao, tipo: "atualizacao", titulo: `Versão ${v.versao}`, resumo: v.resumo, publicada: v.data + "T12:00:00-03:00", versao: v,
+  }));
 }
 
-async function mostrarUltima() {
-  const [v] = await lerNovidades().catch(() => []);
-  const faixa = $("#ultima");
-  faixa.hidden = !v;
-  if (!v) return;
-  faixa.querySelector("b").textContent = `Versão ${v.versao}`;
-  faixa.querySelector("span").textContent = v.resumo;
+async function lerNoticias() {
+  const [equipe, versoes] = await Promise.allSettled([api("noticias"), lerNovidades()]);
+  falhouEquipe = equipe.status === "rejected";
+  if (falhouEquipe && versoes.status === "rejected") throw equipe.reason;
+  const lista = [...(equipe.value || []).map((n) => ({ ...n, chave: String(n.id) })), ...(versoes.value || [])];
+  return lista.sort((a, b) => !!b.fixada - !!a.fixada || new Date(b.publicada) - new Date(a.publicada));
 }
 
-function desenharVersao(v) {
-  const artigo = el("article"), cabeca = el("header"), data = el("time", dia(v.data, "long")), corpo = el("div");
-  data.dateTime = v.data;
-  cabeca.append(el("h2", `Versão ${v.versao}`), data);
-  corpo.append(el("p", v.resumo, "resumo"));
-  Object.entries(GRUPOS).filter(([g]) => v[g]?.length).forEach(([g, nome]) => {
+// Evento diz quando acontece; o resto, quando foi publicado.
+function quando(n) {
+  const agora = Date.now(), inicio = n.inicio && new Date(n.inicio), fim = n.fim && new Date(n.fim);
+  if (n.tipo !== "evento" || !inicio) return [dia(n.publicada), ""];
+  if (fim && fim <= agora) return [`Terminou em ${dia(fim)}`, "passou"];
+  if (inicio <= agora && fim) return [`Acontecendo agora, até ${diaEHora(fim)}`, "agora"];
+  return inicio <= agora ? [`Desde ${diaEHora(inicio)}`, ""] : [`Começa em ${diaEHora(inicio)}`, "vem"];
+}
+function assunto(n) {
+  const p = el("p", null, "assunto"), [texto, estado] = quando(n), q = el("span", texto, estado);
+  p.append(el("b", TIPOS[n.tipo]), q);
+  p.dataset.tipo = n.tipo;
+  return p;
+}
+function pintura(n) {
+  const e = el("div", n.versao ? n.versao.versao : null, n.versao ? "arte numero" : "arte");
+  e.dataset.arte = n.versao ? "nenhuma" : n.arte;
+  if (!n.versao) e.setAttribute("aria-hidden", "true");
+  return e;
+}
+
+// Na lista, a versão já aparece grande no lugar da pintura: o título diz o que mudou.
+function chamada(n, classe, nivel = "h2") {
+  const a = el("a", null, "chamada-noticia " + classe), corpo = el("div");
+  a.href = "#noticia=" + encodeURIComponent(n.chave);
+  corpo.append(assunto(n), ...(n.versao && classe === "linha" ? [el(nivel, n.resumo, "mudou")] : [el(nivel, n.titulo), el("p", n.resumo, "resumo")]));
+  a.append(pintura(n), corpo);
+  return a;
+}
+
+async function mostrarUltimas() {
+  const lista = await lerNoticias().catch(() => []);
+  $("#ultimas").hidden = !lista.length;
+  $("#ultimas-lista").replaceChildren(...lista.slice(0, 3).map((n, i) => chamada(n, i ? "curta" : "cartaz", "h3")));
+}
+
+function tentarDeNovo(alvo, titulo, erro, abrir) {
+  const botao = el("button", "Tentar de novo", "botao");
+  botao.type = "button";
+  botao.addEventListener("click", abrir);
+  recado(alvo, titulo, erro.message, botao);
+}
+
+async function abrirNoticias() {
+  const alvo = $("#noticias-recado"), quadro = $("#lista-noticias");
+  document.querySelectorAll("[data-tipo][aria-pressed]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tipo === tipoDeNoticia));
+  try {
+    const todas = await lerNoticias(), lista = todas.filter((n) => !tipoDeNoticia || n.tipo === tipoDeNoticia);
+    $("#noticias-falha").hidden = !falhouEquipe;
+    quadro.replaceChildren(...lista.map((n, i) => chamada(n, i || n.versao ? "linha" : "cartaz")));
+    if (lista.length) recado(alvo); else recado(alvo, ...(SEM_NOTICIAS[tipoDeNoticia] || ["Nenhuma notícia ainda", "Volte em breve."]));
+  } catch (erro) {
+    quadro.replaceChildren();
+    tentarDeNovo(alvo, "As notícias não carregaram", erro, abrirNoticias);
+  }
+}
+document.querySelectorAll("[data-tipo][aria-pressed]").forEach((b) => b.addEventListener("click", () => { tipoDeNoticia = b.dataset.tipo; abrirNoticias(); }));
+
+function escreverVersao(v) {
+  return Object.entries(GRUPOS).filter(([g]) => v[g]?.length).flatMap(([g, nome]) => {
     const lista = el("ul", null, g);
     lista.append(...v[g].map((texto) => el("li", texto)));
-    corpo.append(el("h3", nome), lista);
+    return [el("h2", nome), lista];
   });
-  artigo.append(cabeca, corpo);
-  return artigo;
 }
 
-async function abrirNovidades() {
-  const alvo = $("#versoes-recado");
+async function abrirNoticia() {
+  const chave = decodeURIComponent(location.hash.split("=").slice(1).join("=")), pagina = $("#materia"), texto = $("#noticia-texto");
+  const cabeca = pagina.querySelector("header"), titulo = pagina.querySelector("h1"), linha = pagina.querySelector(".linha-fina");
+  pagina.setAttribute("aria-busy", "true");
   try {
-    const versoes = await lerNovidades();
-    $("#versoes").replaceChildren(...versoes.map(desenharVersao));
-    $("#versoes").firstElementChild?.classList.add("laje");
-    recado(alvo);
-  } catch {
-    const botao = el("button", "Tentar de novo", "botao");
-    botao.type = "button";
-    botao.addEventListener("click", abrirNovidades);
-    recado(alvo, "As novidades não carregaram", "Confira sua internet e tente de novo.", botao);
+    const n = (await lerNoticias()).find((x) => x.chave === chave);
+    if (atual !== "noticia" || !location.hash.endsWith("=" + encodeURIComponent(chave))) return; // já saíram daqui
+    if (!n) throw new Error(falhouEquipe ? "Confira sua internet e tente de novo." : "Ela pode ter saído do ar.");
+    cabeca.dataset.arte = n.versao ? "nenhuma" : n.arte;
+    cabeca.querySelector(".assunto").replaceWith(assunto(n));
+    titulo.textContent = n.titulo;
+    linha.textContent = n.resumo;
+    document.title = `${n.titulo}, MU Fenrir`;
+    texto.replaceChildren(...(n.versao ? escreverVersao(n.versao) : escrever(n.texto)));
+  } catch (erro) {
+    cabeca.dataset.arte = "nenhuma";
+    cabeca.querySelector(".assunto").replaceChildren();
+    titulo.textContent = "Não achamos esta notícia";
+    linha.textContent = erro.message;
+    texto.replaceChildren();
+  } finally {
+    pagina.removeAttribute("aria-busy");
   }
 }
 

@@ -3,6 +3,7 @@
 namespace Fenrir.Mercado;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.GameLogic;
@@ -13,11 +14,12 @@ using Npgsql;
 /// <summary>Uma linha da lista de concessões, de qualquer moeda.</summary>
 public record Concessao(DateTime Quando, string Moeda, int Valor, string? Motivo, string? Autor, DateTime? Aplicada);
 
-/// <summary>Cria os componentes do painel como o ASP.NET faria, menos a tela de moedas.</summary>
+/// <summary>Cria os componentes do painel como o ASP.NET faria, menos a tela de moedas e os links do menu.</summary>
 public class TrocaDeTelas(IServiceProvider servicos) : IComponentActivator
 {
     public IComponent CreateInstance(Type componentType)
-        => (IComponent)ActivatorUtilities.CreateInstance(servicos, componentType == typeof(CashShopCoins) ? typeof(MoedasDaConta) : componentType);
+        => (IComponent)ActivatorUtilities.CreateInstance(servicos, componentType == typeof(CashShopCoins) ? typeof(MoedasDaConta)
+            : componentType == typeof(NavLink) ? typeof(LinkDoMenu) : componentType);
 }
 
 internal static class MoedasNoPainel

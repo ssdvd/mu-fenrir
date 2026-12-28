@@ -12,6 +12,7 @@
 <meta property="og:image" content="https://mufenrironline.com.br/capa.jpg?v=10">
 <link rel="icon" href="/favicon.png?v=6" type="image/png">
 <link rel="stylesheet" href="/estilo.css?v=14">
+<script src="/noticia-texto.js?v=1" defer></script>
 <script src="/site.js?v=14" defer></script>
 <script src="/mercado.js?v=10" defer></script>
 </head>
@@ -33,7 +34,7 @@
     <a href="#baixar">Baixar</a>
     <a href="#mercado">Mercado</a>
     <a href="#rankings">Rankings</a>
-    <a href="#novidades">Novidades</a>
+    <a href="#noticias">Notícias</a>
     <a href="#vip">VIP</a>
     <a href="#doar">Doar</a>
     <a class="entrar" href="#conta">Minha conta</a>
@@ -73,7 +74,10 @@
           <div class="cabeca"><h2>Quem está na frente</h2><a href="#rankings">Ver os rankings</a></div>
           <ol class="lideres" id="lideres"><li class="recado">Buscando os primeiros colocados...</li></ol>
         </div>
-        <a class="ultima" id="ultima" href="#novidades" hidden><b></b><span></span><i>Ver as novidades</i></a>
+        <div id="ultimas" hidden>
+          <div class="cabeca"><h2>Notícias</h2><a href="#noticias">Ver todas</a></div>
+          <div class="ultimas" id="ultimas-lista"></div>
+        </div>
       </div>
     </div>
 
@@ -201,12 +205,29 @@
     </div>
   </section>
 
-  <section data-pagina="novidades" hidden>
-    <header class="faixa"><div><h1>Novidades</h1><p>O que mudou em cada atualização do jogo.</p></div></header>
+  <section data-pagina="noticias" hidden>
+    <header class="faixa"><div><h1>Notícias</h1><p>Atualizações, eventos e avisos do servidor.</p></div></header>
     <div class="miolo">
-      <div class="versoes" id="versoes"></div>
-      <div class="recado-grande" id="versoes-recado" role="status"></div>
+      <div class="abas" role="group" aria-label="Tipo de notícia">
+        <button type="button" data-tipo="" aria-pressed="true">Todas</button>
+        <button type="button" data-tipo="atualizacao" aria-pressed="false">Atualizações</button>
+        <button type="button" data-tipo="evento" aria-pressed="false">Eventos</button>
+        <button type="button" data-tipo="aviso" aria-pressed="false">Avisos</button>
+      </div>
+      <p class="placa" id="noticias-falha" hidden>As notícias da equipe não carregaram agora. As atualizações do jogo estão abaixo.</p>
+      <div class="noticias" id="lista-noticias"></div>
+      <div class="recado-grande" id="noticias-recado" role="status"></div>
     </div>
+  </section>
+
+  <section data-pagina="noticia" hidden>
+    <article id="materia">
+      <header class="faixa materia"><div><p class="assunto"></p><h1>Notícia</h1><p class="linha-fina"></p></div></header>
+      <div class="miolo">
+        <div class="texto" id="noticia-texto"></div>
+        <p class="voltar"><a href="#noticias">Ver todas as notícias</a></p>
+      </div>
+    </article>
   </section>
 
   <section data-pagina="mercado" hidden>
@@ -538,7 +559,7 @@
 <footer>
   <div>
     <p>MU Fenrir, servidor de MU Season 6. Suporte: <a href="mailto:suporte@mufenrironline.com.br">suporte@mufenrironline.com.br</a></p>
-    <ul><li><a href="#novidades">Novidades</a></li><li><a href="#doar">Doar</a></li><li><a href="#informacoes">Regras, dados e informações</a></li></ul>
+    <ul><li><a href="#noticias">Notícias</a></li><li><a href="#doar">Doar</a></li><li><a href="#informacoes">Regras, dados e informações</a></li></ul>
   </div>
 </footer>
 <nav class="barra" aria-label="Atalhos">
