@@ -283,7 +283,7 @@
    ["titulo", "PvP, PK e Gens", "Lutar contra outros jogadores."],
    ["h", "PvP e PK"],
    ["p", "O Thor é de todos, e o *Odin é só para VIP*. Os dois permitem PvP. Segure *Ctrl* e clique para atacar outro jogador. Quem mata sem ser atacado vira *PK* e não entra na Devil Square, no Blood Castle e no Chaos Castle."],
-   ["p", "O PK passa com o tempo. O *Confessor*, nas quatro cidades, limpa na hora por 10 milhões de Zen por morte. O VIP limpa de graça com */pkclear*. Defender-se, guerra de guildas e matar um PK não contam."],
+   ["p", "O PK passa com o tempo. O *Confessor*, nas quatro cidades, limpa na hora por 10 milhões de Zen por morte. O VIP limpa de graça com */pkclear*. Defender-se, guerra de guildas e matar um PK não contam. O comando */ranking* mostra os 3 primeiros da semana em resets, PK, Herói e eventos, e os prêmios."],
    ["h", "Gens"],
    ["p", "No nível 50, escolha um lado: *Duprian*, em Lorencia, ou *Vanert*, em Noria. Em Vulcanus, os dois lados se enfrentam sem virar PK, e cada vitória rende contribuição. A tecla *B* mostra a sua posição."]]},
   {"nome": "Duelo x1", "blocos": [

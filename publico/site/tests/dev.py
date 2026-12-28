@@ -173,13 +173,32 @@ def banco(sql, *v):
         return [{"experiencia": 400.0, "nivel_maximo": 400, "servidores": 2, "contas": 128 if modo == "povoado" else 0, "nomes": "Odin e Thor"}]
     if "personagens" in sql:
         return [{**j, "mapa": m} for j, m in zip(JOGADORES[2:4], ("Lorencia", "Lost Tower"))] if v[0] == "joana" else []
+    if "site.semana_premios" in sql:
+        return [{"lugar": i + 1, "goblin": g, "coins": 0, "fim": fim_da_semana()} for i, g in enumerate((5000, 3000, 1500))]
     if modo == "vazio":
         return []
+    if "site.semana" in sql:
+        return semana_de_mentira("vencedores" in sql)
     if "guildas" in sql:
         return [{"nome": n, "pontos": pt, "membros": m} for n, pt, m in (("Matilha", 42, 14), ("Fiorde", 31, 9), ("Martelo", 8, 5))]
     if "pk" in sql:
         return sorted((j for j in JOGADORES if j["pk"]), key=lambda j: -j["pk"])
     return JOGADORES
+
+
+def fim_da_semana():
+    hoje = datetime.now(timezone(timedelta(hours=-3))).replace(hour=0, minute=0, second=0, microsecond=0)
+    return (hoje + timedelta(days=7 - hoje.weekday())).isoformat()
+
+
+def semana_de_mentira(vencedores):
+    linhas = []
+    for n, (tipo, topo, quantos) in enumerate((("evento", 1840, 24), ("heroi", 9, 2), ("pk", 21, 11), ("reset", 34, 18))):
+        fila = random.Random(n + 10 * vencedores).sample(JOGADORES, 3 if vencedores else quantos)
+        for i, j in enumerate(fila):
+            pontos = max(1, round(topo * 0.86 ** i))
+            linhas.append({"tipo": tipo, "lugar": i + 1, "nome": j["nome"], "pontos": pontos, **({"goblin": (5000, 3000, 1500)[i], "coins": 0} if vencedores else {"classe": j["classe"], "guilda": j["guilda"]})})
+    return linhas
 
 
 def trocar_modo(request):

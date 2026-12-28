@@ -193,6 +193,34 @@ td.lugar { width: 3.4rem; color: var(--texto-suave); }
 .com-podio tr:nth-child(-n+3) td.lugar { font-size: 1.7rem; font-weight: 900; line-height: 1; color: var(--osso); }
 .com-podio tr:nth-child(-n+3) td.nome { font-size: 1.35rem; }
 .com-podio tr:first-child td:is(.lugar, .nome) { color: var(--ouro); }
+/* Rankings da semana. */
+.periodo { display: inline-flex; margin-bottom: 1.2rem; border: 1px solid var(--borda); border-radius: 6px; overflow: hidden; }
+.periodo button { font: 700 1rem/1 var(--letra); color: var(--texto-suave); background: none; border: 0; padding: .8rem 1.3rem; min-height: 2.75rem; cursor: pointer; }
+.periodo button:hover { color: #fff; }
+.periodo button:focus-visible { outline-offset: -3px; }
+.periodo button[aria-pressed="true"] { color: #fff; background: var(--fogo); }
+.abas[hidden], .prazo[hidden] { display: none; }
+.prazo { display: grid; grid-template-columns: minmax(16rem, auto) 1fr; gap: .4rem 3rem; align-items: center; margin-bottom: 1.4rem; }
+.prazo p { margin: 0; max-width: 70ch; color: var(--texto-suave); }
+.prazo b, .prazo span { display: block; }
+.prazo b { font-size: 1.35rem; line-height: 1.25; color: var(--ouro); }
+td.premio { color: var(--ouro); font-weight: 600; white-space: nowrap; }
+.com-podio tr.vago td:is(.lugar, .nome) { color: var(--texto-suave); font-weight: 400; }
+#vencedores { margin-top: 3rem; }
+.vencedores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 2.5rem; margin-top: 1rem; }
+.vencedores h3 { margin: 0 0 .5rem; color: var(--ouro); }
+.vencedores ol { list-style: none; counter-reset: v; margin: 0; padding: 0; }
+.vencedores li { display: flex; gap: .7rem; padding: .55rem 0; border-top: 1px solid var(--linha); color: var(--texto-suave); }
+.vencedores li:not(.ninguem)::before { counter-increment: v; content: counter(v); font-weight: 700; }
+.vencedores li b { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--osso); }
+.vencedores li:first-child:not(.ninguem) :is(b), .vencedores li:first-child:not(.ninguem)::before { color: var(--ouro); }
+.vencedores li span { font-variant-numeric: tabular-nums; }
+@media (max-width: 54rem) {
+  .prazo { grid-template-columns: 1fr; }
+  .num:has(+ .premio) { padding-right: 0; }
+  .vencedores { grid-template-columns: 1fr 1fr; gap: 2rem 1.8rem; }
+}
+
 .recado-grande:not(:empty) { padding: 2.6rem 1rem; text-align: center; }
 .recado-grande p { margin: 0 auto 1.2rem; }
 .recado-grande p:first-of-type { font-size: 1.5rem; font-weight: 800; line-height: 1.2; color: var(--osso); margin-bottom: .5rem; }

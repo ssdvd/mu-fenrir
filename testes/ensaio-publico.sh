@@ -16,7 +16,7 @@ falhas=""
 # Teste novo entra em "testes", lá embaixo, e em um grupo daqui, de preferência no mais curto. O CI roda um grupo por máquina, todos ao
 # mesmo tempo, e recusa teste sem grupo. Dentro do grupo vale a ordem de "testes". Pelos tempos da 1.6.0, cada um leva uns 11 minutos.
 GRUPOS=(
-  "testar_mercado testar_publicacao testar_fases_jogo testar_atributos"
+  "testar_mercado testar_publicacao testar_fases_jogo testar_atributos testar_ranking"
   "testar_publico testar_efeitos testar_vip testar_boneco"
   "fases testar_recuperacao testar_zen_party testar_arena_livre testar_selos testar_pontos_caca"
   "testar_mercado_jogo testar_loja_jogo testar_moeda testar_pocoes_reset testar_arenas testar_bosses"
@@ -47,6 +47,7 @@ testes() {
   com_robo testar_mercado_jogo "$banco" "$SITE_ORIGEM"
   com_robo testar_baus "$banco"
   com_robo testar_atributos "$banco"
+  com_robo testar_ranking "$banco"
   # O site conta as entradas por IP na memória, e aqui todos os testes saem do mesmo.
   compor restart mu-online-site 2>/dev/null; compor up -d --wait mu-online-site 2>/dev/null
   fazer testar_recuperacao python3 testes/testar_recuperacao.py "$banco" "$(compor ps -q mu-online-site)" "$SITE_ORIGEM"

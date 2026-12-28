@@ -1,7 +1,8 @@
 [
   {
-    "resumo": "Página de Notícias no site, com eventos, avisos e atualizações.",
+    "resumo": "Rankings da semana com prêmio, e página de Notícias no site.",
     "novo": [
+      "Chegaram os rankings da semana: resets, PK, Herói e monstros de eventos. Eles vão de segunda, 00:00, a domingo, 23:59, em Brasília, e os 3 primeiros de cada um ganham Pontos Goblin, que caem na conta sozinhos. Veja na página Rankings do site ou com /ranking no jogo. No PK e no Herói, a mesma vítima vale uma vez por dia.",
       "O site ganhou uma página de Notícias. Ela junta os eventos, com dia e hora, os avisos da equipe e o que mudou em cada versão. As três últimas aparecem na página inicial."
     ]
   },

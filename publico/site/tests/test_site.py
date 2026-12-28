@@ -352,6 +352,15 @@ def test_ranking_desconhecido(site):
     assert site.get("/api/ranking/pk").status_code == 200
 
 
+def test_semana_junta_premios_lugares_e_vencedores(site, monkeypatch):
+    respostas = {"semana_premios": [{"lugar": 1, "goblin": 5000, "coins": 0, "fim": "2027-01-04T03:00:00Z"}], "semana_vencedores": [{"tipo": "pk", "lugar": 1, "nome": "Outro"}],
+                 "site.semana ": [{"tipo": "reset", "lugar": 1, "nome": "Heroi", "classe": "Rage Fighter", "pontos": 3}]}
+    monkeypatch.setattr(p, "consultar", lambda sql, *v: next(r for trecho, r in respostas.items() if trecho in sql))
+    dados = site.get("/api/semana").json()
+    assert dados["premios"][0]["goblin"] == 5000 and dados["vencedores"][0]["nome"] == "Outro"
+    assert dados["lugares"][0]["classe"] == "Lutador da Fúria"
+
+
 def test_classe_em_portugues_e_mapa_em_ingles(site):
     assert [l["classe"] for l in site.get("/api/ranking/pk").json()] == ["Lutador da Fúria", "Classe Nova"]
     site.post("/api/entrar", json={"usuario": "joana", "senha": "senha-boa-1"})
