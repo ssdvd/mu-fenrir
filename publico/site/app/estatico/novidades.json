@@ -1,5 +1,11 @@
 [
   {
+    "resumo": "Página de Notícias no site, com eventos, avisos e atualizações.",
+    "novo": [
+      "O site ganhou uma página de Notícias. Ela junta os eventos, com dia e hora, os avisos da equipe e o que mudou em cada versão. As três últimas aparecem na página inicial."
+    ]
+  },
+  {
     "versao": "1.7.0",
     "data": "2026-12-27",
     "resumo": "Arena de treino em Lorencia, uma janela com todos os atributos do personagem, mais itens com o botão direito e a descrição das montarias.",

@@ -8,6 +8,11 @@
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
+    <!-- A página Notícias (Noticias.cs). O texto e as pinturas são os do site: o Dockerfile os copia para cá. -->
+    <EmbeddedResource Include="noticias/*" LogicalName="noticias.%(Filename)%(Extension)" />
+    <Content Remove="noticias/**" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Compila contra as bibliotecas da própria imagem do OpenMU: se a versão mudar e algo quebrar, o build acusa. -->
     <Reference Include="/openmu/MUnique.OpenMU.*.dll" Private="false" />
     <Reference Include="/openmu/Nito.AsyncEx*.dll" Private="false" />

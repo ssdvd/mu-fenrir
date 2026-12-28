@@ -9,6 +9,7 @@ import json
 import os
 import random
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 os.environ.update(SITE_ORIGEM="http://127.0.0.1:8095", SITE_CHAVE_API="dev", SITE_SEGREDO_SESSAO="dev", SITE_DB_PW="dev")
@@ -57,6 +58,19 @@ PRACA = [
 ]
 VITRINE = [{"id": 90 - i, "vendedor": n, "dados": d, "bencao": b, "alma": a, "coins": c, "criado": f"2026-12-22T{20 - i:02}:10:00Z"}
            for i, (n, d, b, a, c) in enumerate(PRACA)]
+
+
+AGORA = datetime.now(timezone.utc)
+NOTICIAS = [{"id": 90 - i, "tipo": t, "titulo": titulo, "resumo": resumo, "texto": texto, "arte": arte, "fixada": fixada,
+             "inicio": inicio and AGORA + timedelta(hours=inicio), "fim": fim and AGORA + timedelta(hours=fim), "publicada": AGORA - timedelta(hours=8 + 30 * i)}
+            for i, (t, titulo, resumo, texto, arte, fixada, inicio, fim) in enumerate((
+    ("evento", "Exemplo: fim de semana de invasões", "Dragões Dourados de hora em hora em Lorencia, Devias e Noria, até domingo à noite.",
+     "Durante o evento, a invasão dourada acontece **de hora em hora**, no lugar do horário de sempre.\n\n## Como participar\n\n- Fique de olho no aviso azul no alto da tela, que diz o mapa.\n"
+     "- Aperte **H** no jogo para ver quanto falta para a próxima.\n- Vá em party: o Zen que cai é dividido em partes iguais.\n\n## O que cai\n\nAs caixas são as mesmas de sempre. Só a quantidade de invasões muda.", "lamina", True, -5, 50),
+    ("aviso", "Exemplo: manutenção na quarta de manhã", "O servidor sai do ar por cerca de 30 minutos. Quem estiver no jogo é salvo antes.",
+     "O servidor para na quarta, às 6h, e volta por volta das 6h30.\n\nVocê não perde nada: o personagem é salvo antes de o servidor fechar.\nDepois, abra pelo MU Fenrir para ele se atualizar.", "raio", False, None, None),
+    ("evento", "Exemplo: torneio de x1 na arena", "Chave única, melhor de três, com inscrição no chat até a hora de começar.",
+     "Inscreva-se falando com a equipe no jogo.\n\n- Todas as classes juntas.\n- Melhor de três.", "mago", False, 75, None)))]
 
 
 def mercado_de_mentira(sql):
@@ -136,6 +150,8 @@ def pedido_de_mentira(numero, reais, email, oque):
 def banco(sql, *v):
     if modo == "fora":
         raise HTTPException(503, p.FORA_DO_AR)
+    if "site.noticias" in sql:
+        return NOTICIAS if modo == "povoado" else []
     if "site.vip_" in sql:
         return vip_de_mentira(sql, v)
     if "doacao_" in sql:

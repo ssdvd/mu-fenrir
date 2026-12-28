@@ -60,12 +60,13 @@ O mudream.online também foi tentado, mas responde com verificação antirrobô 
 
 ## 5. Arquitetura e fluxos
 
-Seis páginas num HTML só, com os mesmos endereços de antes: `#inicio`, `#cadastro`, `#baixar`, `#rankings`, `#conta`, `#informacoes`. No desktop, menu no topo com "Criar conta" em destaque. Até 54rem, barra fixa embaixo com as cinco tarefas, ao alcance do polegar, e Baixar, Novidades e Doar no topo. "Informações" fica no rodapé.
+Páginas num HTML só, cada uma com o seu endereço: `#inicio`, `#cadastro`, `#baixar`, `#rankings`, `#noticias`, `#conta`, `#informacoes` e outras. No desktop, menu no topo com "Criar conta" em destaque. Até 54rem, barra fixa embaixo com as cinco tarefas, ao alcance do polegar, e Baixar, Novidades e Doar no topo. "Informações" fica no rodapé.
 
-- **Visita:** promessa, botões e jogadores online na primeira dobra; fatos; itens à venda, que somem se não houver nenhum; ranking e última versão; Season 6; três passos; link para as regras.
+- **Visita:** promessa, botões e jogadores online na primeira dobra; fatos; itens à venda, que somem se não houver nenhum; ranking e as três últimas notícias; Season 6; três passos; link para as regras.
 - **Cadastro:** os avisos da senha ficam ao lado do formulário (abaixo, no celular). O erro aparece junto do campo. Ao terminar, o formulário dá lugar ao próximo passo, baixar o jogo. Cadastro fechado e servidor fora do ar avisam antes de a pessoa preencher.
 - **Download:** quatro marcos. No celular, um aviso diz que o jogo é só para Windows e oferece enviar o link para o computador.
 - **Jogo:** abrir pelo atalho que o launcher cria, depois entrar no Thor, ou no Odin com VIP.
+- **Notícias:** a mais recente, ou a fixada, ocupa a largura toda sobre a pintura; as outras vêm em linhas. A versão do jogo mostra o número no lugar da pintura. Evento diz quando começa e termina, e o verde é só para o que está acontecendo agora. `#novidades`, o endereço de antes, abre na aba Atualizações.
 - **Ranking:** no celular, classe, master e guilda descem para baixo do nome, sem rolagem lateral.
 
 Estados cobertos: carregando, vazio, erro com nova tentativa, fora do ar, cadastro fechado, conta sem personagens.

@@ -278,6 +278,13 @@ def ranking(tipo: str, request: Request):
     return guardado("ranking-" + tipo, 60, lambda: com_classe(consultar(RANKINGS[tipo])))
 
 
+# Quem escreve é a equipe, pela página Notícias do painel do OpenMU (publico/jogo/mercado/Noticias.cs). O site só lê.
+@app.get("/api/noticias")
+def noticias(request: Request):
+    leituras.usar(ip_de(request))
+    return guardado("noticias", 15, lambda: consultar("select * from site.noticias()"))
+
+
 @app.post("/api/cadastro", status_code=201)
 def cadastrar(dados: Cadastro, request: Request):
     if not ABERTO:
