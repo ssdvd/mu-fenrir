@@ -47,7 +47,7 @@ def por(nome, x, y, resets, forte, estado=3, nivel=300):
         "State" = {estado}, "StateRemainingSeconds" = {3000 if estado > 3 else 0} where "Name" = '{nome}';
       update data."StatAttribute" s set "Value" = case when s."DefinitionId" = '{RESETS}' then {resets} when s."DefinitionId" = '{NIVEL}' then {nivel} else {30000 if forte else 100} end
         from config."AttributeDefinition" d, data."Character" c where d."Id" = s."DefinitionId" and c."Id" = s."CharacterId" and c."Name" = '{nome}'
-          and (s."DefinitionId" in ('{RESETS}', '{NIVEL}') or split_part(d."Designation", '||', 1) in ('Base Strength', 'Base Agility', 'Current Health'));
+          and (s."DefinitionId" in ('{RESETS}', '{NIVEL}') or split_part(d."Designation", '||', 1) in ('Base Strength', 'Base Agility', 'Base Vitality', 'Current Health'));
       update data."ItemStorage" i set "Money" = 500000000 from data."Character" c where c."InventoryId" = i."Id" and c."Name" = '{nome}'""")
 
 
@@ -84,7 +84,7 @@ print("ok PK e Herói vão para o ranking certo, o novato não vale, e o reset c
 por(MATA, 172, 138, 10, True)
 por(CAI, 172, 139, 10, False)
 sql(f"""update data."Character" set "CharacterStatus" = 32 where "Name" = '{EQUIPE}'""")
-por(EQUIPE, 175, 146, 10, False)
+por(EQUIPE, 175, 146, 10, True)  # forte: quem morre na Devil Square sai dela
 with ThreadPoolExecutor(2) as fila:
     evento = fila.submit(jogar, EQUIPE, "dizer:/killall", "esperar:16000", "dizer:/espia evento DevilSquare 1", "esperar:72000", "dizer:/killall", "esperar:14000", modo="itens")
     saidas = juntos({MATA: [f"bater:{CAI}:12"], CAI: ["esperar:14"]})
