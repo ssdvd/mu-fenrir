@@ -242,9 +242,10 @@ internal static class Atributos
     private static void Grupo(StringBuilder tela, string titulo, IEnumerable<Linha> linhas, int paraBaixo = 0)
     {
         JanelaPronta.Assunto(tela, titulo);
+        // Zero nunca fica azul: quem não recupera vida, por exemplo, segue em 0 com um efeito que aumenta a vida máxima.
         foreach (var (l, i) in linhas.Select((l, i) => (l, i)))
         {
-            tela.Append("<div class=\"li").Append(l.Azul ? " sobe" : string.Empty).Append("\"><div class=\"marca\"></div><span class=\"sharp-text t-li\">").Append(l.Nome)
+            tela.Append("<div class=\"li").Append(l.Azul && l.Valor is not ("0" or "0%" or "+0%") ? " sobe" : string.Empty).Append("\"><div class=\"marca\"></div><span class=\"sharp-text t-li\">").Append(l.Nome)
                 .Append("</span><span class=\"sharp-text sharp-right t-valor-li\">").Append(l.Valor).Append("</span>");
             JanelaPronta.Ficha(tela, l.Nome, i >= paraBaixo, ("O que é", l.OQueE), ("De onde vem", l.DeOnde));
             tela.Append("</div>");
