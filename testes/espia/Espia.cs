@@ -37,6 +37,8 @@ public class Espia : IChatCommandPlugIn
         ["critico"] = Stats.CriticalDamageChance, ["excelente"] = Stats.ExcellentDamageChance,
     };
 
+    private static readonly SemaphoreSlim Vez = new(1, 1);
+
     public string Key => "/espia";
 
     public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
@@ -74,8 +76,24 @@ public class Espia : IChatCommandPlugIn
         if (partes is [_, "evento", var tipo, var nivel])
         {
             var definicao = player.GameContext.Configuration.MiniGameDefinitions.First(d => d.Type == Enum.Parse<MiniGameType>(tipo) && d.GameLevel == int.Parse(nivel));
-            definicao.EnterDuration = definicao.GameDuration = TimeSpan.Zero;
-            var jogo = await player.GameContext.MiniGames.GetOrCreateAsync(definicao, player).ConfigureAwait(false);
+            MiniGameContext jogo;
+            await Vez.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                // Na hora da agenda já há um evento aberto, com os tempos normais: ele sai, senão o teste cairia nele.
+                if (definicao.EnterDuration != TimeSpan.Zero && player.GameContext.MiniGames.TryGetRunningMiniGame(definicao, null) is { } daAgenda)
+                {
+                    await daAgenda.DisposeAsync().ConfigureAwait(false);
+                }
+
+                definicao.EnterDuration = definicao.GameDuration = TimeSpan.Zero;
+                jogo = await player.GameContext.MiniGames.GetOrCreateAsync(definicao, player).ConfigureAwait(false);
+            }
+            finally
+            {
+                Vez.Release();
+            }
+
             var resultado = await jogo.TryEnterAsync(player).ConfigureAwait(false);
             if (resultado == EnterResult.Success)
             {
