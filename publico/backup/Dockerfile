@@ -1,4 +1,4 @@
-FROM postgres:18
+FROM postgres:19
 COPY rotina.sh /usr/local/bin/rotina.sh
 COPY preparo.sql mercado.sql loja.sql baus.sql spots.sql pocoes.sql npcs.sql vip.sql cidades.sql arenas.sql fases.sql fases.json /usr/local/share/
 RUN chmod +x /usr/local/bin/rotina.sh
